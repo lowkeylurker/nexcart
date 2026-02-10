@@ -1,0 +1,16 @@
+# secrets
+.env
+.env.*
+
+# build artifacts
+dist/
+build/
+.next/
+coverage/
+
+# generated files
+**/*.gen.ts
+**/*.generated.ts
+
+# logs
+*.log

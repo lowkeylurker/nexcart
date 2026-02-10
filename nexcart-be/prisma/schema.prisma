@@ -1,0 +1,872 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+model ActivityLog {
+  id Int @id @default(autoincrement())
+
+  action    ActivityType
+  target    String?
+  metadata  Json?
+  createdAt DateTime     @default(now()) @map("created_at")
+  ipAddress String?      @map("ip_address")
+  userAgent String?      @map("user_agent")
+
+  user   User?   @relation(fields: [userId], references: [id])
+  userId String? @map("user_id") @db.Uuid
+
+  @@index([userId])
+  @@map("activity_logs")
+}
+
+model Address {
+  id Int @id @default(autoincrement())
+
+  label      AddressLabel @default(HOME)
+  address    String
+  createdAt  DateTime     @default(now()) @map("created_at")
+  districtId Int          @map("district_id")
+  isDefault  Boolean      @default(false) @map("is_default")
+  provinceId Int          @map("province_id")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  wardCode   String       @map("ward_code")
+
+  buyer   Buyer?  @relation(fields: [buyerId], references: [id])
+  buyerId String? @map("buyer_id") @db.Uuid
+
+  shop   Shop? @relation(fields: [shopId], references: [id])
+  shopId Int?  @unique @map("shop_id")
+
+  orders Order[]
+
+  @@index([buyerId])
+  @@map("addresses")
+}
+
+model Brand {
+  id Int @id @default(autoincrement())
+
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  slug      String   @unique
+
+  products Product[]
+
+  @@map("brands")
+}
+
+model Cart {
+  id Int @id @default(autoincrement())
+
+  createdAt DateTime @default(now()) @map("created_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  buyer   Buyer  @relation(fields: [buyerId], references: [id])
+  buyerId String @unique @map("buyer_id") @db.Uuid
+
+  cartItems CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id Int @id @default(autoincrement())
+
+  quantity Int
+
+  cart   Cart @relation(fields: [cartId], references: [id])
+  cartId Int  @map("cart_id")
+
+  productVariant   ProductVariant @relation(fields: [productVariantId], references: [id])
+  productVariantId Int            @map("product_variant_id")
+
+  @@unique([cartId, productVariantId])
+  @@index([productVariantId])
+  @@map("cart_items")
+}
+
+model Category {
+  id Int @id @default(autoincrement())
+
+  name         String
+  description  String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  isDeleted    Boolean  @default(false) @map("is_deleted")
+  isLeaf       Boolean  @map("is_leaf")
+  slug         String   @unique
+  thumbnailUrl String?  @map("thumbnail_url")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  parent   Category?  @relation("CategoryToParent", fields: [parentId], references: [id])
+  parentId Int?       @map("parent_id")
+  children Category[] @relation("CategoryToParent")
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Coupon {
+  id Int @id @default(autoincrement())
+
+  code        String     @unique
+  type        CouponType
+  value       Int
+  quantity    Int
+  createdAt   DateTime   @default(now()) @map("created_at")
+  deletedAt   DateTime?  @map("deleted_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  endDate     DateTime   @map("end_date")
+  isActive    Boolean    @default(true) @map("is_active")
+  maxDiscount Int?       @map("max_discount")
+  minPrice    Int?       @map("min_price")
+  startDate   DateTime   @map("start_date")
+
+  seller   Seller? @relation(fields: [sellerId], references: [id])
+  sellerId String? @map("seller_id") @db.Uuid
+
+  products   CouponProduct[]
+  users      CouponUser[]
+  orders     Order[]
+  orderItems OrderItem[]
+
+  @@map("coupons")
+}
+
+model CouponUser {
+  id Int @id @default(autoincrement())
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  isUsed    Boolean   @default(false) @map("is_used")
+  usedAt    DateTime? @map("used_at")
+
+  coupon   Coupon @relation(fields: [couponId], references: [id])
+  couponId Int    @map("coupon_id")
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @map("user_id") @db.Uuid
+
+  @@unique([couponId, userId])
+  @@index([userId])
+  @@map("coupon_users")
+}
+
+model CouponProduct {
+  id Int @id @default(autoincrement())
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  coupon   Coupon @relation(fields: [couponId], references: [id])
+  couponId Int    @map("coupon_id")
+
+  product   Product @relation(fields: [productId], references: [id])
+  productId Int     @map("product_id")
+
+  @@unique([couponId, productId])
+  @@index([productId])
+  @@map("coupon_products")
+}
+
+model Option {
+  id Int @id @default(autoincrement())
+
+  name String
+
+  optionValues OptionValue[]
+
+  @@map("options")
+}
+
+model OptionValue {
+  id Int @id @default(autoincrement())
+
+  value String
+
+  option   Option @relation(fields: [optionId], references: [id])
+  optionId Int    @map("option_id")
+
+  productVariantOptionValues ProductVariantOptionValue[]
+
+  @@map("option_values")
+}
+
+model Order {
+  id Int @id @default(autoincrement())
+
+  status         OrderStatus    @default(PENDING)
+  note           String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  finalPrice     Int            @map("final_price")
+  isDeleted      Boolean        @default(false) @map("is_deleted")
+  orderCode      String         @unique @map("order_code")
+  shippingFee    Int            @default(0) @map("shipping_fee")
+  shippingMethod ShippingMethod @map("shipping_method")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  buyerAddress   Address @relation(fields: [buyerAddressId], references: [id])
+  buyerAddressId Int
+
+  buyer   Buyer  @relation(fields: [buyerId], references: [id])
+  buyerId String @map("buyer_id") @db.Uuid
+
+  coupon   Coupon? @relation(fields: [couponId], references: [id])
+  couponId Int?    @map("coupon_id")
+
+  seller   Seller @relation(fields: [sellerId], references: [id])
+  sellerId String @map("seller_id") @db.Uuid
+
+  shop   Shop @relation(fields: [shopId], references: [id])
+  shopId Int  @map("shop_id")
+
+  orderItems OrderItem[]
+  payment    Payment?
+
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([shopId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id Int @id @default(autoincrement())
+
+  quantity        Int
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  priceAtPurchase Int      @map("price_at_purchase")
+
+  coupon   Coupon? @relation(fields: [couponId], references: [id])
+  couponId Int?    @map("coupon_id")
+
+  order   Order @relation(fields: [orderId], references: [id])
+  orderId Int   @map("order_id")
+
+  productVariant   ProductVariant @relation(fields: [productVariantId], references: [id])
+  productVariantId Int            @map("product_variant_id")
+
+  @@index([orderId])
+  @@index([productVariantId])
+  @@map("order_items")
+}
+
+model Otp {
+  id         Int        @id @default(autoincrement())
+  code       String
+  purpose    OtpPurpose @default(VERIFY_EMAIL) // optional: distinguish flows
+  attempts   Int        @default(0)
+  createdAt  DateTime   @default(now()) @map("created_at")
+  expiredAt  DateTime   @map("expired_at")
+  consumedAt DateTime?  @map("consumed_at")
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @map("user_id") @db.Uuid // link by UUID, not email
+
+  @@index([expiredAt])
+  @@index([userId])
+  @@index([userId, expiredAt])
+  @@map("otps")
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @map("user_id") @db.Uuid
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+model Payment {
+  id Int @id @default(autoincrement())
+
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  transactionId String?       @map("transaction_id")
+  amount        Decimal       @db.Decimal(12, 2)
+  currency      String        @default("VND")
+  paidAt        DateTime?     @map("paid_at")
+
+  order   Order @relation(fields: [orderId], references: [id])
+  orderId Int   @unique
+
+  transactions PaymentTransaction[]
+
+  @@map("payments")
+}
+
+model Product {
+  id Int @id @default(autoincrement())
+
+  name         String
+  description  String
+  rating       Float
+  sold         Int
+  slug         String   @unique
+  createdAt    DateTime @default(now()) @map("created_at")
+  isDeleted    Boolean  @default(false) @map("is_deleted")
+  sku          String   @unique
+  thumbnailUrl String   @map("thumbnail_url")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  brand   Brand @relation(fields: [brandId], references: [id])
+  brandId Int   @map("brand_id")
+
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId Int      @map("category_id")
+
+  seller   Seller @relation(fields: [sellerId], references: [id])
+  sellerId String @map("seller_id") @db.Uuid
+
+  couponProducts  CouponProduct[]
+  specifications  ProductSpecification[]
+  productVariants ProductVariant[]
+  wishLists       Wishlist[]
+  videoReviews    VideoReview[]
+  embedding       ProductEmbedding?
+
+  @@index([sellerId])
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([rating, categoryId, brandId])
+  @@map("products")
+}
+
+model ProductVariant {
+  id Int @id @default(autoincrement())
+
+  sku      String @unique
+  name     String
+  discount Int
+  price    Int
+  weight   Int
+  length   Int
+  width    Int
+  height   Int
+  imageUrl String @map("image_url")
+
+  product   Product @relation(fields: [productId], references: [id])
+  productId Int     @map("product_id")
+
+  cartItems                  CartItem[]
+  orderItems                 OrderItem[]
+  productVariantOptionValues ProductVariantOptionValue[]
+  reviews                    Review[]
+  shopProductVariants        ShopProductVariant[]
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model ProductSpecification {
+  id Int @id @default(autoincrement())
+
+  field   String
+  content String
+
+  product   Product @relation(fields: [productId], references: [id])
+  productId Int     @map("product_id")
+
+  @@map("product_specifications")
+}
+
+model ProductVariantOptionValue {
+  id Int @id @default(autoincrement())
+
+  optionValue   OptionValue @relation(fields: [optionValueId], references: [id])
+  optionValueId Int         @map("option_value_id")
+
+  productVariant   ProductVariant @relation(fields: [productVariantId], references: [id])
+  productVariantId Int            @map("product_variant_id")
+
+  @@unique([productVariantId, optionValueId])
+  @@map("product_variant_option_values")
+}
+
+model Review {
+  id Int @id @default(autoincrement())
+
+  rating  Int
+  content String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  buyer   Buyer  @relation(fields: [buyerId], references: [id])
+  buyerId String @map("buyer_id") @db.Uuid
+
+  productVariant   ProductVariant @relation(fields: [productVariantId], references: [id])
+  productVariantId Int            @map("product_variant_id")
+
+  @@index([buyerId])
+  @@index([productVariantId])
+  @@map("reviews")
+}
+
+model Report {
+  id Int @id @default(autoincrement())
+
+  reason  ReportReason
+  content String?
+
+  createdAt  DateTime @default(now()) @map("created_at")
+  isResolved Boolean  @default(false) @map("is_resolved")
+
+  report_receiver  User   @relation("report_receiver", fields: [reportReceiverId], references: [id])
+  reportReceiverId String @map("report_receiver_id") @db.Uuid
+
+  report_sender  User   @relation("report_sender", fields: [reportSenderId], references: [id])
+  reportSenderId String @map("report_sender_id") @db.Uuid
+
+  @@index([reportSenderId])
+  @@index([reportReceiverId])
+  @@map("reports")
+}
+
+model Shop {
+  id Int @id @default(autoincrement())
+
+  phone  String
+  status ShopStatus @default(PENDING)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  seller   Seller @relation(fields: [sellerId], references: [id])
+  sellerId String @map("seller_id") @db.Uuid
+
+  address             Address?
+  conversations       Conversation[]
+  orders              Order[]
+  shopProductVariants ShopProductVariant[]
+
+  @@index([sellerId])
+  @@map("shops")
+}
+
+model ShopProductVariant {
+  id Int @id @default(autoincrement())
+
+  stockQuantity Int @default(0) @map("stock_quantity")
+  soldQuantity  Int @default(0) @map("sold_quantity")
+
+  productVariant   ProductVariant @relation(fields: [productVariantId], references: [id])
+  productVariantId Int            @map("product_variant_id")
+
+  shop   Shop @relation(fields: [shopId], references: [id])
+  shopId Int  @map("shop_id")
+
+  @@unique([productVariantId, shopId])
+  @@map("shop_product_variants")
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+
+  clerkId String  @unique @map("clerk_id")
+  email   String  @unique
+  name    String?
+  phone   String?
+  avatar  String?
+  role    Role    @default(BUYER)
+
+  notificationPreferences Json @default("{\"email\":true,\"push\":true,\"promotional\":false}") @map("notification_preferences")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  isDeleted Boolean  @default(false) @map("is_deleted")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  activityLogs          ActivityLog[]
+  buyer                 Buyer?
+  couponUsers           CouponUser[]
+  messages              Message[]
+  notifications         Notification[]
+  otps                  Otp[]
+  reportReceiverReports Report[]       @relation("report_receiver")
+  reportSenderReports   Report[]       @relation("report_sender")
+  seller                Seller?
+  videoReviews          VideoReview[]
+  comments              Comment[]
+  reactions             Reaction[]
+
+  @@map("users")
+}
+
+model Buyer {
+  id String @id @default(uuid()) @db.Uuid
+
+  dateOfBirth DateTime?
+  name        String?
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @unique @map("user_id") @db.Uuid
+
+  addresses     Address[]
+  cart          Cart?
+  conversations Conversation[]
+  orders        Order[]
+  reviews       Review[]
+  wishlists     Wishlist[]
+
+  @@map("buyers")
+}
+
+model Seller {
+  id String @id @default(uuid()) @db.Uuid
+
+  score         Int?
+  foundedDate   DateTime @default(now())
+  description   String?
+  name          String?
+  coverPhoto    String?  @map("cover_photo")
+  facebookLink  String?  @map("facebook_link")
+  instagramLink String?  @map("instagram_link")
+  twitterLink   String?  @map("twitter_link")
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @unique @map("user_id") @db.Uuid
+
+  coupons  Coupon[]
+  orders   Order[]
+  products Product[]
+  shops    Shop[]
+
+  @@map("sellers")
+}
+
+model Wishlist {
+  id Int @id @default(autoincrement())
+
+  created_at DateTime @default(now())
+
+  buyer   Buyer  @relation(fields: [buyerId], references: [id])
+  buyerId String @map("buyer_id") @db.Uuid
+
+  product   Product @relation(fields: [productId], references: [id])
+  productId Int
+
+  @@unique([buyerId, productId])
+  @@map("wishlists")
+}
+
+// ==================== CHAT MODELS ====================
+
+model Conversation {
+  id String @id @default(uuid()) @db.Uuid
+
+  lastMessageAt      DateTime @default(now()) @map("last_message_at")
+  lastMessageSnippet String?  @map("last_message_snippet")
+  metadata           Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  buyer   Buyer  @relation(fields: [buyerId], references: [id])
+  buyerId String @map("buyer_id") @db.Uuid
+
+  shop   Shop @relation(fields: [shopId], references: [id])
+  shopId Int  @map("shop_id")
+
+  messages Message[]
+
+  @@unique([buyerId, shopId])
+  @@index([buyerId])
+  @@index([shopId])
+  @@index([lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model Message {
+  id String @id @default(uuid()) @db.Uuid
+
+  content  String
+  type     MessageType @default(TEXT)
+  isRead   Boolean     @default(false) @map("is_read")
+  metadata Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversationId String       @map("conversation_id") @db.Uuid
+
+  sender   User   @relation(fields: [senderId], references: [id])
+  senderId String @map("sender_id") @db.Uuid
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([createdAt(sort: Desc)])
+  @@map("messages")
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  PRODUCT_CARD
+}
+
+enum OtpPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+  TWO_FA
+}
+
+enum Role {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  SHIPPING
+  SUCCESS
+  FAIL
+  CANCELLED
+  CONFIRMED
+}
+
+enum ShippingMethod {
+  GHTK
+  GHN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum NotificationType {
+  ORDER_UPDATE
+  PROMOTION
+  SYSTEM
+  ENGAGEMENT
+}
+
+enum PaymentMethod {
+  COD
+  BANK_TRANSFER
+  MOMO
+  ZALO_PAY
+  PAYPAL
+  VNPAY
+  STRIPE
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model PaymentTransaction {
+  id                   Int      @id @default(autoincrement())
+  paymentId            Int      @map("payment_id")
+  gatewayTransactionId String?  @map("gateway_transaction_id")
+  rawResponse          Json?    @map("raw_response")
+  status               String
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([gatewayTransactionId])
+  @@map("payment_transactions")
+}
+
+enum CouponType {
+  PERCENTAGE
+  FIXED
+  FREE_SHIPPING
+  PRODUCT_SPECIFIC
+  FIRST_ORDER
+  BIRTHDAY_ONLY
+}
+
+enum ReportReason {
+  SPAM
+  INAPPROPRIATE
+  FRAUD
+  COPYRIGHT
+  OTHER
+}
+
+enum ActivityType {
+  LOGIN
+  LOGOUT
+  REGISTER
+  UPDATE_PROFILE
+  CREATE_ORDER
+  CANCEL_ORDER
+  DELETE_ACCOUNT
+}
+
+enum AddressLabel {
+  HOME
+  COMPANY
+  OTHER
+}
+
+enum ShopStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+model InventoryItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @map("product_id")
+  sku       String   @unique
+  quantity  Int      @default(0)
+  reserved  Int      @default(0)
+  version   Int      @default(0)
+  location  String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  stockTransactions StockTransaction[]
+
+  @@index([productId])
+  @@map("inventory_items")
+}
+
+model StockTransaction {
+  id              String               @id @default(uuid()) @db.Uuid
+  inventoryItemId String               @map("inventory_item_id") @db.Uuid
+  type            StockTransactionType
+  delta           Int
+  reason          String?
+  createdAt       DateTime             @default(now()) @map("created_at")
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+
+  @@index([inventoryItemId])
+  @@map("stock_transactions")
+}
+
+enum StockTransactionType {
+  INBOUND
+  OUTBOUND
+  RESERVED
+  SOLD
+  RELEASED
+}
+
+// ==================== Social Module ====================
+
+enum VideoReviewStatus {
+  PROCESSING
+  PUBLISHED
+  BANNED
+}
+
+enum CommentTargetType {
+  VIDEO
+  PRODUCT
+}
+
+enum ReactionTargetType {
+  VIDEO
+  COMMENT
+}
+
+enum ReactionType {
+  LIKE
+}
+
+model VideoReview {
+  id           String            @id @default(uuid()) @db.Uuid
+  userId       String            @map("user_id") @db.Uuid
+  productId    Int               @map("product_id")
+  caption      String?           @db.VarChar(500)
+  videoUrl     String            @map("video_url")
+  thumbnailUrl String            @map("thumbnail_url")
+  storageKey   String            @map("storage_key")
+  duration     Int
+  status       VideoReviewStatus @default(PROCESSING)
+  viewCount    Int               @default(0) @map("view_count")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id])
+  product  Product   @relation(fields: [productId], references: [id])
+  comments Comment[]
+
+  @@index([userId])
+  @@index([productId])
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+  @@map("video_reviews")
+}
+
+model Comment {
+  id         String            @id @default(uuid()) @db.Uuid
+  userId     String            @map("user_id") @db.Uuid
+  targetId   String            @map("target_id") @db.Uuid
+  targetType CommentTargetType @map("target_type")
+  content    String            @db.VarChar(1000)
+  parentId   String?           @map("parent_id") @db.Uuid
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  user        User         @relation(fields: [userId], references: [id])
+  parent      Comment?     @relation("CommentReplies", fields: [parentId], references: [id])
+  replies     Comment[]    @relation("CommentReplies")
+  videoReview VideoReview? @relation(fields: [targetId], references: [id], map: "comment_video_review_fk")
+
+  @@index([targetId, targetType])
+  @@index([userId])
+  @@index([parentId])
+  @@index([createdAt(sort: Desc)])
+  @@map("comments")
+}
+
+model Reaction {
+  userId     String             @map("user_id") @db.Uuid
+  targetId   String             @map("target_id")
+  targetType ReactionTargetType @map("target_type")
+  type       ReactionType       @default(LIKE)
+  createdAt  DateTime           @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, targetId, targetType])
+  @@index([targetId, targetType])
+  @@map("reactions")
+}
+
+// RAG Chatbot - Product Embeddings for vector similarity search
+model ProductEmbedding {
+  id        String                     @id @default(uuid()) @db.Uuid
+  productId Int                        @unique @map("product_id")
+  content   String                     @db.Text
+  vector    Unsupported("vector(768)")
+  createdAt DateTime                   @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_embeddings")
+}

@@ -1,0 +1,27 @@
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
+
+import { UpdateCartItemCommand } from './update-cart-item.command'
+import { ICartRepository } from '../../domain/ports/i-cart.repository'
+
+@Injectable()
+@CommandHandler(UpdateCartItemCommand)
+export class UpdateCartItemHandler
+  implements ICommandHandler<UpdateCartItemCommand>
+{
+  constructor(
+    @Inject('ICartRepository')
+    private readonly cartRepository: ICartRepository
+  ) {}
+
+  async execute(command: UpdateCartItemCommand): Promise<void> {
+    const cart = await this.cartRepository.findById(command.cartId)
+    if (!cart) {
+      throw new HttpException('Cart not found', HttpStatus.NOT_FOUND)
+    }
+
+    cart.updateItemQuantity(command.sku, command.quantity)
+
+    await this.cartRepository.save(cart)
+  }
+}

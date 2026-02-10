@@ -1,0 +1,57 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  integration:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [20.x]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install Dependencies
+        # 'npm ci' is faster and cleaner than 'npm install' for CI environments
+        run: npm ci
+
+      - name: Generate Prisma Client
+        # Required because the build step depends on the generated Prisma types
+        run: npx prisma generate
+
+      - name: Lint Code
+        # Runs your eslint config to check for code quality
+        run: npm run lint
+
+      - name: Build Application
+        # Ensures the NestJS app compiles without errors
+        run: npm run build
+
+      # Uncomment the line below if you have unit tests ready
+      # - name: Run Unit Tests
+      #   run: npm run test
+
+  # Optional: Add this job if you want to deploy via Docker or SSH
+  # deployment:
+  #   name: Deploy to Production
+  #   needs: integration
+  #   if: github.ref == 'refs/heads/main'
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Deploy
+  #       run: echo "Add your deployment script here (e.g., Docker build/push or SSH)"

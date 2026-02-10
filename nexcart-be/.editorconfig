@@ -1,0 +1,23 @@
+# EditorConfig is awesome: https://EditorConfig.org
+
+# Top-most EditorConfig file
+root = true
+
+# All files
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Markdown files (sometimes you want 4 spaces or different rules)
+[*.md]
+trim_trailing_whitespace = false
+
+# Bash scripts (if you have any in .husky or scripts folder)
+[*.sh]
+end_of_line = lf
+indent_style = space
+indent_size = 2
