@@ -1,10 +1,12 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useCallback, useState, FormEvent, useRef } from 'react'
 import { toast } from 'sonner'
 
-import { getProductsWithFiltersApi } from '@/apis/product.api'
+import { getProductsWithFiltersApi } from '@/features/product/product.service'
+import { productKeys } from '@/features/product/queries'
 import { useDebounceFn } from '@/hooks/use-debounce'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useAuth } from '@/providers/AuthProvider'
@@ -19,6 +21,7 @@ export function useNavigation() {
   const router = useRouter()
   const { signOut, isSignedIn, user: clerkUser } = useAuth()
   const { currentUser } = useCurrentUser()
+  const queryClient = useQueryClient()
 
   // UI Store
   const {
@@ -99,7 +102,11 @@ export function useNavigation() {
         return
       }
       const searchPath = `?q[name]=${keyword}`
-      getProductsWithFiltersApi(searchPath)
+      queryClient
+        .fetchQuery({
+          queryKey: productKeys.list(searchPath),
+          queryFn: () => getProductsWithFiltersApi(searchPath)
+        })
         .then((data) => {
           setSearchProducts(data?.products || [])
         })

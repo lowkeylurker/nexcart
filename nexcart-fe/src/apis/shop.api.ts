@@ -10,7 +10,7 @@ export const SHOP_API_PREFIX = '/shops'
 
 export interface ShopPublicProfile {
   seller: User['seller'] & {
-    user: Pick<User, 'id' | 'email' | 'avatar' | 'name'>
+    user: Pick<User, 'id' | 'email' | 'avatar'>
   }
   shop: Shop | null
   stats: {
@@ -134,7 +134,7 @@ export const getShopCouponsApi = async (
  */
 export const followShopApi = async (sellerId: string): Promise<boolean> => {
   try {
-    await http.post(`${SHOP_API_PREFIX}/${sellerId}/follow`)
+    await http.post(`${SHOP_API_PREFIX}/${sellerId}/follow`, {})
     return true
   } catch {
     return false

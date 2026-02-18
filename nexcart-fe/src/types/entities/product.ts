@@ -70,7 +70,7 @@ export interface ProductBase {
 export interface ProductListItem extends ProductBase {
   category: Category
   brand: Brand
-  product_variants: ProductVariant[]
+  productVariants: ProductVariant[]
   seller: Seller
 }
 

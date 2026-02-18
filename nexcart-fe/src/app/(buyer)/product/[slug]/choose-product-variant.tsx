@@ -32,44 +32,42 @@ export default function ChooseProductVariant({
   const [_, forceUpdate] = useState(0)
 
   useEffect(() => {
-    if (product) {
-      product.product_variants.forEach((pv) => {
-        const options: number[][] = []
-        pv.product_variant_option_values.forEach((pvov) => {
-          const optionValue = pvov.option_value
-          const { id, name } = optionValue.option
+    if (!product || !('productVariants' in product)) return
 
-          mapIdOption.current.set(id, name)
-          mapIdOptionValue.current.set(optionValue.id, optionValue.value)
+    ;(product as Product).productVariants.forEach((pv) => {
+      const options: number[][] = []
+      pv.productVariantOptionValues.forEach((pvov) => {
+        const optionValue = pvov.optionValue
+        const { id, name } = optionValue.option
 
-          const arr = mapOptionWithOptionValue.current.get(id) ?? new Set()
-          arr.add(optionValue.id)
-          mapOptionWithOptionValue.current.set(id, arr)
-          options.push([id, optionValue.id])
-        })
-        mapProductVariantWithOptionAndOptionValue.current.set(pv.id, options)
+        mapIdOption.current.set(id, name)
+        mapIdOptionValue.current.set(optionValue.id, optionValue.value)
+
+        const arr = mapOptionWithOptionValue.current.get(id) ?? new Set()
+        arr.add(optionValue.id)
+        mapOptionWithOptionValue.current.set(id, arr)
+        options.push([id, optionValue.id])
       })
-      chosenOptionsMap.current = new Map(
-        [...mapOptionWithOptionValue.current].map(([key, value]) => [
-          key,
-          [...value][0]
-        ])
-      )
-      mapProductVariantWithOptionAndOptionValue.current.forEach(
-        (value, key) => {
-          if (deepEqual2D(value, [...chosenOptionsMap.current])) {
-            setProductVariantId(key)
-            return
-          }
-        }
-      )
-      forceUpdate((x) => x + 1)
-    }
+      mapProductVariantWithOptionAndOptionValue.current.set(pv.id, options)
+    })
+    chosenOptionsMap.current = new Map(
+      [...mapOptionWithOptionValue.current].map(([key, value]) => [
+        key,
+        [...value][0]
+      ])
+    )
+    mapProductVariantWithOptionAndOptionValue.current.forEach((value, key) => {
+      if (deepEqual2D(value, [...chosenOptionsMap.current])) {
+        setProductVariantId(key)
+        return
+      }
+    })
+    forceUpdate((x) => x + 1)
   }, [product])
 
   useEffect(() => {
-    if (productVariantId) {
-      const pv = product?.product_variants.find(
+    if (productVariantId && product && 'productVariants' in product) {
+      const pv = (product as Product).productVariants.find(
         (pv) => pv.id === productVariantId
       )
       setProductEndPrice(Number(pv?.price))

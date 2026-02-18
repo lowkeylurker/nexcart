@@ -5,7 +5,7 @@ import { vi } from 'date-fns/locale'
 import Image from 'next/image'
 import Link from 'next/link'
 
-import type { Message } from '@/apis/chat.api'
+import type { Message } from '@/features/chat/chat.service'
 import { cn } from '@/lib/utils'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 

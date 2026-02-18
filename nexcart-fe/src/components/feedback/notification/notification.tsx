@@ -64,7 +64,7 @@ export default function Notification() {
   const filterNotificationsByDate = (dateType = 0) => {
     return currentNotificationList?.filter(
       (notification: NotificationEntity) =>
-        categorizeDate(notification.created_at) === dateType
+        categorizeDate(notification.createdAt) === dateType
     )
   }
 
@@ -125,7 +125,7 @@ export default function Notification() {
                               <p className='text-sm'>{notification.content}</p>
                               <p className='text-right text-xs text-gray-500 italic'>
                                 {format(
-                                  notification.created_at,
+                                  notification.createdAt,
                                   "'Lúc' k:m:ss 'ngày' dd/MM/yyyy"
                                 )}
                               </p>

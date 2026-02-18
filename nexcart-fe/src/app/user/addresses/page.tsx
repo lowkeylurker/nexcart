@@ -8,12 +8,12 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { createAddressApi } from '@/apis/address.api'
+import { useCreateAddressMutation } from '@/features/address/queries'
 import {
-  getListDistrictsByProvinceIdApi,
-  getListProvincesApi,
-  getListWardsByDistrictIdApi
-} from '@/apis/ghn.api'
+  useGhnDistrictsQuery,
+  useGhnProvincesQuery,
+  useGhnWardsQuery
+} from '@/features/ghn/queries'
 import Autocomplete from '@/components/shared/autocomplete'
 import {
   AlertDialog,
@@ -48,7 +48,6 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Address } from '@/types/entities/address'
-import { GhnDistrict, GhnProvince, GhnWard } from '@/types/entities/ghn'
 import { FIELD_REQUIRED_MESSAGE } from '@/utils/validators'
 
 // Address form schema
@@ -198,13 +197,14 @@ function AddressFormModal({
   editAddress?: AddressWithDetails | null
   onSuccess: () => void
 }) {
-  const [listProvinces, setListProvinces] = useState<GhnProvince[]>([])
-  const [listDistricts, setListDistricts] = useState<GhnDistrict[]>([])
-  const [listWards, setListWards] = useState<GhnWard[]>([])
+  const { data: listProvinces = [] } = useGhnProvincesQuery()
+  const { data: listDistricts = [] } = useGhnDistrictsQuery(provinceId)
+  const { data: listWards = [] } = useGhnWardsQuery(districtId)
 
   const [provinceId, setProvinceId] = useState<number>(0)
   const [districtId, setDistrictId] = useState<number>(0)
   const [wardCode, setWardCode] = useState<string>('')
+  const createAddressMutation = useCreateAddressMutation()
 
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
@@ -218,32 +218,6 @@ function AddressFormModal({
       is_default: false
     }
   })
-
-  // Load provinces on mount
-  useEffect(() => {
-    getListProvincesApi().then((data) => {
-      if (data) setListProvinces(data)
-    })
-  }, [])
-
-  // Load districts when province changes
-  useEffect(() => {
-    setListWards([])
-    if (provinceId) {
-      getListDistrictsByProvinceIdApi(provinceId).then((data) => {
-        if (data?.length) setListDistricts(data)
-      })
-    }
-  }, [provinceId])
-
-  // Load wards when district changes
-  useEffect(() => {
-    if (districtId) {
-      getListWardsByDistrictIdApi(districtId).then((data) => {
-        if (data?.length) setListWards(data)
-      })
-    }
-  }, [districtId])
 
   // Sync form values with location states
   useEffect(() => {
@@ -294,7 +268,7 @@ function AddressFormModal({
   const onSubmit = async (data: AddressFormValues) => {
     try {
       // Call API here
-      await createAddressApi({
+      await createAddressMutation.mutateAsync({
         province_id: data.province_id,
         district_id: data.district_id,
         ward_code: data.ward_code,

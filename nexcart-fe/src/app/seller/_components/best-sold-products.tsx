@@ -4,7 +4,7 @@
 import Image from 'next/image'
 import React, { useEffect, useState } from 'react'
 
-import { getSellerProductsApi } from '@/apis/product.api'
+import { useSellerProductsQuery } from '@/features/product/queries'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { ProductListItem } from '@/types/entities/product'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
@@ -15,17 +15,20 @@ export default function BestSoldProducts() {
   )
 
   const { currentUser } = useCurrentUser()
+  const { data: sellerProducts } = useSellerProductsQuery(
+    currentUser?.seller?.id ? String(currentUser.seller.id) : undefined
+  )
 
   useEffect(() => {
-    getSellerProductsApi(String(currentUser?.seller?.seller_id)).then((data) =>
-      setBestSoldProducts(data?.data || [])
-    )
-  }, [])
+    if (sellerProducts) {
+      setBestSoldProducts(sellerProducts.products || [])
+    }
+  }, [sellerProducts])
 
   const calculateAveragePrice = (product: ProductListItem) => {
     return Math.ceil(
-      product.product_variants.reduce((sum, item) => sum + item.price, 0) /
-        product.product_variants.length
+      product.productVariants.reduce((sum, item) => sum + item.price, 0) /
+        product.productVariants.length
     )
   }
 
@@ -35,7 +38,7 @@ export default function BestSoldProducts() {
         <li key={product?.id} className='flex items-center gap-4'>
           <div className='flex flex-1 items-center gap-3'>
             <Image
-              src={product?.thumbnail_url || DEFAULT_IMAGE_URL}
+              src={product?.thumbnailUrl || DEFAULT_IMAGE_URL}
               alt='Ảnh'
               width={40}
               height={40}

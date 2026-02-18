@@ -1,10 +1,9 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { useMemo } from 'react'
 
-import { getProductsWithFiltersApi } from '@/apis/product.api'
+import { useProductsWithFiltersQuery } from '@/features/product/queries'
 
 /**
  * Hook for Product List logic
@@ -64,11 +63,7 @@ export function useProductList(options?: {
   }, [filters])
 
   // Fetch products
-  const query = useQuery({
-    queryKey: ['products', 'filtered', filters],
-    queryFn: () => getProductsWithFiltersApi(queryString),
-    staleTime: 1000 * 60 * 2 // 2 minutes
-  })
+  const query = useProductsWithFiltersQuery(queryString)
 
   return {
     // Data

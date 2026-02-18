@@ -1,16 +1,17 @@
 'use client'
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { cloneDeep } from 'lodash'
 import { useCallback, useEffect } from 'react'
 import { toast } from 'sonner'
 
 import {
-  getCartApi,
-  addCartItemApi,
-  updateCartItemQuantityApi,
-  deleteCartItemApi
-} from '@/apis/cart.api'
+  cartKeys,
+  useAddCartItemMutation,
+  useCartQuery,
+  useDeleteCartItemMutation,
+  useUpdateCartItemQuantityMutation
+} from '@/features/cart/queries'
 import { useAuth } from '@/providers/AuthProvider'
 import { useCartStore, mapApiCartToStore } from '@/stores'
 import type { Cart, CartItem } from '@/stores/useCartStore'
@@ -38,12 +39,7 @@ export function useCart() {
   } = useCartStore()
 
   // Fetch cart from server (only for authenticated users)
-  const cartQuery = useQuery({
-    queryKey: ['cart'],
-    queryFn: getCartApi,
-    enabled: !!isSignedIn,
-    staleTime: 1000 * 60 * 5 // 5 minutes
-  })
+  const cartQuery = useCartQuery(!!isSignedIn)
 
   // Sync server cart to store
   useEffect(() => {
@@ -53,48 +49,13 @@ export function useCart() {
   }, [cartQuery.data, isSignedIn, setServerCart])
 
   // Add item mutation
-  const addItemMutation = useMutation({
-    mutationFn: addCartItemApi,
-    onMutate: () => setUpdating(true),
-    onSuccess: (data) => {
-      if (data) {
-        setServerCart(mapApiCartToStore(data))
-        queryClient.invalidateQueries({ queryKey: ['cart'] })
-      }
-      toast.success('Đã thêm vào giỏ hàng!')
-    },
-    onError: () => {
-      toast.error('Không thể thêm vào giỏ hàng')
-    },
-    onSettled: () => setUpdating(false)
-  })
+  const addItemMutation = useAddCartItemMutation()
 
   // Update quantity mutation
-  const updateQuantityMutation = useMutation({
-    mutationFn: updateCartItemQuantityApi,
-    onMutate: () => setUpdating(true),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cart'] })
-    },
-    onError: () => {
-      toast.error('Không thể cập nhật số lượng')
-    },
-    onSettled: () => setUpdating(false)
-  })
+  const updateQuantityMutation = useUpdateCartItemQuantityMutation()
 
   // Remove item mutation
-  const removeItemMutation = useMutation({
-    mutationFn: deleteCartItemApi,
-    onMutate: () => setUpdating(true),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cart'] })
-      toast.success('Đã xóa khỏi giỏ hàng')
-    },
-    onError: () => {
-      toast.error('Không thể xóa sản phẩm')
-    },
-    onSettled: () => setUpdating(false)
-  })
+  const removeItemMutation = useDeleteCartItemMutation()
 
   // Get current cart based on auth status
   const currentCart = getCart(!!isSignedIn)
@@ -102,7 +63,7 @@ export function useCart() {
   // Refetch cart (for server-side cart)
   const refetchCart = useCallback(() => {
     if (isSignedIn) {
-      queryClient.invalidateQueries({ queryKey: ['cart'] })
+      queryClient.invalidateQueries({ queryKey: cartKeys.detail() })
     }
   }, [isSignedIn, queryClient])
 
@@ -110,11 +71,25 @@ export function useCart() {
   const addToCart = useCallback(
     (productVariant: CartProductVariant, quantity: number) => {
       if (isSignedIn && currentCart) {
-        addItemMutation.mutate({
-          cart_id: currentCart.id,
-          product_variant_id: productVariant.id,
-          quantity
-        })
+        addItemMutation.mutate(
+          {
+            cart_id: currentCart.id,
+            product_variant_id: productVariant.id,
+            quantity
+          },
+          {
+            onSuccess: (data) => {
+              if (data) {
+                setServerCart(mapApiCartToStore(data))
+              }
+              toast.success('Đã thêm vào giỏ hàng!')
+            },
+            onError: () => {
+              toast.error('Không thể thêm vào giỏ hàng')
+            },
+            onSettled: () => setUpdating(false)
+          }
+        )
       } else {
         addToLocalCart({
           product_variant: productVariant,
@@ -123,25 +98,46 @@ export function useCart() {
         toast.success('Đã thêm vào giỏ hàng!')
       }
     },
-    [isSignedIn, currentCart, addItemMutation, addToLocalCart]
+    [
+      isSignedIn,
+      currentCart,
+      addItemMutation,
+      addToLocalCart,
+      setServerCart,
+      setUpdating
+    ]
   )
 
   // Add item from product (helper for product pages)
   const addProductToCart = useCallback(
     (product: Product, productVariantId: number, quantity: number) => {
-      const productVariant = product.product_variants.find(
+      const productVariant = product.productVariants.find(
         (pv) => pv.id === productVariantId
       )!
 
       if (isSignedIn && currentCart) {
-        addItemMutation.mutate({
-          cart_id: currentCart.id,
-          product_variant_id: productVariantId,
-          quantity
-        })
+        addItemMutation.mutate(
+          {
+            cart_id: currentCart.id,
+            product_variant_id: productVariantId,
+            quantity
+          },
+          {
+            onSuccess: (data) => {
+              if (data) {
+                setServerCart(mapApiCartToStore(data))
+              }
+              toast.success('Đã thêm vào giỏ hàng!')
+            },
+            onError: () => {
+              toast.error('Không thể thêm vào giỏ hàng')
+            },
+            onSettled: () => setUpdating(false)
+          }
+        )
       } else {
         // Build cart product variant for local cart
-        const { category, brand, product_variants, ...restProduct } = product
+        const { category, brand, productVariants, ...restProduct } = product
         const cartProductVariant: CartProductVariant = {
           ...productVariant,
           product: restProduct
@@ -153,23 +149,46 @@ export function useCart() {
         toast.success('Đã thêm vào giỏ hàng!')
       }
     },
-    [isSignedIn, currentCart, addItemMutation, addToLocalCart]
+    [
+      isSignedIn,
+      currentCart,
+      addItemMutation,
+      addToLocalCart,
+      setServerCart,
+      setUpdating
+    ]
   )
 
   // Update cart quantity
   const updateCartQuantity = useCallback(
     (productVariantId: number, quantity: number) => {
       if (isSignedIn && currentCart) {
-        updateQuantityMutation.mutate({
-          cart_id: currentCart.id,
-          product_variant_id: productVariantId,
-          quantity
-        })
+        setUpdating(true)
+        updateQuantityMutation.mutate(
+          {
+            cart_id: currentCart.id,
+            cartId: String(currentCart.id),
+            product_variant_id: productVariantId,
+            quantity
+          },
+          {
+            onError: () => {
+              toast.error('Không thể cập nhật số lượng')
+            },
+            onSettled: () => setUpdating(false)
+          }
+        )
       } else {
         updateLocalCartQuantity(productVariantId, quantity)
       }
     },
-    [isSignedIn, currentCart, updateQuantityMutation, updateLocalCartQuantity]
+    [
+      currentCart,
+      isSignedIn,
+      setUpdating,
+      updateLocalCartQuantity,
+      updateQuantityMutation
+    ]
   )
 
   // Optimistic update for cart quantity (used in cart page)
@@ -231,16 +250,41 @@ export function useCart() {
   const removeFromCart = useCallback(
     (productVariantId: number) => {
       if (isSignedIn && currentCart) {
-        removeItemMutation.mutate({
-          cart_id: currentCart.id,
-          product_variant_id: productVariantId
-        })
+        const sku = currentCart.cart_items.find(
+          (item) => item.product_variant.id === productVariantId
+        )?.product_variant.sku
+
+        if (!sku) {
+          setUpdating(false)
+          return
+        }
+        removeItemMutation.mutate(
+          {
+            cartId: String(currentCart.id),
+            sku
+          },
+          {
+            onSuccess: () => {
+              toast.success('Đã xóa khỏi giỏ hàng')
+            },
+            onError: () => {
+              toast.error('Không thể xóa sản phẩm')
+            },
+            onSettled: () => setUpdating(false)
+          }
+        )
       } else {
         removeFromLocalCart(productVariantId)
         toast.success('Đã xóa khỏi giỏ hàng')
       }
     },
-    [isSignedIn, currentCart, removeItemMutation, removeFromLocalCart]
+    [
+      currentCart,
+      isSignedIn,
+      removeFromLocalCart,
+      removeItemMutation,
+      setUpdating
+    ]
   )
 
   // Clear cart

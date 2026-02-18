@@ -34,12 +34,9 @@ export default function QuantityHandling({ product }: { product: Product }) {
   }, [product, setRatingAverage])
 
   const calculateTotalStock = useMemo(() => {
-    return product.product_variants
+    return product.productVariants
       .find((pv) => pv.id === productVariantId)
-      ?.shop_product_variants.reduce(
-        (sum, item) => sum + item.stock_quantity,
-        0
-      )
+      ?.shopProductVariants.reduce((sum, item) => sum + item.stockQuantity, 0)
   }, [product, productVariantId])
 
   const handleAddToCart = () => {

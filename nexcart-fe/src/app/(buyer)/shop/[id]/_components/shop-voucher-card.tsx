@@ -3,7 +3,7 @@
 import { Copy, Ticket } from 'lucide-react'
 import { useState } from 'react'
 
-import { ShopCoupon } from '@/apis/shop.api'
+import { ShopCoupon } from '@/features/shop/shop.service'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 

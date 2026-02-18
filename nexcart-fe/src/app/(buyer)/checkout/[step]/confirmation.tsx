@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
-import { AddOrderPayload, createMomoPaymentApi } from '@/apis/order.api'
+import { AddOrderPayload } from '@/features/order/order.service'
 import ghnLogo from '@/assets/ghn-logo.png'
 import ghtkLogo from '@/assets/ghtk-logo.png'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,7 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip'
 import { ClusterOrderListItem, useOrder } from '@/contexts/order-context'
+import { useCreateMomoPaymentMutation } from '@/features/order/queries'
 import { ShippingMethod } from '@/types/enums/checkout'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 
@@ -23,10 +24,11 @@ export default function Confirmation() {
   const { clusterOrders, checkoutInfo } = useOrder()
 
   const router = useRouter()
+  const createMomoPaymentMutation = useCreateMomoPaymentMutation()
 
   const totalPrice = (clusterOrder: ClusterOrderListItem) => {
     return clusterOrder.order_items?.reduce(
-      (sum, item) => sum + item.quantity * item.productVariant.price,
+      (sum, item) => sum + item.quantity * item.product_variant.price,
       0
     )
   }
@@ -48,15 +50,15 @@ export default function Confirmation() {
         shipping_method:
           checkoutInfo?.shipping?.[index].type || ShippingMethod.GHN,
         order_items: clusterOrder.order_items.map((item) => ({
-          product_variant_id: item.productVariant.id,
+          product_variant_id: item.product_variant.id,
           quantity: item.quantity,
-          price_at_purchase: item.productVariant.price
+          price_at_purchase: item.product_variant.price
         }))
       }
       return data
     })
     try {
-      const { payUrl } = await createMomoPaymentApi(data)
+      const { payUrl } = await createMomoPaymentMutation.mutateAsync(data)
       router.push(payUrl)
     } catch {
       toast.error('da co loi')
@@ -143,13 +145,13 @@ export default function Confirmation() {
                     Danh sách sản phẩm
                   </div>
                   {clusterOrder.order_items?.map(
-                    ({ productVariant, quantity }, index) => (
+                    ({ product_variant, quantity }, index) => (
                       <div
                         key={index}
                         className='my-4 flex items-center gap-4 overflow-hidden'
                       >
                         <Image
-                          src={productVariant.imageUrl || DEFAULT_IMAGE_URL}
+                          src={product_variant.imageUrl || DEFAULT_IMAGE_URL}
                           alt=''
                           width={80}
                           height={80}
@@ -161,16 +163,16 @@ export default function Confirmation() {
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <span className='text-mainColor2-800 line-clamp-1 text-lg leading-none'>
-                                    {productVariant.name}
+                                    {product_variant.name}
                                   </span>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  <p>{productVariant.name}</p>
+                                  <p>{product_variant.name}</p>
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
                             <p className='mb-0.5 line-clamp-1 text-sm text-gray-400'>
-                              Loại: {productVariant.name}
+                              Loại: {product_variant.name}
                             </p>
                           </div>
                           <div className='flex flex-col lg:flex-row lg:items-center lg:gap-4'>
@@ -178,7 +180,7 @@ export default function Confirmation() {
                               {quantity} sản phẩm
                             </Badge>
                             <span className='text-muted-foreground'>
-                              x {productVariant.price.toLocaleString('vi-VN')}
+                              x {product_variant.price.toLocaleString('vi-VN')}
                               <sup>đ</sup>
                             </span>
                           </div>

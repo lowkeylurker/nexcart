@@ -23,7 +23,7 @@ export default function RightSidebar({
   index
 }: RightSidebarProps) {
   const totalPrice = clusterOrder.order_items?.reduce(
-    (sum: number, item) => sum + item.quantity * item.productVariant.price,
+    (sum: number, item) => sum + item.quantity * item.product_variant.price,
     0
   )
   return (
@@ -33,13 +33,13 @@ export default function RightSidebar({
           Danh sách sản phẩm
         </div>
         {clusterOrder.order_items?.map(
-          ({ productVariant, quantity }, index) => (
+          ({ product_variant, quantity }, index) => (
             <div
               key={index}
               className='my-6 flex items-center gap-2 overflow-hidden'
             >
               <Image
-                src={productVariant.imageUrl}
+                src={product_variant.imageUrl}
                 alt=''
                 width={40}
                 height={40}
@@ -50,23 +50,23 @@ export default function RightSidebar({
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <span className='text-mainColor2-800 line-clamp-1 text-sm leading-none'>
-                        {productVariant?.name}
+                        {product_variant?.name}
                       </span>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{productVariant?.name}</p>
+                      <p>{product_variant?.name}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
                 <p className='mb-0.5 line-clamp-1 text-xs text-gray-400'>
-                  Loại: {productVariant.name}
+                  Loại: {product_variant.name}
                 </p>
                 <div className='flex flex-col lg:flex-row lg:items-center lg:gap-4'>
                   <Badge className='bg-mainColor2-800/90'>
                     {quantity} sản phẩm
                   </Badge>
                   <span className='text-muted-foreground text-[0.8rem]'>
-                    x {productVariant.price.toLocaleString('vi-VN')}
+                    x {product_variant.price.toLocaleString('vi-VN')}
                     <sup>đ</sup>
                   </span>
                 </div>

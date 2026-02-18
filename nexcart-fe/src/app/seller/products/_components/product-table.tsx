@@ -14,8 +14,8 @@ import RowActions from './row-actions'
 
 const calculateAveragePrice = (product: ProductListItem) => {
   return Math.ceil(
-    product.product_variants.reduce((sum, item) => item.price, 0) /
-      product.product_variants.length
+    product.productVariants.reduce((sum, item) => item.price, 0) /
+      product.productVariants.length
   )
 }
 

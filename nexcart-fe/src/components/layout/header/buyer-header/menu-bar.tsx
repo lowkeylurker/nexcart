@@ -1,20 +1,17 @@
+'use client'
+
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
 import { IoMenu } from 'react-icons/io5'
 
-import { getCategoriesApi } from '@/apis/category.api'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover'
-import { Category } from '@/types/entities/category'
+import { useCategoriesQuery } from '@/features/category/queries'
 
 export default function MenuBar() {
-  const [categories, setCategories] = useState<Category[]>([])
-  useEffect(() => {
-    getCategoriesApi().then((data) => setCategories(data))
-  }, [])
+  const { data: categories = [] } = useCategoriesQuery()
   return (
     <div
       className='bg-mainColor1-400'

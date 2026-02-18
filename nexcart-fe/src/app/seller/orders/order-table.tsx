@@ -3,10 +3,14 @@
 import { ColumnDef, Row } from '@tanstack/react-table'
 import dayjs from 'dayjs'
 import Image from 'next/image'
-import { Dispatch, SetStateAction } from 'react'
 import { toast } from 'sonner'
 
-import { getOrdersApi, updateOrderStatusApi } from '@/apis/order.api'
+import { useQueryClient } from '@tanstack/react-query'
+
+import {
+  orderKeys,
+  useUpdateOrderStatusMutation
+} from '@/features/order/queries'
 import CustomTable from '@/components/shared/custom-table'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -41,21 +45,20 @@ const statusFilterFn = (
 
 interface OrderTableProps {
   data: Order[]
-  setData: Dispatch<SetStateAction<Order[]>>
 }
 
-export default function OrderTable({ data, setData }: OrderTableProps) {
+export default function OrderTable({ data }: OrderTableProps) {
+  const queryClient = useQueryClient()
+  const updateOrderStatusMutation = useUpdateOrderStatusMutation()
   const handleConfirmOrder = (row: Row<Order>) => {
     const data = {
       orderId: row.original.order_code,
       status: OrderStatus.SHIPPING
     }
-    toast.promise(updateOrderStatusApi(data), {
+    toast.promise(updateOrderStatusMutation.mutateAsync(data), {
       loading: 'Đang cập nhật...',
       success: () => {
-        getOrdersApi().then((data) => {
-          if (data) setData(data)
-        })
+        queryClient.invalidateQueries({ queryKey: orderKeys.list() })
         return 'Cập nhật thành công!'
       },
       error: 'Đã có lỗi!'
@@ -87,12 +90,12 @@ export default function OrderTable({ data, setData }: OrderTableProps) {
       enableHiding: false
     },
     {
-      id: 'order_code',
+      id: 'orderCode',
       header: 'Mã đơn hàng',
       accessorKey: 'order_code',
       cell: ({ row }) => (
         <div className='overflow-hidden text-ellipsis'>
-          {row.getValue('order_code')}
+          {row.getValue('orderCode')}
         </div>
       )
     },

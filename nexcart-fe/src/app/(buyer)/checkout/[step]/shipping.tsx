@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { cloneDeep } from 'lodash'
 import Image from 'next/image'
@@ -9,8 +10,7 @@ import { useEffect, useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { getAvailableServicesApi, getFeeApi } from '@/apis/ghn.api'
-import { clusterOrdersApi } from '@/apis/order.api'
+import { getAvailableServicesApi, getFeeApi } from '@/features/ghn/ghn.service'
 import ghnLogo from '@/assets/ghn-logo.png'
 import ghtkLogo from '@/assets/ghtk-logo.png'
 import { Button } from '@/components/ui/button'
@@ -36,6 +36,8 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { ShippingDataType, useOrder } from '@/contexts/order-context'
+import { ghnKeys } from '@/features/ghn/queries'
+import { useClusterOrdersMutation } from '@/features/order/queries'
 import { Address } from '@/types/entities/address'
 import { ShippingMethod } from '@/types/enums/checkout'
 import { getAddressString } from '@/utils/helpers'
@@ -55,6 +57,7 @@ export type ShippingFormSchemaType = z.infer<typeof formSchema>
 export default function Shipping() {
   const id = useId()
   const router = useRouter()
+  const queryClient = useQueryClient()
 
   const {
     clusterOrders,
@@ -73,12 +76,14 @@ export default function Shipping() {
     }
   })
 
+  const clusterOrdersMutation = useClusterOrdersMutation()
+
   useEffect(() => {
     const body = orderItems.map((orderItem) => ({
-      product_variant_id: orderItem.productVariant.id,
+      product_variant_id: orderItem.product_variant.id,
       quantity: orderItem.quantity
     }))
-    clusterOrdersApi({ order_items: body }).then((data) => {
+    clusterOrdersMutation.mutateAsync({ order_items: body }).then((data) => {
       if (data) {
         form.reset({
           discountCode: [...Array(data.length)].map(() => ''),
@@ -93,7 +98,7 @@ export default function Shipping() {
   const [shopAddresses, setShopAddresses] = useState<string[]>([])
   useEffect(() => {
     const getAddressStringResult = async (addr: Address) => {
-      const result = await getAddressString(addr)
+      const result = await getAddressString(addr, queryClient)
       return result
     }
 
@@ -102,73 +107,73 @@ export default function Shipping() {
         getAddressStringResult(clusterOrder.shop.address)
       )
     ).then((res) => setShopAddresses(res))
-  }, [clusterOrders])
+  }, [clusterOrders, queryClient])
 
   const [shippingData, setShippingData] = useState<ShippingDataType[][]>([])
   const [ghnServiceError, setGhnServiceError] = useState<string>('')
   useEffect(() => {
     const shippingDataResult: ShippingDataType[][] = []
     if (clusterOrders.length) {
-      for (const clusterOrder of clusterOrders) {
-        getAvailableServicesApi({
-          fromDistrictId: Number(
-            checkoutInfo?.information?.buyerAddress.districtId
-          ),
-          toDistrictId: Number(clusterOrder.shop.address.districtId)
-        }).then((res) => {
-          if (!res) {
+      const fetchShippingData = async () => {
+        for (const clusterOrder of clusterOrders) {
+          const serviceParams = {
+            fromDistrictId: Number(
+              checkoutInfo?.information?.buyerAddress.districtId
+            ),
+            toDistrictId: Number(clusterOrder.shop.address.districtId)
+          }
+
+          const services = await queryClient.fetchQuery({
+            queryKey: ghnKeys.services(serviceParams),
+            queryFn: () => getAvailableServicesApi(serviceParams)
+          })
+
+          if (!services) {
             setGhnServiceError(
               'GHN hiện không hỗ trợ giao hàng từ địa chỉ đã chọn.'
             )
-            const result = [
-              {
-                type: ShippingMethod.GHTK,
-                detail: {}
-              },
-              {
-                type: ShippingMethod.GHN,
-                detail: {}
-              }
-            ]
-            shippingDataResult.push(result)
-            return
-          } else {
-            getFeeApi({
-              service_id: 0,
-              service_type_id: 2,
-              from_district_id: clusterOrder?.shop?.address.district_id,
-              from_ward_code: clusterOrder?.shop.address.ward_code,
-              to_district_id:
-                checkoutInfo?.information?.buyerAddress.district_id,
-              to_ward_code: checkoutInfo?.information?.buyerAddress.ward_code,
-              weight: 3000,
-              insurance_value: 0,
-              coupon: null,
-              items: clusterOrder.order_items.map((item) => ({
-                name: item.product_variant.name,
-                quantity: item.quantity
-              }))
-            }).then((data) => {
-              if (data) {
-                const result = [
-                  {
-                    type: ShippingMethod.GHTK,
-                    detail: {}
-                  },
-                  {
-                    type: ShippingMethod.GHN,
-                    detail: data
-                  }
-                ]
-                shippingDataResult.push(result)
-              }
-            })
+            shippingDataResult.push([
+              { type: ShippingMethod.GHTK, detail: {} },
+              { type: ShippingMethod.GHN, detail: {} }
+            ])
+            continue
           }
-        })
+
+          const feeParams = {
+            service_id: 0,
+            service_type_id: 2,
+            from_district_id: clusterOrder?.shop?.address.districtId,
+            from_ward_code: clusterOrder?.shop.address.wardCode,
+            to_district_id: checkoutInfo?.information?.buyerAddress.districtId,
+            to_ward_code: checkoutInfo?.information?.buyerAddress.wardCode,
+            weight: 3000,
+            insurance_value: 0,
+            coupon: null,
+            items: clusterOrder.order_items.map((item) => ({
+              name: item.product_variant.name,
+              quantity: item.quantity
+            }))
+          }
+
+          const fee = await queryClient.fetchQuery({
+            queryKey: ghnKeys.fee(feeParams),
+            queryFn: () => getFeeApi(feeParams)
+          })
+
+          if (fee) {
+            shippingDataResult.push([
+              { type: ShippingMethod.GHTK, detail: {} },
+              { type: ShippingMethod.GHN, detail: fee }
+            ])
+          }
+        }
+
+        setShippingData(shippingDataResult)
       }
-      setShippingData(shippingDataResult)
+
+      fetchShippingData()
     }
-  }, [clusterOrders.length])
+  }, [clusterOrders.length, checkoutInfo, queryClient])
 
   const handleUpdateShipping = (data: ShippingFormSchemaType) => {
     setCheckoutInfo({

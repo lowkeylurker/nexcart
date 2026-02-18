@@ -6,7 +6,10 @@ import { FaRegCommentDots, FaRegThumbsUp } from 'react-icons/fa'
 import { IoShareSocialOutline } from 'react-icons/io5'
 import { toast } from 'sonner'
 
-import { addReviewApi, getReviewsByProductIdApi } from '@/apis/review.api'
+import {
+  useAddReviewMutation,
+  useReviewsByProductIdQuery
+} from '@/features/review/queries'
 import PaginationComponent from '@/components/shared/pagination'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Ratings } from '@/components/ui/ratings'
@@ -39,17 +42,18 @@ export default function ReviewSection({ product }: { product: Product }) {
     setRatingAverage
   } = useReview()
 
+  const searchPath = `page=${page}&per=${itemsPerPage}`
+  const { data: reviewData } = useReviewsByProductIdQuery(
+    product.id,
+    searchPath
+  )
+
   useEffect(() => {
-    if (product.id) {
-      const searchPath = `page=${page}&per=${itemsPerPage}`
-      getReviewsByProductIdApi(product.id, searchPath).then((data) => {
-        if (data) {
-          setReviews(data.reviewList)
-          setTotalReviews(data.total)
-        }
-      })
+    if (reviewData) {
+      setReviews(reviewData.reviewList)
+      setTotalReviews(reviewData.total)
     }
-  }, [product.id, page])
+  }, [reviewData, setReviews, setTotalReviews])
 
   const handlePaginate = (page: number) => {
     sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -59,13 +63,15 @@ export default function ReviewSection({ product }: { product: Product }) {
     setPage(page)
   }
 
+  const addReviewMutation = useAddReviewMutation()
+
   const onSubmitReview = (data: { rating: number; content: string }) => {
     const reviewData = {
       productId: product.id,
       ...data
     }
 
-    toast.promise(addReviewApi(reviewData), {
+    toast.promise(addReviewMutation.mutateAsync(reviewData), {
       loading: 'Đang xử lý...',
       success: (data) => {
         if (data) {
@@ -124,18 +130,15 @@ export default function ReviewSection({ product }: { product: Product }) {
                     </span>
 
                     <span className='text-xs text-gray-400'>
-                      {new Date(review.created_at!).toLocaleDateString(
-                        'vi-VN',
-                        {
-                          weekday: 'long',
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          second: '2-digit'
-                        }
-                      )}
+                      {new Date(review.createdAt!).toLocaleDateString('vi-VN', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                      })}
                     </span>
                   </div>
                 </div>

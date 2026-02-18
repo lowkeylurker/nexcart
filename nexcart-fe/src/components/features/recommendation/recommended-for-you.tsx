@@ -2,15 +2,13 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 
-import {
-  getForYouRecommendationsApi,
-  RecommendedProduct
-} from '@/apis/recommendation.api'
+import { RecommendedProduct } from '@/features/recommendation/recommendation.service'
 import { Card, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useForYouRecommendationsQuery } from '@/features/recommendation/queries'
 import { useViewHistory } from '@/hooks/useViewHistory'
 import { cn } from '@/lib/utils'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
@@ -26,34 +24,20 @@ interface RecommendedForYouProps {
  */
 export function RecommendedForYou({ className }: RecommendedForYouProps) {
   const { getProductIds, isLoaded } = useViewHistory()
-  const [products, setProducts] = useState<RecommendedProduct[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const recentIds = useMemo(
+    () => (isLoaded ? getProductIds() : []),
+    [getProductIds, isLoaded]
+  )
+  const {
+    data: response,
+    isLoading,
+    isError
+  } = useForYouRecommendationsQuery(recentIds, 8)
 
-  useEffect(() => {
-    const fetchRecommendations = async () => {
-      // Wait for localStorage to be loaded
-      if (!isLoaded) return
-
-      try {
-        setIsLoading(true)
-        setError(null)
-        const recentIds = getProductIds()
-        const response = await getForYouRecommendationsApi(recentIds, 8)
-        setProducts(response.data || [])
-      } catch (err) {
-        setError('Không thể tải gợi ý sản phẩm')
-        console.error('Failed to fetch recommendations:', err)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    fetchRecommendations()
-  }, [isLoaded, getProductIds])
+  const products = response?.data || []
 
   // Don't render if no products or error
-  if (!isLoading && (products.length === 0 || error)) {
+  if (!isLoading && (products.length === 0 || isError)) {
     return null
   }
 
@@ -89,7 +73,7 @@ export function RecommendedForYou({ className }: RecommendedForYouProps) {
                 </div>
               ))
             : // Product cards
-              products.map((product) => (
+              products.map((product: RecommendedProduct) => (
                 <Link
                   key={product.id}
                   href={`/product/${product.slug}`}

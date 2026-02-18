@@ -4,7 +4,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { vi } from 'date-fns/locale'
 import Image from 'next/image'
 
-import type { Conversation } from '@/apis/chat.api'
+import type { Conversation } from '@/features/chat/chat.service'
 import { cn } from '@/lib/utils'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 

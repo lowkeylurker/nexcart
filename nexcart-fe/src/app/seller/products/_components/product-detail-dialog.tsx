@@ -6,7 +6,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { getProductDetailsApi } from '@/apis/product.api'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,12 +17,9 @@ import {
   DialogTrigger
 } from '@/components/ui/dialog'
 import { useLoading } from '@/contexts/loading-context'
-import {
-  Product,
-  ProductListItem,
-  ProductVariant
-} from '@/types/entities/product'
+import { ProductListItem, ProductVariant } from '@/types/entities/product'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
+import { useProductDetailsQuery } from '@/features/product/queries'
 
 function ProductDetailDialog({
   productProp
@@ -31,27 +27,30 @@ function ProductDetailDialog({
   productProp: ProductListItem
 }) {
   const [open, setOpen] = useState(false)
-  const [product, setProduct] = useState<Product>()
   const { apiLoadingCount, startLoading, endLoading } = useLoading()
+  const { data: product, isLoading } = useProductDetailsQuery(
+    productProp.slug,
+    open
+  )
+
   useEffect(() => {
-    if (open) {
+    if (open && isLoading) {
       startLoading()
-      getProductDetailsApi(productProp.slug)
-        .then((data) => setProduct(data))
-        .finally(() => endLoading())
+      return
     }
-  }, [open])
+    endLoading()
+  }, [endLoading, isLoading, open, startLoading])
 
   const averagePrice = product
     ? Math.ceil(
-        product.product_variants.reduce((sum, item) => sum + item.price, 0) /
-          product.product_variants.length
+        product.productVariants.reduce((sum, item) => sum + item.price, 0) /
+          product.productVariants.length
       )
     : 0
 
   const totalStock = (product_variant: ProductVariant) => {
-    return product_variant.shop_product_variants.reduce(
-      (sum, item) => sum + item.stock_quantity,
+    return product_variant.shopProductVariants.reduce(
+      (sum, item) => sum + item.stockQuantity,
       0
     )
   }
@@ -83,7 +82,7 @@ function ProductDetailDialog({
           {/* Hình ảnh sản phẩm */}
           <div className='flex justify-center py-4'>
             <Image
-              src={product?.thumbnail_url || DEFAULT_IMAGE_URL}
+              src={product?.thumbnailUrl || DEFAULT_IMAGE_URL}
               alt={product?.name ?? ''}
               width={160}
               height={160}
@@ -127,7 +126,7 @@ function ProductDetailDialog({
           <div className='mt-4'>
             <h3 className='font-semibold'>Các phiên bản:</h3>
             <ul className='list-inside list-disc text-sm text-gray-700'>
-              {product?.product_variants.map((pv) => (
+              {product?.productVariants.map((pv) => (
                 <li key={pv.id}>
                   {pv.name} - {pv.price.toLocaleString()} đ (Còn:{' '}
                   {totalStock(pv)})

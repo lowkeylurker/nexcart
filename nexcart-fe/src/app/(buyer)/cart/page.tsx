@@ -323,9 +323,9 @@ export default function CartPage() {
 
     const order_items: OrderItem[] = selectedRows.map((item) => {
       return {
-        productVariant: item.product_variant,
-        quantity: item.quantity || 1,
-        priceAtPurchase: item.product_variant.price
+        product_variant: item.product_variant,
+        quantity: item.quantity,
+        price_at_purchase: item.product_variant.price
       }
     })
 

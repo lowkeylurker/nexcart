@@ -5,7 +5,7 @@ import { Banknote, PackageOpen, RotateCcw, Truck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import CountUp from 'react-countup'
 
-import { getSellerProductsApi } from '@/apis/product.api'
+import { useSellerProductsQuery } from '@/features/product/queries'
 import { useLoading } from '@/contexts/loading-context'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { ProductListItem } from '@/types/entities/product'
@@ -18,13 +18,26 @@ export default function Products() {
   const [products, setProducts] = useState<ProductListItem[]>([])
   const { currentUser } = useCurrentUser()
   const { startLoading, endLoading } = useLoading()
+  const sellerId = currentUser?.seller?.id
+  const { data: sellerProducts, isLoading } = useSellerProductsQuery(
+    sellerId ? String(sellerId) : undefined
+  )
 
   useEffect(() => {
-    startLoading()
-    getSellerProductsApi(String(currentUser?.seller?.seller_id))
-      .then((data) => setProducts(data.data || []))
-      .finally(() => endLoading())
-  }, [])
+    if (isLoading) {
+      startLoading()
+      return
+    }
+    endLoading()
+  }, [endLoading, isLoading, startLoading])
+
+  useEffect(() => {
+    if (sellerProducts) {
+      const normalizedProducts =
+        sellerProducts.products || sellerProducts.data || []
+      setProducts(normalizedProducts)
+    }
+  }, [sellerProducts])
 
   return (
     <div className='px-6 py-4'>

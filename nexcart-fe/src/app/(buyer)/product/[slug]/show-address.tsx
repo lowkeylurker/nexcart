@@ -13,7 +13,7 @@ export default function ShowAddress() {
   useEffect(() => {
     if (currentUser?.buyer?.addresses) {
       const defaultAddress = currentUser?.buyer?.addresses.find(
-        (address: Address) => address.is_default
+        (address: Address) => address.isDefault
       )
 
       if (defaultAddress)

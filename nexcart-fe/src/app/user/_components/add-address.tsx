@@ -7,12 +7,12 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { createAddressApi } from '@/apis/address.api'
+import { useCreateAddressMutation } from '@/features/address/queries'
 import {
-  getListDistrictsByProvinceIdApi,
-  getListProvincesApi,
-  getListWardsByDistrictIdApi
-} from '@/apis/ghn.api'
+  useGhnDistrictsQuery,
+  useGhnProvincesQuery,
+  useGhnWardsQuery
+} from '@/features/ghn/queries'
 import Autocomplete from '@/components/shared/autocomplete'
 import { Button } from '@/components/ui/button'
 import {
@@ -31,7 +31,6 @@ import {
   FormMessage
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { GhnDistrict, GhnProvince, GhnWard } from '@/types/entities/ghn'
 import { FIELD_REQUIRED_MESSAGE } from '@/utils/validators'
 
 const addAddressFormSchema = z.object({
@@ -63,9 +62,9 @@ export default function AddAddress({
     }
   })
 
-  const [listProvinces, setListProvinces] = useState<GhnProvince[]>([])
-  const [listDistricts, setListDistricts] = useState<GhnDistrict[]>([])
-  const [listWards, setListWards] = useState<GhnWard[]>([])
+  const { data: listProvinces = [] } = useGhnProvincesQuery()
+  const { data: listDistricts = [] } = useGhnDistrictsQuery(province_id)
+  const { data: listWards = [] } = useGhnWardsQuery(district_id)
 
   const [province_id, setProvince_id] = useState<number>(0)
 
@@ -74,30 +73,7 @@ export default function AddAddress({
 
   const [open, setOpen] = useState(false)
 
-  useEffect(() => {
-    getListProvincesApi().then((data) => {
-      if (data) {
-        setListProvinces(data)
-      }
-    })
-  }, [])
-
-  useEffect(() => {
-    setListWards([])
-    if (province_id) {
-      getListDistrictsByProvinceIdApi(province_id).then((data) => {
-        if (data && data.length) setListDistricts(data)
-      })
-    }
-  }, [province_id])
-
-  useEffect(() => {
-    if (district_id) {
-      getListWardsByDistrictIdApi(district_id).then((data) => {
-        if (data && data.length) setListWards(data)
-      })
-    }
-  }, [district_id])
+  const createAddressMutation = useCreateAddressMutation()
 
   useEffect(() => {
     if (province_id && district_id && ward_code) {
@@ -123,7 +99,7 @@ export default function AddAddress({
   }
 
   const onSubmit = (data: AddAddressFormSchemaType) => {
-    toast.promise(createAddressApi(data), {
+    toast.promise(createAddressMutation.mutateAsync(data), {
       loading: 'Đang xử lý...',
       success: () => {
         setOpen(false)

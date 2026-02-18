@@ -32,8 +32,9 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 
-import { getOrdersApi } from '@/apis/order.api'
+import { useOrdersQuery } from '@/features/order/queries'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -96,7 +97,7 @@ const multiColumnFilterFn = (
   filterValue: string
 ) => {
   const searchableRowContent =
-    `${row.original.order_code} ${row.original.seller.seller_id}`.toLowerCase()
+    `${row.original.orderCode} ${row.original.seller.id}`.toLowerCase()
   const searchTerm = (filterValue ?? '').toLowerCase()
   return searchableRowContent.includes(searchTerm)
 }
@@ -136,12 +137,12 @@ const columns: ColumnDef<Order>[] = [
     enableHiding: false
   },
   {
-    id: 'order_code',
+    id: 'orderCode',
     header: 'Mã đơn hàng',
-    accessorKey: 'order_code',
+    accessorKey: 'orderCode',
     cell: ({ row }) => (
       <div className='overflow-x-hidden font-medium text-ellipsis'>
-        {row.getValue('order_code')}
+        {row.getValue('orderCode')}
       </div>
     ),
     filterFn: multiColumnFilterFn,
@@ -151,7 +152,7 @@ const columns: ColumnDef<Order>[] = [
   {
     id: 'sellerId',
     header: 'Người bán',
-    accessorFn: (row) => row.seller.seller_id,
+    accessorFn: (row) => row.seller.id,
     cell: ({ row }) => (
       <div className='overflow-x-hidden font-medium text-ellipsis'>
         {row.original.seller.name || 'Ẩn danh'}
@@ -268,6 +269,7 @@ const columns: ColumnDef<Order>[] = [
 
 export default function OrderTable() {
   const id = useId()
+  const queryClient = useQueryClient()
   const [columnFilters, setColumnFilters] = useState<ColumnFilter[]>([])
   const [columnVisibility, setColumnVisibility] = useState({})
   const [pagination, setPagination] = useState({
@@ -278,29 +280,31 @@ export default function OrderTable() {
 
   const [sorting, setSorting] = useState([
     {
-      id: 'order_code',
+      id: 'orderCode',
       desc: false
     }
   ])
 
+  const { data: orders = [] } = useOrdersQuery()
   const [data, setData] = useState<Order[]>([])
+
   useEffect(() => {
-    getOrdersApi().then((data) => {
-      if (data)
-        Promise.all(
-          data.map(async (d) => {
-            d.buyerAddressString = await getAddressString(d.buyer_address)
-            return d
-          })
-        ).then((res) => setData(res))
-    })
-  }, [])
+    Promise.all(
+      orders.map(async (order) => ({
+        ...order,
+        buyerAddressString: await getAddressString(
+          order.buyerAddress,
+          queryClient
+        )
+      }))
+    ).then((res) => setData(res))
+  }, [orders, queryClient])
 
   const handleDeleteRows = () => {
     const selectedRows = table.getSelectedRowModel().rows
     const updatedData = data.filter(
       (item) =>
-        !selectedRows.some((row) => row.original.order_code === item.order_code)
+        !selectedRows.some((row) => row.original.orderCode === item.orderCode)
     )
     setData(updatedData)
     table.resetRowSelection()
@@ -384,7 +388,7 @@ export default function OrderTable() {
               ref={inputRef}
               className={cn(
                 'peer min-w-60 ps-9',
-                Boolean(table.getColumn('order_code')?.getFilterValue()) &&
+                Boolean(table.getColumn('orderCode')?.getFilterValue()) &&
                   'pe-9'
               )}
               value={

@@ -6,8 +6,11 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { createConversationApi, sendMessageApi } from '@/apis/chat.api'
 import { Button } from '@/components/ui/button'
+import {
+  useCreateConversationMutation,
+  useSendMessageMutation
+} from '@/features/chat/queries'
 import { cn } from '@/lib/utils'
 import { useChatStore, MessageType } from '@/stores/useChatStore'
 
@@ -42,6 +45,8 @@ export function ChatNowButton({
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const { openWidget, setActiveConversation, addConversation } = useChatStore()
+  const createConversationMutation = useCreateConversationMutation()
+  const sendMessageMutation = useSendMessageMutation()
 
   const handleClick = async () => {
     if (!isSignedIn) {
@@ -56,7 +61,9 @@ export function ChatNowButton({
 
     try {
       // Create or get existing conversation
-      const conversation = await createConversationApi({ shopId })
+      const conversation = await createConversationMutation.mutateAsync({
+        shopId
+      })
 
       if (!conversation) {
         toast.error('Không thể bắt đầu cuộc trò chuyện')
@@ -69,19 +76,25 @@ export function ChatNowButton({
 
       // If product context is provided, send a product card message
       if (productId && productName) {
-        await sendMessageApi(conversation.id, {
-          content: JSON.stringify({
-            productId,
-            productName,
-            productImage: productImage || ''
-          }),
-          type: MessageType.PRODUCT_CARD
+        await sendMessageMutation.mutateAsync({
+          conversationId: conversation.id,
+          input: {
+            content: JSON.stringify({
+              productId,
+              productName,
+              productImage: productImage || ''
+            }),
+            type: MessageType.PRODUCT_CARD
+          }
         })
 
         // Also send a greeting message
-        await sendMessageApi(conversation.id, {
-          content: `Xin chào, tôi quan tâm đến sản phẩm "${productName}". Bạn có thể cho tôi biết thêm thông tin không?`,
-          type: MessageType.TEXT
+        await sendMessageMutation.mutateAsync({
+          conversationId: conversation.id,
+          input: {
+            content: `Xin chào, tôi quan tâm đến sản phẩm "${productName}". Bạn có thể cho tôi biết thêm thông tin không?`,
+            type: MessageType.TEXT
+          }
         })
       }
 

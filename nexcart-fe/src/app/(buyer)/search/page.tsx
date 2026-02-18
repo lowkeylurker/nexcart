@@ -1,12 +1,10 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
 import { PackageSearch } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 
-import { getProductsWithFiltersApi } from '@/apis/product.api'
 import { ProductCard } from '@/components/features/product'
 import { FilterSidebar } from '@/components/features/search/filter-sidebar'
 import { Button } from '@/components/ui/button'
@@ -20,6 +18,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useProductsWithFiltersQuery } from '@/features/product/queries'
 
 type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'best_selling'
 
@@ -49,10 +48,7 @@ function SearchContent() {
     return params.toString() ? `?${params.toString()}` : ''
   }
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['search-products', searchParams.toString()],
-    queryFn: () => getProductsWithFiltersApi(buildSearchPath())
-  })
+  const { data, isLoading } = useProductsWithFiltersQuery(buildSearchPath())
 
   const products = data?.products || []
   const categories = data?.categories || []
@@ -63,13 +59,13 @@ function SearchContent() {
     switch (sort) {
       case 'price_asc':
         return (
-          (a.product_variants[0]?.price || 0) -
-          (b.product_variants[0]?.price || 0)
+          (a.productVariants[0]?.price || 0) -
+          (b.productVariants[0]?.price || 0)
         )
       case 'price_desc':
         return (
-          (b.product_variants[0]?.price || 0) -
-          (a.product_variants[0]?.price || 0)
+          (b.productVariants[0]?.price || 0) -
+          (a.productVariants[0]?.price || 0)
         )
       case 'best_selling':
         return (b.sold || 0) - (a.sold || 0)

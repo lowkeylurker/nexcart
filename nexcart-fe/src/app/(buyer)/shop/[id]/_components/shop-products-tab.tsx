@@ -2,13 +2,15 @@
 
 import { Search } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 
-import { getShopProductsApi } from '@/apis/shop.api'
+import { getShopProductsApi } from '@/features/shop/shop.service'
 import { ProductCard } from '@/components/features/product'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { shopKeys } from '@/features/shop/queries'
 import { ProductListItem } from '@/types/entities/product'
 
 type SortOption =
@@ -39,6 +41,7 @@ export function ShopProductsTab({
   initialProducts,
   initialTotal
 }: ShopProductsTabProps) {
+  const queryClient = useQueryClient()
   const [products, setProducts] = useState<ProductListItem[]>(
     initialProducts || []
   )
@@ -69,11 +72,20 @@ export function ShopProductsTab({
       }
 
       try {
-        const response = await getShopProductsApi(sellerId, {
-          page: pageNum,
-          limit: PRODUCTS_PER_PAGE,
-          sort: sortBy,
-          search: debouncedSearch || undefined
+        const response = await queryClient.fetchQuery({
+          queryKey: shopKeys.products(sellerId, {
+            page: pageNum,
+            limit: PRODUCTS_PER_PAGE,
+            sort: sortBy,
+            search: debouncedSearch || undefined
+          }),
+          queryFn: () =>
+            getShopProductsApi(sellerId, {
+              page: pageNum,
+              limit: PRODUCTS_PER_PAGE,
+              sort: sortBy,
+              search: debouncedSearch || undefined
+            })
         })
 
         if (response) {

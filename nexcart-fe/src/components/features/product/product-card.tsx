@@ -115,8 +115,8 @@ export default function ClientProductCard({
     if (product) {
       setAveragePrice(
         Math.ceil(
-          product.product_variants.reduce((sum, pv) => sum + pv.price, 0) /
-            product.product_variants.length
+          product.productVariants.reduce((sum, pv) => sum + pv.price, 0) /
+            product.productVariants.length
         )
       )
     }
@@ -125,10 +125,10 @@ export default function ClientProductCard({
   useEffect(() => {
     if (product && productVariantId) {
       setTotalStockQuantity(
-        product.product_variants
-          .find((pv) => pv.id === productVariantId)!
-          .shop_product_variants.reduce(
-            (sum, item) => sum + item.stock_quantity,
+        product.productVariants
+          .find((pv) => pv.id === variantId)
+          ?.shopProductVariants.reduce(
+            (sum, item) => sum + item.stockQuantity,
             0
           )
       )
@@ -241,7 +241,7 @@ export default function ClientProductCard({
                   </div>
                   <div className='text-destructive text-2xl font-bold'>
                     {(
-                      product?.product_variants.find(
+                      product?.productVariants.find(
                         (pv) => pv.id === productVariantId
                       )?.price || averagePrice
                     )?.toLocaleString()}

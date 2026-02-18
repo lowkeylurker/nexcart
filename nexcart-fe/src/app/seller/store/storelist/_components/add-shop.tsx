@@ -6,7 +6,6 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { addNewShopApi } from '@/apis/shop.api'
 import Autocomplete from '@/components/shared/autocomplete'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,8 +27,12 @@ import {
   FormMessage
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import envConfig from '@/config'
-import { GhnDistrict, GhnProvince, GhnWard } from '@/types/entities/ghn'
+import { useAddShopMutation } from '@/features/shop/queries'
+import {
+  useGhnDistrictsQuery,
+  useGhnProvincesQuery,
+  useGhnWardsQuery
+} from '@/features/ghn/queries'
 import {
   FIELD_REQUIRED_MESSAGE,
   PHONE_NUMBER_RULE,
@@ -69,72 +72,15 @@ export default function AddShopDialog({
     }
   })
 
-  const [listProvinces, setListProvinces] = useState<GhnProvince[]>([])
-  const [listDistricts, setListDistricts] = useState<GhnDistrict[]>([])
-  const [listWards, setListWards] = useState<GhnWard[]>([])
+  const { data: listProvinces = [] } = useGhnProvincesQuery()
+  const { data: listDistricts = [] } = useGhnDistrictsQuery(provinceId)
+  const { data: listWards = [] } = useGhnWardsQuery(districtId)
 
   const [provinceId, setProvinceId] = useState<number>()
   const [districtId, setDistrictId] = useState<number>()
   const [wardCode, setWardCode] = useState<string>('')
 
-  useEffect(() => {
-    fetch(
-      'https://dev-online-gateway.ghn.vn/shiip/public-api/master-data/province',
-      {
-        headers: { token: envConfig.NEXT_PUBLIC_GHN_TOKEN_API }
-      }
-    )
-      .then((res) => res.json())
-      .then((data) => {
-        setListProvinces(data.data)
-      })
-  }, [])
-
-  useEffect(() => {
-    setListWards([])
-    if (provinceId) {
-      fetch(
-        'https://dev-online-gateway.ghn.vn/shiip/public-api/master-data/district',
-        {
-          method: 'POST',
-          headers: {
-            token: envConfig.NEXT_PUBLIC_GHN_TOKEN_API,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            province_id: provinceId
-          })
-        }
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.data?.length) setListDistricts(data.data)
-        })
-    }
-  }, [provinceId])
-
-  useEffect(() => {
-    if (districtId) {
-      fetch(
-        'https://dev-online-gateway.ghn.vn/shiip/public-api/master-data/ward?district_id',
-        {
-          method: 'POST',
-          headers: {
-            token: envConfig.NEXT_PUBLIC_GHN_TOKEN_API,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            district_id: districtId
-          })
-        }
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.data?.length) setListWards(data.data)
-        })
-    }
-  }, [districtId])
-
+  const addShopMutation = useAddShopMutation()
   useEffect(() => {
     form.setValue('provinceId', Number(provinceId))
     form.setValue('districtId', Number(districtId))
@@ -149,7 +95,7 @@ export default function AddShopDialog({
 
   const [open, setOpen] = useState(false)
   const handleSubmit = (data: AddShopFormSchemaType) => {
-    toast.promise(addNewShopApi(data), {
+    toast.promise(addShopMutation.mutateAsync(data), {
       loading: 'Đang xử lý...',
       success: 'Tạo shop thành công!',
       error: 'Đã có lỗi!'

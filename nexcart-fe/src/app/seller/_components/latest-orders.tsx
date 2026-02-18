@@ -1,9 +1,9 @@
 'use client'
 
 import dayjs from 'dayjs'
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 
-import { getOrdersApi } from '@/apis/order.api'
+import { useOrdersQuery } from '@/features/order/queries'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -18,10 +18,7 @@ import { Order } from '@/types/entities/order'
 import { OrderStatus } from '@/types/enums/order-status'
 
 export default function LatestOrders() {
-  const [latestOrders, setLatestOrders] = useState<Order[]>([])
-  useEffect(() => {
-    getOrdersApi().then((data) => setLatestOrders(data || []))
-  }, [])
+  const { data: latestOrders = [] } = useOrdersQuery()
   return (
     <Table>
       <TableHeader>

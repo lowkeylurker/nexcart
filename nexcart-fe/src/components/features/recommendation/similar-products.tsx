@@ -3,15 +3,13 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
-import {
-  getSimilarProductsApi,
-  RecommendedProduct
-} from '@/apis/recommendation.api'
+import { RecommendedProduct } from '@/features/recommendation/recommendation.service'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useSimilarProductsQuery } from '@/features/recommendation/queries'
 import { cn } from '@/lib/utils'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 
@@ -28,30 +26,15 @@ export function SimilarProducts({
   currentProductId,
   className
 }: SimilarProductsProps) {
-  const [products, setProducts] = useState<RecommendedProduct[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [scrollPosition, setScrollPosition] = useState(0)
 
-  useEffect(() => {
-    const fetchSimilarProducts = async () => {
-      try {
-        setIsLoading(true)
-        setError(null)
-        const response = await getSimilarProductsApi(currentProductId, 10)
-        setProducts(response.data || [])
-      } catch (err) {
-        setError('Không thể tải sản phẩm tương tự')
-        console.error('Failed to fetch similar products:', err)
-      } finally {
-        setIsLoading(false)
-      }
-    }
+  const {
+    data: response,
+    isLoading,
+    isError
+  } = useSimilarProductsQuery(currentProductId, 10)
 
-    if (currentProductId) {
-      fetchSimilarProducts()
-    }
-  }, [currentProductId])
+  const products = response?.data || []
 
   const scroll = (direction: 'left' | 'right') => {
     const container = document.getElementById('similar-products-scroll')
@@ -71,7 +54,7 @@ export function SimilarProducts({
   }
 
   // Don't render if no products or error
-  if (!isLoading && (products.length === 0 || error)) {
+  if (!isLoading && (products.length === 0 || isError)) {
     return null
   }
 

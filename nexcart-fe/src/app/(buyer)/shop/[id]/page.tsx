@@ -2,16 +2,20 @@
 'use client'
 
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 
-import {
-  GetProductsResponseType,
-  getSellerProductsApi
-} from '@/apis/product.api'
-import { ShopCoupon, getShopCouponsApi } from '@/apis/shop.api'
-import { getPublicSellerProfileApi } from '@/apis/user.api'
+import { GetProductsResponseType } from '@/features/product/product.service'
+import { ShopCoupon } from '@/features/shop/shop.service'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useLoading } from '@/contexts/loading-context'
+import {
+  useShopCouponsQuery,
+  useCheckFollowingQuery,
+  useFollowShopMutation,
+  useUnfollowShopMutation
+} from '@/features/shop/queries'
+import { useSellerProductsQuery } from '@/features/product/queries'
+import { usePublicSellerProfileQuery } from '@/features/user/queries'
 import { ProductListItem } from '@/types/entities/product'
 import { User } from '@/types/entities/user'
 
@@ -31,11 +35,20 @@ export default function ShopDetail() {
   const sellerId = useParams().id as string
 
   // State
-  const [user, setUser] = useState<User | null>(null)
   const [products, setProducts] = useState<ProductListItem[] | null>(null)
   const [productData, setProductData] = useState<GetProductsResponseType>()
-  const [coupons, setCoupons] = useState<ShopCoupon[]>([])
-  const [isFollowing, setIsFollowing] = useState(false)
+
+  const { data: userData, isLoading: isUserLoading } =
+    usePublicSellerProfileQuery(sellerId)
+  const { data: sellerProducts, isLoading: isProductsLoading } =
+    useSellerProductsQuery(sellerId)
+  const { data: coupons = [], isLoading: isCouponsLoading } =
+    useShopCouponsQuery(sellerId)
+  const { data: isFollowing = false } = useCheckFollowingQuery(sellerId)
+  const followShopMutation = useFollowShopMutation()
+  const unfollowShopMutation = useUnfollowShopMutation()
+
+  const user = useMemo(() => userData as User | null, [userData])
 
   // Get current tab from URL or default to 'home'
   const currentTab = (searchParams.get('tab') as TabValue) || 'home'
@@ -54,38 +67,42 @@ export default function ShopDetail() {
     [router, searchParams]
   )
 
-  // Fetch seller profile
   useEffect(() => {
-    startLoading()
-    getPublicSellerProfileApi(sellerId)
-      .then((data) => {
-        if (data) setUser(data)
-      })
-      .finally(() => endLoading())
-  }, [sellerId])
+    if (isUserLoading || isProductsLoading || isCouponsLoading) {
+      startLoading()
+      return
+    }
+    endLoading()
+  }, [
+    endLoading,
+    isCouponsLoading,
+    isProductsLoading,
+    isUserLoading,
+    startLoading
+  ])
 
-  // Fetch products
   useEffect(() => {
-    startLoading()
-    getSellerProductsApi(sellerId)
-      .then((data) => {
-        if (data) {
-          setProducts(data.data)
-          setProductData(data)
-        }
-      })
-      .finally(() => endLoading())
-  }, [sellerId])
-
-  // Fetch coupons
-  useEffect(() => {
-    getShopCouponsApi(sellerId).then(setCoupons)
-  }, [sellerId])
+    if (sellerProducts) {
+      const normalizedProducts =
+        (sellerProducts as GetProductsResponseType).products ||
+        (
+          sellerProducts as GetProductsResponseType & {
+            data?: ProductListItem[]
+          }
+        ).data ||
+        []
+      setProducts(normalizedProducts)
+      setProductData(sellerProducts as GetProductsResponseType)
+    }
+  }, [sellerProducts])
 
   // Handle follow
   const handleFollow = () => {
-    setIsFollowing(!isFollowing)
-    // TODO: Call follow/unfollow API
+    if (isFollowing) {
+      unfollowShopMutation.mutate(sellerId)
+    } else {
+      followShopMutation.mutate(sellerId)
+    }
   }
 
   // Handle coupon claim
@@ -99,7 +116,7 @@ export default function ShopDetail() {
     rating: 4.5,
     totalRatings: 5500000,
     followerCount: 510500,
-    productCount: productData?.meta?.total || 0,
+    productCount: productData?.total || 0,
     responseRate: 95,
     responseTime: 'trong vài phút',
     joinDate: user?.seller?.foundedDate
@@ -119,7 +136,7 @@ export default function ShopDetail() {
               : undefined
           }
           stats={stats}
-          coverImage={user?.seller?.coverPhoto || undefined}
+          coverImage={user?.seller?.cover_photo || undefined}
           isFollowing={isFollowing}
           onFollow={handleFollow}
         />
@@ -165,7 +182,7 @@ export default function ShopDetail() {
             <ShopProductsTab
               sellerId={sellerId}
               initialProducts={products || undefined}
-              initialTotal={productData?.meta?.total}
+              initialTotal={productData?.total}
             />
           </TabsContent>
 
@@ -174,7 +191,7 @@ export default function ShopDetail() {
             <ShopProductsTab
               sellerId={sellerId}
               initialProducts={products || undefined}
-              initialTotal={productData?.meta?.total}
+              initialTotal={productData?.total}
             />
           </TabsContent>
 

@@ -1,11 +1,12 @@
 'use client'
+import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRightIcon, SearchIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { getShopsApi } from '@/apis/shop.api'
 import banner from '@/assets/banner.jpg'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useShopsQuery } from '@/features/shop/queries'
 import { Shop } from '@/types/entities/shop'
 import { getAddressString } from '@/utils/helpers'
 
@@ -16,24 +17,30 @@ import OverviewStats from './_components/overview-stats'
 import StoreCard from './_components/store-card'
 
 export default function StoreList() {
+  const queryClient = useQueryClient()
   const [shops, setShops] = useState<Shop[]>([])
+  const { data: shopsData = [] } = useShopsQuery()
 
   useEffect(() => {
-    getShopsApi().then(async (data) => {
+    const hydrateShops = async () => {
       const shopsResult = []
-      if (data)
-        for (const d of data) {
-          const shortAddress = await getAddressString({
+      for (const d of shopsData) {
+        const shortAddress = await getAddressString(
+          {
             province_id: d.address.province_id,
             district_id: d.address.district_id,
             ward_code: d.address.ward_code,
             address: d.address.address
-          })
-          shopsResult.push({ ...d, shortAddress: shortAddress })
-        }
+          },
+          queryClient
+        )
+        shopsResult.push({ ...d, shortAddress: shortAddress })
+      }
       setShops(shopsResult)
-    })
-  }, [])
+    }
+
+    hydrateShops()
+  }, [queryClient, shopsData])
   return (
     <div className='px-6 py-4'>
       <PageHeader
@@ -85,7 +92,7 @@ export default function StoreList() {
         {shops.map((shop, index) => (
           <StoreCard
             {...shop}
-            createdAt={shop.created_at}
+            createdAt={shop.createdAt}
             key={shop.id}
             logoUrl={banner}
             name={`Cửa hàng ${index + 1}`}

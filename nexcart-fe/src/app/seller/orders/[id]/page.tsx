@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Check,
@@ -16,7 +16,11 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 
-import { getOrdersApi, updateOrderStatusApi } from '@/apis/order.api'
+import {
+  orderKeys,
+  useOrdersQuery,
+  useUpdateOrderStatusMutation
+} from '@/features/order/queries'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -296,30 +300,29 @@ export default function SellerOrderDetailPage() {
   const orderId = params.id as string
 
   // Fetch order details
-  const { data: orders, isLoading } = useQuery({
-    queryKey: ['seller-orders'],
-    queryFn: getOrdersApi
-  })
+  const { data: orders, isLoading } = useOrdersQuery()
 
   const order = orders?.find((o) => o.id.toString() === orderId)
 
   // Update order status mutation
-  const updateStatusMutation = useMutation({
-    mutationFn: updateOrderStatusApi,
-    onSuccess: () => {
-      toast.success('Cập nhật trạng thái thành công!')
-      queryClient.invalidateQueries({ queryKey: ['seller-orders'] })
-    },
-    onError: () => {
-      toast.error('Đã có lỗi xảy ra!')
-    }
-  })
+  const updateStatusMutation = useUpdateOrderStatusMutation()
 
   const handleUpdateStatus = (newStatus: OrderStatus) => {
-    updateStatusMutation.mutate({
-      orderId,
-      status: newStatus
-    })
+    updateStatusMutation.mutate(
+      {
+        orderId,
+        status: newStatus
+      },
+      {
+        onSuccess: () => {
+          toast.success('Cập nhật trạng thái thành công!')
+          queryClient.invalidateQueries({ queryKey: orderKeys.list() })
+        },
+        onError: () => {
+          toast.error('Đã có lỗi xảy ra!')
+        }
+      }
+    )
   }
 
   if (isLoading) {

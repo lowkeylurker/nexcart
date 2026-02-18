@@ -36,7 +36,7 @@ export const getSellerProductsApi = async (sellerId: string) => {
 }
 
 export const getProductsWithFiltersApi = async (searchPath = '') => {
-  const response = await http.get<GetProductsResponseType>(
+  const response = await http.get<GetProductsWithFiltersResponseType>(
     `${PRODUCT_API_PREFIX}${searchPath}`
   )
   return response.data

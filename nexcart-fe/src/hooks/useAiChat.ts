@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from 'react'
 
-import { sendAiChatMessage, type AiChatResponse } from '@/apis/ai.api'
+import type { AiChatResponse } from '@/features/ai/ai.service'
+import { useSendAiChatMutation } from '@/features/ai/queries'
 
 export interface ChatMessage {
   id: string
@@ -33,6 +34,7 @@ export function useAiChat(): UseAiChatReturn {
     }
   ])
   const [isLoading, setIsLoading] = useState(false)
+  const sendAiChatMutation = useSendAiChatMutation()
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -50,7 +52,7 @@ export function useAiChat(): UseAiChatReturn {
 
       try {
         // Call AI API
-        const response = await sendAiChatMessage(text.trim())
+        const response = await sendAiChatMutation.mutateAsync(text.trim())
 
         // Add bot response
         const botMessage: ChatMessage = {
@@ -75,7 +77,7 @@ export function useAiChat(): UseAiChatReturn {
         setIsLoading(false)
       }
     },
-    [isLoading]
+    [isLoading, sendAiChatMutation]
   )
 
   const clearMessages = useCallback(() => {

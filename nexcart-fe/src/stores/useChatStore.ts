@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import type { Conversation, Message } from '@/apis/chat.api'
+import type { Conversation, Message } from '@/features/chat/chat.service'
 
 // -----------------------------
 // Types

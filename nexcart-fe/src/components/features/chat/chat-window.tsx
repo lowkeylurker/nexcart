@@ -5,7 +5,7 @@ import { Send, ImageIcon, Smile, ArrowLeft, Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { useEffect, useRef, useState, useCallback } from 'react'
 
-import type { Message, Conversation } from '@/apis/chat.api'
+import type { Message, Conversation } from '@/features/chat/chat.service'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'

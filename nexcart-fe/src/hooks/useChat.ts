@@ -1,17 +1,21 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef } from 'react'
 import { Socket } from 'socket.io-client'
 
 import {
-  createConversationApi,
   getConversationsApi,
   getMessagesApi,
   getUnreadCountApi,
-  sendMessageApi,
   type Conversation,
   type Message
-} from '@/apis/chat.api'
+} from '@/features/chat/chat.service'
+import {
+  chatKeys,
+  useCreateConversationMutation,
+  useSendMessageMutation
+} from '@/features/chat/queries'
 import { getChatSocket, disconnectChatSocket } from '@/lib/socket'
 import { useAuth } from '@/providers/AuthProvider'
 import { useChatStore } from '@/stores/useChatStore'
@@ -62,6 +66,7 @@ export interface UseChatReturn {
 
 export function useChat(): UseChatReturn {
   const { isSignedIn } = useAuth()
+  const queryClient = useQueryClient()
   const socketRef = useRef<Socket | null>(null)
   const isConnectedRef = useRef(false)
 
@@ -97,6 +102,9 @@ export function useChat(): UseChatReturn {
     setTotalUnreadCount,
     reset
   } = useChatStore()
+
+  const createConversationMutation = useCreateConversationMutation()
+  const sendMessageMutation = useSendMessageMutation()
 
   // Initialize socket connection
   useEffect(() => {
@@ -191,21 +199,27 @@ export function useChat(): UseChatReturn {
   }, [activeConversationId])
 
   const loadUnreadCount = async () => {
-    const result = await getUnreadCountApi()
+    const result = await queryClient.fetchQuery({
+      queryKey: chatKeys.unreadCount(),
+      queryFn: () => getUnreadCountApi()
+    })
     setTotalUnreadCount(result.count)
   }
 
   const loadConversations = useCallback(async () => {
     setLoadingConversations(true)
     try {
-      const result = await getConversationsApi()
+      const result = await queryClient.fetchQuery({
+        queryKey: chatKeys.conversations(),
+        queryFn: () => getConversationsApi()
+      })
       if (result) {
         setConversations(result.conversations)
       }
     } finally {
       setLoadingConversations(false)
     }
-  }, [setLoadingConversations, setConversations])
+  }, [queryClient, setLoadingConversations, setConversations])
 
   const loadMessages = useCallback(
     async (conversationId: string, loadMore = false) => {
@@ -217,7 +231,10 @@ export function useChat(): UseChatReturn {
             ? currentMessages[0].createdAt
             : undefined
 
-        const result = await getMessagesApi(conversationId, 1, 50, before)
+        const result = await queryClient.fetchQuery({
+          queryKey: chatKeys.messages(conversationId, 1, 50, before),
+          queryFn: () => getMessagesApi(conversationId, 1, 50, before)
+        })
         if (result) {
           if (loadMore) {
             prependMessages(result.messages)
@@ -234,6 +251,7 @@ export function useChat(): UseChatReturn {
       }
     },
     [
+      queryClient,
       messages,
       setLoadingMessages,
       setMessages,
@@ -259,14 +277,16 @@ export function useChat(): UseChatReturn {
             type
           })
         } else {
-          // Fallback to HTTP
-          await sendMessageApi(activeConversationId, { content, type })
+          await sendMessageMutation.mutateAsync({
+            conversationId: activeConversationId,
+            input: { content, type }
+          })
         }
       } finally {
         setSending(false)
       }
     },
-    [activeConversationId, setSending]
+    [activeConversationId, sendMessageMutation, setSending]
   )
 
   const startConversation = useCallback(
@@ -275,7 +295,7 @@ export function useChat(): UseChatReturn {
       contextProductId?: string
     ): Promise<string | null> => {
       try {
-        const conversation = await createConversationApi({
+        const conversation = await createConversationMutation.mutateAsync({
           shopId,
           contextProductId
         })
@@ -292,7 +312,12 @@ export function useChat(): UseChatReturn {
         return null
       }
     },
-    [addConversation, storeSetActiveConversation, openWidget]
+    [
+      addConversation,
+      createConversationMutation,
+      storeSetActiveConversation,
+      openWidget
+    ]
   )
 
   const sendTypingIndicator = useCallback(

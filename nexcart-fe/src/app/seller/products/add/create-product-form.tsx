@@ -2,11 +2,9 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import clsx from 'clsx'
-import { useEffect, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { getShopsApi } from '@/apis/shop.api'
 import Autocomplete from '@/components/shared/autocomplete'
 import { Button } from '@/components/ui/button'
 import {
@@ -30,7 +28,7 @@ import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { Brand } from '@/types/entities/brand'
 import { Category } from '@/types/entities/category'
-import { Shop } from '@/types/entities/shop'
+import { useShopsQuery } from '@/features/shop/queries'
 import { generateSKU } from '@/utils/helpers'
 import {
   FIELD_REQUIRED_MESSAGE,
@@ -133,10 +131,7 @@ export default function CreateProductForm({
   categories,
   brands
 }: CreateProductFormPropTypes) {
-  const [shops, setShops] = useState<Shop[]>([])
-  useEffect(() => {
-    getShopsApi().then((data) => setShops(data || []))
-  }, [])
+  const { data: shops = [] } = useShopsQuery()
 
   const form = useForm<CreateProductFormSchemaType>({
     resolver: zodResolver(formSchema),

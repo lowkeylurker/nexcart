@@ -1,12 +1,11 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 'use client'
 import { Banknote, CircleX, NotepadText, Truck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import CountUp from 'react-countup'
 
-import { getOrdersApi } from '@/apis/order.api'
+import { useOrdersQuery } from '@/features/order/queries'
 import { useLoading } from '@/contexts/loading-context'
-import { Order } from '@/types/entities/order'
 
 import PageHeader from '../_components/page-header'
 
@@ -15,16 +14,15 @@ import OrderTable from './order-table'
 export default function Orders() {
   const { startLoading, endLoading } = useLoading()
 
-  const [orders, setOrders] = useState<Order[]>([])
+  const { data: orders = [], isLoading } = useOrdersQuery()
 
   useEffect(() => {
-    startLoading()
-    getOrdersApi()
-      .then((data) => {
-        if (data) setOrders(data)
-      })
-      .finally(() => endLoading())
-  }, [])
+    if (isLoading) {
+      startLoading()
+      return
+    }
+    endLoading()
+  }, [endLoading, isLoading, startLoading])
 
   return (
     <div className='px-6 py-4'>
@@ -121,7 +119,7 @@ export default function Orders() {
         </div>
       </div>
 
-      <OrderTable data={orders} setData={setOrders} />
+      <OrderTable data={orders} />
     </div>
   )
 }
