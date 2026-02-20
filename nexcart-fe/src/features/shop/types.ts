@@ -1,6 +1,6 @@
-import { ShopStatus } from '../enums/shop-status'
+import { ShopStatus } from '@/types/enums/shop-status'
 
-import { Address } from './address'
+import { Address } from '../address'
 
 export interface Shop {
   id: number

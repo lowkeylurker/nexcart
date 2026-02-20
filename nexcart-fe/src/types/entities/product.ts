@@ -14,12 +14,12 @@ export interface ProductVariantMinimal {
   length: number
   width: number
   height: number
-  imageUrl: string
+  image_url: string
 }
 
 export interface ProductVariant extends ProductVariantMinimal {
-  shopProductVariants: ShopProductVariant[]
-  productVariantOptionValues: ProductVariantOptionValue[]
+  shop_product_variants: ShopProductVariant[]
+  product_variant_option_values: ProductVariantOptionValue[]
 }
 
 export interface CartProductVariant extends ProductVariant {
@@ -27,7 +27,7 @@ export interface CartProductVariant extends ProductVariant {
 }
 
 export interface ProductVariantOptionValue {
-  optionValue: OptionValue
+  option_value: OptionValue
 }
 
 export interface OptionValue {
@@ -50,8 +50,8 @@ export interface ProductSpecification {
 export interface ShopProductVariant {
   id: number
   shop: Shop
-  stockQuantity: number
-  soldQuantity: number
+  stock_quantity: number
+  sold_quantity: number
 }
 
 export interface ProductBase {
@@ -59,18 +59,18 @@ export interface ProductBase {
   name: string
   sku: string
   description: string
-  thumbnailUrl: string
+  thumbnail_url: string
   rating: number
   sold: number
   slug: string
-  createdAt: Date
-  updatedAt: Date
+  created_at: Date
+  updated_at: Date
 }
 
 export interface ProductListItem extends ProductBase {
   category: Category
   brand: Brand
-  productVariants: ProductVariant[]
+  product_variants: ProductVariant[]
   seller: Seller
 }
 

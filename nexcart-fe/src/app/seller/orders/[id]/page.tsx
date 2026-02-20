@@ -113,8 +113,8 @@ function CustomerInfoCard({ order }: { order: Order }) {
           <div>
             <p className='font-medium'>Địa chỉ giao hàng</p>
             <p className='text-muted-foreground text-sm'>
-              {order.buyerAddressString ||
-                `${order.buyerAddress?.address || ''}`}
+              {order.buyer_address_string ||
+                `${order.buyer_address?.address || ''}`}
             </p>
           </div>
         </div>
@@ -145,12 +145,12 @@ function OrderItemsTable({ order }: { order: Order }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {order.orderItems?.map((item, index) => (
+            {order.order_items?.map((item, index) => (
               <TableRow key={index}>
                 <TableCell>
                   <Image
-                    src={item.productVariant?.imageUrl || DEFAULT_IMAGE_URL}
-                    alt={item.productVariant?.name || 'Product'}
+                    src={item.product_variant?.image_url || DEFAULT_IMAGE_URL}
+                    alt={item.product_variant?.name || 'Product'}
                     width={48}
                     height={48}
                     className='rounded-md object-cover'
@@ -159,19 +159,19 @@ function OrderItemsTable({ order }: { order: Order }) {
                 <TableCell>
                   <div>
                     <p className='font-medium'>
-                      {item.productVariant?.name || 'Sản phẩm'}
+                      {item.product_variant?.name || 'Sản phẩm'}
                     </p>
                     <p className='text-muted-foreground text-sm'>
-                      SKU: {item.productVariant?.sku || 'N/A'}
+                      SKU: {item.product_variant?.sku || 'N/A'}
                     </p>
                   </div>
                 </TableCell>
                 <TableCell className='text-right'>
-                  {item.priceAtPurchase?.toLocaleString('vi-VN')}đ
+                  {item.price_at_purchase?.toLocaleString('vi-VN')}đ
                 </TableCell>
                 <TableCell className='text-right'>{item.quantity}</TableCell>
                 <TableCell className='text-right font-medium'>
-                  {(item.priceAtPurchase * item.quantity).toLocaleString(
+                  {(item.price_at_purchase * item.quantity).toLocaleString(
                     'vi-VN'
                   )}
                   đ
@@ -188,18 +188,18 @@ function OrderItemsTable({ order }: { order: Order }) {
           <div className='flex justify-between text-sm'>
             <span className='text-muted-foreground'>Tạm tính</span>
             <span>
-              {(order.finalPrice - order.shippingFee).toLocaleString('vi-VN')}đ
+              {(order.final_price - order.shipping_fee).toLocaleString('vi-VN')}đ
             </span>
           </div>
           <div className='flex justify-between text-sm'>
             <span className='text-muted-foreground'>Phí vận chuyển</span>
-            <span>{order.shippingFee?.toLocaleString('vi-VN')}đ</span>
+            <span>{order.shipping_fee?.toLocaleString('vi-VN')}đ</span>
           </div>
           <Separator />
           <div className='flex justify-between font-semibold'>
             <span>Tổng cộng</span>
             <span className='text-primary text-lg'>
-              {order.finalPrice?.toLocaleString('vi-VN')}đ
+              {order.final_price?.toLocaleString('vi-VN')}đ
             </span>
           </div>
         </div>
@@ -370,7 +370,7 @@ export default function SellerOrderDetailPage() {
           <div>
             <div className='flex items-center gap-3'>
               <h1 className='text-2xl font-semibold tracking-tight'>
-                Đơn hàng #{order.orderCode}
+                Đơn hàng #{order.order_code}
               </h1>
               <Badge variant={statusConfig[order.status].variant}>
                 {statusConfig[order.status].label}
@@ -378,8 +378,8 @@ export default function SellerOrderDetailPage() {
             </div>
             <p className='text-muted-foreground text-sm'>
               Ngày tạo:{' '}
-              {order.createdAt
-                ? new Date(order.createdAt).toLocaleDateString('vi-VN')
+              {order.created_at
+                ? new Date(order.created_at).toLocaleDateString('vi-VN')
                 : 'N/A'}
             </p>
           </div>

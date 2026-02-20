@@ -72,13 +72,13 @@ export default function AddShopDialog({
     }
   })
 
-  const { data: listProvinces = [] } = useGhnProvincesQuery()
-  const { data: listDistricts = [] } = useGhnDistrictsQuery(provinceId)
-  const { data: listWards = [] } = useGhnWardsQuery(districtId)
-
   const [provinceId, setProvinceId] = useState<number>()
   const [districtId, setDistrictId] = useState<number>()
   const [wardCode, setWardCode] = useState<string>('')
+
+  const { data: listProvinces = [] } = useGhnProvincesQuery()
+  const { data: listDistricts = [] } = useGhnDistrictsQuery(provinceId)
+  const { data: listWards = [] } = useGhnWardsQuery(districtId)
 
   const addShopMutation = useAddShopMutation()
   useEffect(() => {

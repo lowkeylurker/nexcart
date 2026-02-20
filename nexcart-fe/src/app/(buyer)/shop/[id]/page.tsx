@@ -119,8 +119,8 @@ export default function ShopDetail() {
     productCount: productData?.total || 0,
     responseRate: 95,
     responseTime: 'trong vài phút',
-    joinDate: user?.seller?.foundedDate
-      ? new Date(user.seller.foundedDate)
+    joinDate: user?.seller?.founded_date
+      ? new Date(user.seller.founded_date)
       : new Date()
   }
 

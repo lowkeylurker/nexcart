@@ -89,7 +89,7 @@ export default function Information() {
     defaultValues: {
       defaultBuyerAddressId:
         checkoutInfo?.information?.buyerAddress.id ||
-        currentUser?.buyer?.addresses.find((a) => a.isDefault)?.id,
+        currentUser?.buyer?.addresses.find((a) => a.is_default)?.id,
       email: checkoutInfo?.information?.email || currentUser?.email || '',
       name: checkoutInfo?.information?.name || currentUser?.buyer?.name || '',
       phone: checkoutInfo?.information?.phone || currentUser?.phone || ''

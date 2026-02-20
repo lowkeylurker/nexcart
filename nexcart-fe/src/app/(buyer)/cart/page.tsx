@@ -139,7 +139,7 @@ export default function CartPage() {
     {
       id: 'avatar',
       header: 'Ảnh',
-      accessorFn: (row) => row.product_variant.imageUrl,
+      accessorFn: (row) => row.product_variant.image_url,
       cell: ({ row }) => (
         <Image
           width={64}

@@ -1,4 +1,4 @@
-import { Buyer } from './user'
+import { Buyer } from '../user'
 
 export interface Review {
   id?: number

@@ -111,7 +111,7 @@ export function useCart() {
   // Add item from product (helper for product pages)
   const addProductToCart = useCallback(
     (product: Product, productVariantId: number, quantity: number) => {
-      const productVariant = product.productVariants.find(
+      const productVariant = product.product_variants.find(
         (pv) => pv.id === productVariantId
       )!
 
@@ -137,7 +137,7 @@ export function useCart() {
         )
       } else {
         // Build cart product variant for local cart
-        const { category, brand, productVariants, ...restProduct } = product
+        const { category, brand, product_variants, ...restProduct } = product
         const cartProductVariant: CartProductVariant = {
           ...productVariant,
           product: restProduct
@@ -203,9 +203,9 @@ export function useCart() {
           const updated = cloneDeep(item)
           if (increment) {
             const totalStock =
-              product_variant.shopProductVariants?.reduce(
-                (sum: number, spv: { stockQuantity: number }) =>
-                  sum + spv.stockQuantity,
+              product_variant.shop_product_variants?.reduce(
+                (sum: number, spv: { stock_quantity: number }) =>
+                  sum + spv.stock_quantity,
                 0
               ) || 999
             if (quantity < totalStock) {

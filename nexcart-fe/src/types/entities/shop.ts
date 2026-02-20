@@ -6,8 +6,8 @@ export interface Shop {
   id: number
   phone: string
   address: Address
-  shortAddress: string
+  short_address: string
   status: ShopStatus
-  createdAt: Date
-  updatedAt: Date
+  created_at: Date
+  updated_at: Date
 }

@@ -1,9 +1,9 @@
-import { OrderStatus } from '../enums/order-status'
+import { OrderStatus } from '@/types/enums/order-status'
 
-import { Address } from './address'
-import { ProductVariant } from './product'
-import { Shop } from './shop'
-import { Buyer, Seller } from './user'
+import { Address } from '../address'
+import { ProductVariant } from '../product'
+import { Shop } from '../shop'
+import { Buyer, Seller } from '../user'
 
 export interface OrderItem {
   product_variant: ProductVariant

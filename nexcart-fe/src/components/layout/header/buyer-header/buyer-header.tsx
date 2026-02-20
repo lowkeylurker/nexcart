@@ -207,7 +207,7 @@ function UserMenu({
       <DropdownMenuTrigger asChild>
         <div className='flex cursor-pointer items-center gap-3'>
           <Avatar>
-            <AvatarImage src={currentUser?.avatar || clerkUser?.imageUrl} />
+            <AvatarImage src={currentUser?.avatar || clerkUser?.imageUrl || undefined} />
             <AvatarFallback>LV</AvatarFallback>
           </Avatar>
           <div className='text-sm text-gray-500'>

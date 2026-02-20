@@ -1,8 +1,8 @@
 import { Role } from '@/types/enums/role'
 
-import { AccountStatusValue } from '../enums/account'
+import { AccountStatusValue } from '@/types/enums/account'
 
-import { Address } from './address'
+import { Address } from '../address'
 
 export interface User {
   id: string

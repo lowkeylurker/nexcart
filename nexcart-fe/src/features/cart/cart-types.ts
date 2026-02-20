@@ -1,4 +1,4 @@
-import { CartProductVariant } from './product'
+import { CartProductVariant } from "../product"
 
 export interface CartItem {
   product_variant: CartProductVariant

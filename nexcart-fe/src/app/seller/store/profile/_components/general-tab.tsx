@@ -87,7 +87,7 @@ export default function GeneralTab() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: currentUser?.seller?.name || 'LEVI Store',
-      foundedDate: currentUser?.seller?.foundedDate || undefined,
+      foundedDate: currentUser?.seller?.founded_date || undefined,
       status: AccountStatus.ACTIVE,
       description: currentUser?.seller?.description || '',
       avatar: currentUser?.avatar

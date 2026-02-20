@@ -1,10 +1,10 @@
 export interface Category {
   id: number
   name: string
-  isLeaf: boolean
+  is_leaf: boolean
   slug: string
-  thumbnailUrl: string | null
+  thumbnail_url: string | null
   description: string
-  parentId: string | null
+  parent_id: string | null
   children?: Category[]
 }

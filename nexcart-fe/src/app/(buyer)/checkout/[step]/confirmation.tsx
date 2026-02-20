@@ -151,7 +151,7 @@ export default function Confirmation() {
                         className='my-4 flex items-center gap-4 overflow-hidden'
                       >
                         <Image
-                          src={product_variant.imageUrl || DEFAULT_IMAGE_URL}
+                          src={product_variant.image_url || DEFAULT_IMAGE_URL}
                           alt=''
                           width={80}
                           height={80}

@@ -1,4 +1,4 @@
-import { NotificationType } from '../enums/notification-type'
+import { NotificationType } from "@/types/enums/notification-type"
 
 export interface Notification {
   id: number

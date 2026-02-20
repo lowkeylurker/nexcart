@@ -1,8 +1,8 @@
 export interface Address {
   id?: number
-  provinceId: number
-  districtId: number
-  wardCode: string
+  province_id: number
+  district_id: number
+  ward_code: string
   address: string
-  isDefault?: boolean
+  is_default?: boolean
 }

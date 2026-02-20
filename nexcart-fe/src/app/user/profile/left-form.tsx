@@ -64,7 +64,7 @@ export default function ProfileLeftForm() {
       phone: currentUser?.phone || '',
       name: currentUser?.buyer?.name || '',
       default_buyer_address_id: String(
-        currentUser?.buyer?.addresses.find((a) => a.isDefault)?.id ?? '0'
+        currentUser?.buyer?.addresses.find((a) => a.is_default)?.id ?? '0'
       )
     }
   })

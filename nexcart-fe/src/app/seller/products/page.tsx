@@ -34,7 +34,7 @@ export default function Products() {
   useEffect(() => {
     if (sellerProducts) {
       const normalizedProducts =
-        sellerProducts.products || sellerProducts.data || []
+        sellerProducts.products || []
       setProducts(normalizedProducts)
     }
   }, [sellerProducts])

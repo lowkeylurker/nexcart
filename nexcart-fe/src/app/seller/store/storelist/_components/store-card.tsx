@@ -16,7 +16,7 @@ const statusColor = {
 }
 
 interface StoreCardProps {
-  shortAddress: string
+  shortAddress?: string
   phone: string
   status: ShopStatus
   logoUrl: string | StaticImageData

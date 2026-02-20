@@ -42,7 +42,7 @@ export default function CategoryDetailClient({
     <div className='relative container mx-auto py-6'>
       <div className='relative flex gap-4'>
         {/* Sidebar menu danh muc con */}
-        {category.isLeaf === false ? (
+        {category.is_leaf === false ? (
           <SidebarProvider className='dark:bg-sidebar sticky top-36 h-[80vh] min-h-[80vh] w-1/5 rounded-lg bg-white px-2 py-4'>
             <CategoryBar
               categories={category.children || []}
@@ -68,7 +68,7 @@ export default function CategoryDetailClient({
             {category.name}
           </div>
 
-          {category.isLeaf === false && (
+          {category.is_leaf === false && (
             <div className='bg-section rounded-lg p-4'>
               <span className='text-lg font-semibold'>
                 Khám phá theo danh mục
@@ -81,7 +81,7 @@ export default function CategoryDetailClient({
                     href={`/category/${sub.slug}`}
                   >
                     <Image
-                      src={sub.thumbnailUrl || DEFAULT_IMAGE_URL}
+                      src={sub.thumbnail_url || DEFAULT_IMAGE_URL}
                       width={64}
                       height={64}
                       alt={sub.name}

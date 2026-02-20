@@ -34,10 +34,10 @@ export default function ChooseProductVariant({
   useEffect(() => {
     if (!product || !('productVariants' in product)) return
 
-    ;(product as Product).productVariants.forEach((pv) => {
+    ;(product as Product).product_variants.forEach((pv) => {
       const options: number[][] = []
-      pv.productVariantOptionValues.forEach((pvov) => {
-        const optionValue = pvov.optionValue
+      pv.product_variant_option_values.forEach((pvov) => {
+        const optionValue = pvov.option_value
         const { id, name } = optionValue.option
 
         mapIdOption.current.set(id, name)
@@ -67,7 +67,7 @@ export default function ChooseProductVariant({
 
   useEffect(() => {
     if (productVariantId && product && 'productVariants' in product) {
-      const pv = (product as Product).productVariants.find(
+      const pv = (product as Product).product_variants.find(
         (pv) => pv.id === productVariantId
       )
       setProductEndPrice(Number(pv?.price))

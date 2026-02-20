@@ -2,13 +2,13 @@ import { Buyer } from './user'
 
 export interface Review {
   id?: number
-  productVariantId: number
+  product_variant_id: number
 
   rating: number
   content: string
   buyer: Buyer
 
-  createdAt?: Date
-  updatedAt?: Date
-  isDeleted?: boolean
+  created_at?: Date
+  updated_at?: Date
+  is_deleted?: boolean
 }

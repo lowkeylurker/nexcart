@@ -39,7 +39,7 @@ export default function RightSidebar({
               className='my-6 flex items-center gap-2 overflow-hidden'
             >
               <Image
-                src={product_variant.imageUrl}
+                src={product_variant.image_url}
                 alt=''
                 width={40}
                 height={40}

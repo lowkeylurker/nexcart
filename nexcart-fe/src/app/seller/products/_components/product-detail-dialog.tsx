@@ -43,14 +43,14 @@ function ProductDetailDialog({
 
   const averagePrice = product
     ? Math.ceil(
-        product.productVariants.reduce((sum, item) => sum + item.price, 0) /
-          product.productVariants.length
+        product.product_variants.reduce((sum, item) => sum + item.price, 0) /
+          product.product_variants.length
       )
     : 0
 
   const totalStock = (product_variant: ProductVariant) => {
-    return product_variant.shopProductVariants.reduce(
-      (sum, item) => sum + item.stockQuantity,
+    return product_variant.shop_product_variants.reduce(
+      (sum, item) => sum + item.stock_quantity,
       0
     )
   }
@@ -82,7 +82,7 @@ function ProductDetailDialog({
           {/* Hình ảnh sản phẩm */}
           <div className='flex justify-center py-4'>
             <Image
-              src={product?.thumbnailUrl || DEFAULT_IMAGE_URL}
+              src={product?.thumbnail_url || DEFAULT_IMAGE_URL}
               alt={product?.name ?? ''}
               width={160}
               height={160}
@@ -126,7 +126,7 @@ function ProductDetailDialog({
           <div className='mt-4'>
             <h3 className='font-semibold'>Các phiên bản:</h3>
             <ul className='list-inside list-disc text-sm text-gray-700'>
-              {product?.productVariants.map((pv) => (
+              {product?.product_variants.map((pv) => (
                 <li key={pv.id}>
                   {pv.name} - {pv.price.toLocaleString()} đ (Còn:{' '}
                   {totalStock(pv)})

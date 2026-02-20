@@ -51,9 +51,9 @@ export function ShopAboutTab({ seller, stats }: ShopAboutTabProps) {
   // Build social links from individual fields
   const socialLinks = seller
     ? {
-        facebook: seller.facebookLink,
-        instagram: seller.instagramLink,
-        twitter: seller.twitterLink
+        facebook: seller.facebook_link,
+        instagram: seller.instagram_link,
+        twitter: seller.twitter_link
       }
     : undefined
 
@@ -92,8 +92,8 @@ export function ShopAboutTab({ seller, stats }: ShopAboutTabProps) {
               icon={<CalendarCheck className='h-5 w-5' />}
               label='Thành viên từ năm'
               value={
-                seller?.foundedDate
-                  ? format(new Date(seller.foundedDate), 'yyyy')
+                seller?.founded_date
+                  ? format(new Date(seller.founded_date), 'yyyy')
                   : 'N/A'
               }
             />

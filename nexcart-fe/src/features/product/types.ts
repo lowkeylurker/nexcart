@@ -1,8 +1,8 @@
-import { Brand } from './brand'
-import { Category } from './category'
-import { Review } from './review'
-import { Shop } from './shop'
-import { Seller } from './user'
+import { Brand } from '../brand'
+import { Category } from '../category'
+import { Review } from '../review'
+import { Shop } from '../shop'
+import { Seller } from '../user'
 
 export interface ProductVariantMinimal {
   id: number

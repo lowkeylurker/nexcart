@@ -62,16 +62,14 @@ export default function AddAddress({
     }
   })
 
+  const [province_id, setProvince_id] = useState<number>(0)
+  const [district_id, setDistrict_id] = useState<number>(0)
+  const [ward_code, setWard_code] = useState<string>('')
+  const [open, setOpen] = useState(false)
+
   const { data: listProvinces = [] } = useGhnProvincesQuery()
   const { data: listDistricts = [] } = useGhnDistrictsQuery(province_id)
   const { data: listWards = [] } = useGhnWardsQuery(district_id)
-
-  const [province_id, setProvince_id] = useState<number>(0)
-
-  const [district_id, setDistrict_id] = useState<number>(0)
-  const [ward_code, setWard_code] = useState<string>('')
-
-  const [open, setOpen] = useState(false)
 
   const createAddressMutation = useCreateAddressMutation()
 

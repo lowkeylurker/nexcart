@@ -130,7 +130,7 @@ export default function ReviewSection({ product }: { product: Product }) {
                     </span>
 
                     <span className='text-xs text-gray-400'>
-                      {new Date(review.createdAt!).toLocaleDateString('vi-VN', {
+                      {new Date(review.created_at!).toLocaleDateString('vi-VN', {
                         weekday: 'long',
                         year: 'numeric',
                         month: 'long',

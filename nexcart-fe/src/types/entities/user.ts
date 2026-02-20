@@ -11,8 +11,8 @@ export interface User {
   role: Role
   phone?: string
   status: AccountStatusValue
-  createdAt: Date
-  updatedAt: Date
+  created_at: Date
+  updated_at: Date
   buyer?: BuyerMinimal
   seller?: SellerMinimal
 }
@@ -33,11 +33,11 @@ export interface SellerMinimal {
   name: string
   address: string
   cover_photo: string | null
-  foundedDate: Date | null
+  founded_date: Date | null
   description: string | null
-  facebookLink: string | null
-  instagramLink: string | null
-  twitterLink: string | null
+  facebook_link: string | null
+  instagram_link: string | null
+  twitter_link: string | null
 }
 
 export interface Seller extends SellerMinimal {

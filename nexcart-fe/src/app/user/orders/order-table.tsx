@@ -97,7 +97,7 @@ const multiColumnFilterFn = (
   filterValue: string
 ) => {
   const searchableRowContent =
-    `${row.original.orderCode} ${row.original.seller.id}`.toLowerCase()
+    `${row.original.order_code} ${row.original.seller.id}`.toLowerCase()
   const searchTerm = (filterValue ?? '').toLowerCase()
   return searchableRowContent.includes(searchTerm)
 }
@@ -293,7 +293,7 @@ export default function OrderTable() {
       orders.map(async (order) => ({
         ...order,
         buyerAddressString: await getAddressString(
-          order.buyerAddress,
+          order.buyer_address,
           queryClient
         )
       }))
@@ -304,7 +304,7 @@ export default function OrderTable() {
     const selectedRows = table.getSelectedRowModel().rows
     const updatedData = data.filter(
       (item) =>
-        !selectedRows.some((row) => row.original.orderCode === item.orderCode)
+        !selectedRows.some((row) => row.original.order_code === item.order_code)
     )
     setData(updatedData)
     table.resetRowSelection()

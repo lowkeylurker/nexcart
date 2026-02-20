@@ -42,8 +42,8 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
 
   const averagePrice = product
     ? Math.ceil(
-        product.productVariants.reduce((sum, pv) => sum + pv.price, 0) /
-          product.productVariants.length
+        product.product_variants.reduce((sum, pv) => sum + pv.price, 0) /
+          product.product_variants.length
       )
     : 0
 
@@ -81,18 +81,18 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                       <Image
                         width={400}
                         height={400}
-                        src={product?.thumbnailUrl || DEFAULT_IMAGE_URL}
+                        src={product?.thumbnail_url || DEFAULT_IMAGE_URL}
                         alt={String(product?.name)}
                         className='aspect-square w-full object-cover'
                       />
                     </div>
                     <div className='mt-4 flex flex-wrap gap-2'>
-                      {product?.productVariants.map((variant) => (
+                      {product?.product_variants.map((variant) => (
                         <div key={variant.id}>
                           <Image
                             width={64}
                             height={64}
-                            src={variant.imageUrl || DEFAULT_IMAGE_URL}
+                            src={variant.image_url || DEFAULT_IMAGE_URL}
                             alt={variant.name}
                             className='hover:ring-primary h-16 w-16 cursor-pointer rounded-lg border object-cover transition-all hover:ring-2'
                           />

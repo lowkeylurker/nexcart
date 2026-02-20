@@ -26,8 +26,8 @@ export async function generateMetadata({ params }: any): Promise<Metadata> {
   }
 
   const averagePrice = Math.ceil(
-    product.productVariants.reduce((sum, pv) => sum + pv.price, 0) /
-      product.productVariants.length
+    product.product_variants.reduce((sum, pv) => sum + pv.price, 0) /
+      product.product_variants.length
   )
 
   const formattedPrice = averagePrice.toLocaleString('vi-VN')
@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: any): Promise<Metadata> {
         `Mua ${product.name} với giá ${formattedPrice}đ tại NexCart.`,
       images: [
         {
-          url: product.thumbnailUrl || DEFAULT_IMAGE_URL,
+          url: product.thumbnail_url || DEFAULT_IMAGE_URL,
           width: 600,
           height: 600,
           alt: product.name
@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: any): Promise<Metadata> {
       description:
         product.description?.slice(0, 160) ||
         `Mua ${product.name} với giá ${formattedPrice}đ tại NexCart.`,
-      images: [product.thumbnailUrl || DEFAULT_IMAGE_URL]
+      images: [product.thumbnail_url || DEFAULT_IMAGE_URL]
     }
   }
 }

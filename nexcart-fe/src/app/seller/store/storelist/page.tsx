@@ -92,7 +92,7 @@ export default function StoreList() {
         {shops.map((shop, index) => (
           <StoreCard
             {...shop}
-            createdAt={shop.createdAt}
+            createdAt={shop.created_at}
             key={shop.id}
             logoUrl={banner}
             name={`Cửa hàng ${index + 1}`}

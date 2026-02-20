@@ -81,11 +81,11 @@ const mockAddresses: AddressWithDetails[] = [
     id: 1,
     name: 'Nguyễn Văn A',
     phone: '0901234567',
-    provinceId: 201,
-    districtId: 1442,
-    wardCode: '21012',
+    province_id: 201,
+    district_id: 1442,
+    ward_code: '21012',
     address: '123 Đường ABC, Phường 1',
-    isDefault: true,
+    is_default: true,
     provinceName: 'Hồ Chí Minh',
     districtName: 'Quận 1',
     wardName: 'Phường Bến Nghé'
@@ -94,11 +94,11 @@ const mockAddresses: AddressWithDetails[] = [
     id: 2,
     name: 'Nguyễn Văn A',
     phone: '0909876543',
-    provinceId: 202,
-    districtId: 1443,
-    wardCode: '21013',
+    province_id: 202,
+    district_id: 1443,
+    ward_code: '21013',
     address: '456 Đường XYZ, Phường 2',
-    isDefault: false,
+    is_default: false,
     provinceName: 'Hà Nội',
     districtName: 'Quận Ba Đình',
     wardName: 'Phường Cống Vị'
@@ -128,7 +128,7 @@ function AddressCard({
             <div className='space-y-1'>
               <div className='flex items-center gap-2'>
                 <span className='font-semibold'>{address.name}</span>
-                {address.isDefault && (
+                {address.is_default && (
                   <Badge variant='secondary'>Mặc định</Badge>
                 )}
               </div>
@@ -169,7 +169,7 @@ function AddressCard({
           </div>
         </div>
 
-        {!address.isDefault && (
+        {!address.is_default && (
           <Button
             variant='outline'
             size='sm'
@@ -197,14 +197,14 @@ function AddressFormModal({
   editAddress?: AddressWithDetails | null
   onSuccess: () => void
 }) {
-  const { data: listProvinces = [] } = useGhnProvincesQuery()
-  const { data: listDistricts = [] } = useGhnDistrictsQuery(provinceId)
-  const { data: listWards = [] } = useGhnWardsQuery(districtId)
-
   const [provinceId, setProvinceId] = useState<number>(0)
   const [districtId, setDistrictId] = useState<number>(0)
   const [wardCode, setWardCode] = useState<string>('')
   const createAddressMutation = useCreateAddressMutation()
+
+  const { data: listProvinces = [] } = useGhnProvincesQuery()
+  const { data: listDistricts = [] } = useGhnDistrictsQuery(provinceId)
+  const { data: listWards = [] } = useGhnWardsQuery(districtId)
 
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
@@ -234,15 +234,15 @@ function AddressFormModal({
       form.reset({
         name: editAddress.name || '',
         phone: editAddress.phone || '',
-        province_id: editAddress.provinceId,
-        district_id: editAddress.districtId,
-        ward_code: editAddress.wardCode,
+        province_id: editAddress.province_id,
+        district_id: editAddress.district_id,
+        ward_code: editAddress.ward_code,
         address: editAddress.address,
-        is_default: editAddress.isDefault || false
+        is_default: editAddress.is_default || false
       })
-      setProvinceId(editAddress.provinceId)
-      setDistrictId(editAddress.districtId)
-      setWardCode(editAddress.wardCode)
+      setProvinceId(editAddress.province_id)
+      setDistrictId(editAddress.district_id)
+      setWardCode(editAddress.ward_code)
     } else {
       form.reset({
         name: '',

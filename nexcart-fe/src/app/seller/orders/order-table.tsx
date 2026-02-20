@@ -20,6 +20,7 @@ import { OrderStatus } from '@/types/enums/order-status'
 import { DEFAULT_IMAGE_URL, MAP_ORDER_STATUS } from '@/utils/constants'
 
 import RowActions from './row-actions'
+import { useState } from 'react'
 
 // Custom filter function for multi-column searching
 const multiColumnFilterFn = (
@@ -48,6 +49,7 @@ interface OrderTableProps {
 }
 
 export default function OrderTable({ data }: OrderTableProps) {
+  const [orderData, setOrderData] = useState<Order[]>(data)
   const queryClient = useQueryClient()
   const updateOrderStatusMutation = useUpdateOrderStatusMutation()
   const handleConfirmOrder = (row: Row<Order>) => {
@@ -226,8 +228,8 @@ export default function OrderTable({ data }: OrderTableProps) {
 
   return (
     <CustomTable
-      data={data}
-      setData={setData}
+      data={orderData}
+      setData={setOrderData}
       columns={columns}
       title='Danh sách đơn hàng'
       inputSearchPlaceholder='Lọc theo mã đơn hàng...'

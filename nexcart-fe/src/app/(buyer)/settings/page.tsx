@@ -411,8 +411,8 @@ export default function SettingsPage() {
                 <div className='flex justify-between'>
                   <span className='text-gray-500'>Tài khoản tạo ngày</span>
                   <span className='font-medium'>
-                    {currentUser?.createdAt
-                      ? new Date(currentUser.createdAt).toLocaleDateString(
+                    {currentUser?.created_at
+                      ? new Date(currentUser.created_at).toLocaleDateString(
                           'vi-VN'
                         )
                       : 'N/A'}

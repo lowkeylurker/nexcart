@@ -119,7 +119,7 @@ export default function Orders() {
         </div>
       </div>
 
-      <OrderTable data={orders} />
+      <OrderTable data={orders}  />
     </div>
   )
 }

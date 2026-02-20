@@ -15,7 +15,7 @@ import {
 import { useAuth } from '@/providers/AuthProvider'
 import { useCartStore, mapApiCartToStore } from '@/stores'
 import type { Cart, CartItem } from '@/stores/useCartStore'
-import type { CartProductVariant, Product } from '@/types/entities/product'
+import type { CartProductVariant, Product, ProductListItem } from '@/types/entities/product'
 
 /**
  * Hook for Cart operations throughout the app
@@ -110,8 +110,8 @@ export function useCart() {
 
   // Add item from product (helper for product pages)
   const addProductToCart = useCallback(
-    (product: Product, productVariantId: number, quantity: number) => {
-      const productVariant = product.productVariants.find(
+    (product: Product | ProductListItem, productVariantId: number, quantity: number) => {
+      const productVariant = product.product_variants.find(
         (pv) => pv.id === productVariantId
       )!
 
@@ -137,7 +137,7 @@ export function useCart() {
         )
       } else {
         // Build cart product variant for local cart
-        const { category, brand, productVariants, ...restProduct } = product
+        const { category, brand, product_variants, ...restProduct } = product
         const cartProductVariant: CartProductVariant = {
           ...productVariant,
           product: restProduct
@@ -203,9 +203,9 @@ export function useCart() {
           const updated = cloneDeep(item)
           if (increment) {
             const totalStock =
-              product_variant.shopProductVariants?.reduce(
-                (sum: number, spv: { stockQuantity: number }) =>
-                  sum + spv.stockQuantity,
+              product_variant.shop_product_variants?.reduce(
+                (sum: number, spv: { stock_quantity: number }) =>
+                  sum + spv.stock_quantity,
                 0
               ) || 999
             if (quantity < totalStock) {

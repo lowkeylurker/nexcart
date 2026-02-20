@@ -34,7 +34,7 @@ export default function CarouselCategories({
                   <Image
                     width={96}
                     height={96}
-                    src={category.thumbnailUrl || DEFAULT_IMAGE_URL}
+                    src={category.thumbnail_url || DEFAULT_IMAGE_URL}
                     alt={category.name}
                     className='mb-2 h-24 w-24 rounded-lg object-cover'
                   />

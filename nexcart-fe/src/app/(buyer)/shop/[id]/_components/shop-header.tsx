@@ -48,8 +48,8 @@ export function ShopHeader({
 }: ShopHeaderProps) {
   const displayName: string = seller?.name || 'Shop'
   const avatar = user?.avatar || DEFAULT_IMAGE_URL
-  const joinYear = seller?.foundedDate
-    ? format(new Date(seller.foundedDate), 'yyyy')
+  const joinYear = seller?.founded_date
+    ? format(new Date(seller.founded_date), 'yyyy')
     : 'N/A'
 
   return (

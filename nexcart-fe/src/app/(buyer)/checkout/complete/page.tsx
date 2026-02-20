@@ -58,7 +58,7 @@ export default function Completion({ checkoutData }: any) {
                       className='my-6 flex items-center gap-2 overflow-hidden'
                     >
                       <Image
-                        src={product_variant?.imageUrl || DEFAULT_IMAGE_URL}
+                        src={product_variant?.image_url || DEFAULT_IMAGE_URL}
                         alt=''
                         width={40}
                         height={40}

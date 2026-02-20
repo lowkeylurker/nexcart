@@ -59,19 +59,19 @@ function SearchContent() {
     switch (sort) {
       case 'price_asc':
         return (
-          (a.productVariants[0]?.price || 0) -
-          (b.productVariants[0]?.price || 0)
+          (a.product_variants[0]?.price || 0) -
+          (b.product_variants[0]?.price || 0)
         )
       case 'price_desc':
         return (
-          (b.productVariants[0]?.price || 0) -
-          (a.productVariants[0]?.price || 0)
+          (b.product_variants[0]?.price || 0) -
+          (a.product_variants[0]?.price || 0)
         )
       case 'best_selling':
         return (b.sold || 0) - (a.sold || 0)
       case 'newest':
       default:
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     }
   })
 

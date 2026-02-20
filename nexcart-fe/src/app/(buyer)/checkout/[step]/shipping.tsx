@@ -118,9 +118,9 @@ export default function Shipping() {
         for (const clusterOrder of clusterOrders) {
           const serviceParams = {
             fromDistrictId: Number(
-              checkoutInfo?.information?.buyerAddress.districtId
+              checkoutInfo?.information?.buyerAddress.district_id
             ),
-            toDistrictId: Number(clusterOrder.shop.address.districtId)
+            toDistrictId: Number(clusterOrder.shop.address.district_id)
           }
 
           const services = await queryClient.fetchQuery({
@@ -142,10 +142,10 @@ export default function Shipping() {
           const feeParams = {
             service_id: 0,
             service_type_id: 2,
-            from_district_id: clusterOrder?.shop?.address.districtId,
-            from_ward_code: clusterOrder?.shop.address.wardCode,
-            to_district_id: checkoutInfo?.information?.buyerAddress.districtId,
-            to_ward_code: checkoutInfo?.information?.buyerAddress.wardCode,
+            from_district_id: clusterOrder?.shop?.address.district_id,
+            from_ward_code: clusterOrder?.shop.address.ward_code,
+            to_district_id: checkoutInfo?.information?.buyerAddress.district_id,
+            to_ward_code: checkoutInfo?.information?.buyerAddress.ward_code,
             weight: 3000,
             insurance_value: 0,
             coupon: null,

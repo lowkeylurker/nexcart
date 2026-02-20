@@ -27,8 +27,8 @@ export default function BestSoldProducts() {
 
   const calculateAveragePrice = (product: ProductListItem) => {
     return Math.ceil(
-      product.productVariants.reduce((sum, item) => sum + item.price, 0) /
-        product.productVariants.length
+      product.product_variants.reduce((sum, item) => sum + item.price, 0) /
+        product.product_variants.length
     )
   }
 
@@ -38,7 +38,7 @@ export default function BestSoldProducts() {
         <li key={product?.id} className='flex items-center gap-4'>
           <div className='flex flex-1 items-center gap-3'>
             <Image
-              src={product?.thumbnailUrl || DEFAULT_IMAGE_URL}
+              src={product?.thumbnail_url || DEFAULT_IMAGE_URL}
               alt='Ảnh'
               width={40}
               height={40}

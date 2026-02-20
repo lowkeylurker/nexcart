@@ -1,12 +1,12 @@
 import { CartProductVariant } from './product'
 
 export interface CartItem {
-  productVariant: CartProductVariant
+  product_variant: CartProductVariant
   quantity: number
 }
 
 export interface Cart {
   id: number
-  buyerId?: string
-  cartItems: CartItem[]
+  buyer_id?: string
+  cart_items: CartItem[]
 }

@@ -2,8 +2,7 @@
 export { useCurrentUser } from './useCurrentUser'
 export {
   useProducts,
-  useProductsWithFilters,
-  useProductById
+  useProductsWithFilters
 } from './useProducts'
 export { useNotifications } from './useNotifications'
 export { useUpdateUser } from './useUpdateUser'
@@ -15,7 +14,7 @@ export { useCartDrawer } from './useCartDrawer'
 export { useProductList } from './useProductList'
 
 // Utility hooks
-export { useDebounceFn, useDebounceValue } from './use-debounce'
+export { useDebounceFn } from './use-debounce'
 export { useFileUpload } from './use-file-upload'
 export { useImageUpload } from './use-image-upload'
 export { useMinioUpload, useMinioDelete } from './use-minio-upload'
