@@ -1,108 +1,126 @@
-# Design: NexCart
+# Design: NexCart Badminton (Sport)
 
-The locked design system for the NexCart multi-application e-commerce platform (`nexcart-fe` storefront/seller portal and `nexcart-admin` Ant Design portal), synthesized from `nexcart-fe/src/app/globals.css`, `nexcart-fe/components.json`, and `nexcart-admin/src/lib/themeConfig.ts`. Every Hallmark run reads this first; change it on purpose.
+The locked design system for the NexCart single-shop badminton platform (`nexcart-fe/` storefront and `nexcart-admin/` Ant Design operations portal), adopting Hallmark **Sport** (`sport`). Every Hallmark run reads this first; change it on purpose.
 
 ## System
 
-- Genre: `modern-minimal` (B2B seller & admin operational screens) · `editorial` (buyer storefront landing/catalog/content pages)
-- Shape of the first page: Storefront `catalogue` / `app screen` (`max-w-7xl` centered container in `Container`) · Admin `app screen` (`256px`/`80px` collapsible `Sider` + `64px` sticky `Header` + `24px`-padded `Content`)
-- Theme: `custom` (vibe: `"indigo-slate commerce clarity, crisp white light & deep violet-dark"`)
-- Axes: light paper (`#ffffff` / `#f5f5f5` layout) + optional violet-tinted dark (`#121222` equiv.) / clean neo-grotesque sans (`Roboto` in FE, `Inter` in Admin) / indigo primary (`#464b9f`) with plum secondary (`#854c9d`) · posture: utilitarian clarity in admin/seller tools, approachable commerce hierarchy in buyer storefront
+- Genre: `editorial` (storefront `nexcart-fe/` — catalog, racket spec sheets, checkout) · `modern-minimal` (admin `nexcart-admin/` — app screen scope)
+- Shape of the first page: `catalogue` (`nexcart-fe/` — Stage hero + ruled badminton spec sheet) · `app screen` (`nexcart-admin/`)
+- Theme: `Sport` (`light/display-condensed/chromatic-volt`, `posture: restrained`)
+- Axes: cool concrete light (`L=98, H=250`) / display-condensed (`Saira Condensed 800`, uppercase) / chromatic-volt (`H=120`) · posture: restrained (`volt` is always a fill under ink, `<= 5%` of viewport; never shadows, never gradients)
 
 ## Tokens
 
-`nexcart-fe/src/app/globals.css` (`:root`, `.dark`, `@theme inline`) and `nexcart-admin/src/lib/themeConfig.ts` (`themeConfig.token`) are the source of truth. Mapped to Hallmark roles:
+Source of truth for `nexcart-fe/` (`tokens.css` + mapped onto shadcn/ui variables in `nexcart-fe/src/app/globals.css`):
 
 ```css
 :root {
-  /* Hallmark roles mapped to NexCart Light */
-  --color-paper: var(--background);           /* oklch(1 0 0) / #ffffff */
-  --color-paper-2: #fafafa;                   /* Admin table headerBg & subtle card tint */
-  --color-paper-3: var(--secondary);          /* oklch(0.968 0.007 247.896) / #f5f5f5 Admin layoutBg */
-  --color-ink: var(--foreground);             /* oklch(0.129 0.042 264.695) / #000000e0 in Admin */
-  --color-ink-2: var(--secondary-foreground); /* oklch(0.208 0.042 265.755) / #00000073 in Admin */
-  --color-muted: var(--muted-foreground);     /* oklch(0.554 0.046 257.417) */
-  --color-rule: var(--border);                /* oklch(0.929 0.013 255.508) / #d9d9d9 in Admin */
-  --color-accent: var(--mainColor1-600);      /* #464b9f / oklch(0.4545 0.1339 277.09) Indigo */
-  --color-accent-2: var(--mainColor2-800);    /* #854c9d Plum Secondary */
-  --color-accent-ink: var(--primary-foreground); /* oklch(0.984 0.003 247.858) / #ffffff */
-  --color-focus: var(--ring);                 /* oklch(0.704 0.04 256.788) */
-  --color-error: var(--destructive);          /* oklch(0.577 0.245 27.325) / #ff4d4f in Admin */
-  --color-success: #52c41a;                   /* Admin colorSuccess; --chart-2 in FE */
+  color-scheme: light;
+
+  /* Sport Theme Roles */
+  --color-paper: oklch(98% 0.005 250);
+  --color-paper-2: oklch(95% 0.006 250);
+  --color-paper-3: oklch(91.5% 0.007 250);
+  --color-ink: oklch(16% 0.080 260);
+  --color-ink-2: oklch(22% 0.060 258);
+  --color-muted: oklch(50% 0.020 250);
+  --color-rule: oklch(78% 0.008 250);
+  --color-rule-2: oklch(36% 0.060 255);
+  --color-accent: oklch(88% 0.200 120);      /* Volt fill only — ink text sits on it */
+  --color-accent-ink: oklch(16% 0.080 260);  /* Deep blue-black ink on Volt */
+  --color-accent-deep: oklch(58% 0.145 125); /* Hover underline & active link */
+  --color-focus: oklch(58% 0.145 125);
+  --color-slot: oklch(76% 0.07 258);
+  --color-error: oklch(52% 0.19 27);
+  --color-success: oklch(50% 0.12 150);
 
   /* Typography */
-  --font-display: var(--roboto), var(--font-inter), "Inter", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: var(--roboto), var(--font-inter), "Inter", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Saira Condensed", sans-serif;
+  --font-body: "Albert Sans", ui-sans-serif, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, monospace; /* Numeric specs, SKU & prices only */
+  --tracking-display: -0.015em;
+  --display-weight: 800;
 
-  /* Geometry */
-  --radius-card: 10px;   /* FE --radius: 0.625rem (Card uses rounded-xl); Admin borderRadiusLG: 8px */
-  --radius-control: 6px; /* FE rounded-md on Button/Input/Badge; Admin borderRadius: 6px */
+  /* Geometry & Rules (Flat, zero shadows, no pills) */
+  --radius-card: 4px;
+  --radius-pill: 4px;
   --rule-hair: 1px;
-  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02);
-}
+  --rule-bar: 2px;
+  --shadow-card: none;
 
-.dark {
-  /* nexcart-fe Dark Theme (deep indigo-charcoal) */
-  --color-paper: var(--background);           /* oklch(0.14 0.02 280) */
-  --color-paper-2: var(--card);               /* oklch(0.18 0.03 275) */
-  --color-paper-3: var(--muted);              /* oklch(0.32 0.06 290) */
-  --color-ink: var(--foreground);             /* oklch(0.94 0.02 300) */
-  --color-muted: var(--muted-foreground);     /* oklch(0.75 0.05 280) */
-  --color-rule: var(--border);                /* oklch(0.3 0.01 280) */
-  --color-accent: var(--primary);             /* oklch(0.66 0.1 270) / #494a91 */
-  --color-accent-2: var(--secondary);         /* oklch(0.55 0.13 315) / #4d385d */
+  /* Timing & Layers */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
 }
 ```
 
-### Brand Palette & Order-Status Semantics
+### shadcn/ui & Tailwind v4 Mapping (`nexcart-fe/`)
 
-- **Primary Indigo (`mainColor1`):** `100: #9595c9` · `200: #8786c0` · `400: #6666ae` · `600: #464b9f` (brand anchor) · `800: #2f2f89` (hover/active `#6666ae` / `#2f2f89` in Admin). Dark overrides: `#2a2a4a`, `#2f3059`, `#3a3d75`, `#494a91`, `#6666ae`.
-- **Secondary Plum (`mainColor2`):** `100: #ceacd1` · `300: #c29bc8` · `800: #854c9d`. Dark overrides: `#3a2f44`, `#4d385d`, `#6f3a86`.
-- **Semantic Order / Chart Tokens (`nexcart-fe/src/app/globals.css`):** `aborted` (`--chart-1`: `oklch(0.646 0.222 41.116)`), `delivered` (`--chart-2`: `oklch(0.6 0.118 184.704)`), `delivering` (`--chart-3`: `oklch(0.398 0.07 227.392)`), `packaging` (`--chart-4`: `oklch(0.828 0.189 84.429)`), `pending` (`--chart-5`: `oklch(0.769 0.188 70.08)`).
-- **Admin Semantic Tokens (`nexcart-admin/src/lib/themeConfig.ts`):** `colorSuccess: #52c41a`, `colorWarning: #faad14`, `colorError: #ff4d4f`, `colorInfo: #464b9f`.
+Map shadcn variables directly onto Sport tokens (per Hallmark `export-formats.md`; omit `--color-accent` / `--color-muted` collision from `@theme inline` or alias `--color-signal`):
+
+```css
+:root {
+  --radius: var(--radius-card);
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-accent-ink);
+  --secondary: var(--color-paper-2);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-paper-2);
+  --muted-foreground: var(--color-muted);
+  --accent: var(--color-paper-2);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-error);
+  --border: var(--color-rule);
+  --input: var(--color-rule);
+  --ring: var(--color-focus);
+}
+```
+
+### Typography & Voice Rules (`Sport`)
+
+- **Display (`h1, h2, h3`):** `Saira Condensed 800`, `text-transform: uppercase`, `letter-spacing: -0.015em`, `line-height: 1.02` minimum when wrapped, upright/roman (never italic/slanted).
+- **Body (`Albert Sans` 400/500):** Sentence case, `16px+` body, `500` step-smaller untracked for labels, captions, nav links, and table headers.
+- **Technical Specs & Prices (`JetBrains Mono` 500):** `font-variant-numeric: tabular-nums` for weights (`3u`, `4u`), string tensions (`28 lbs`, `11.5 kg`), SKU codes (lowercase/sentence-case at small sizes), and prices (`3.890.000đ`). Never use mono for headings or UI labels.
 
 ## Controls
 
-- **Primary (`Button`):**
-  - Storefront FE (`nexcart-fe/src/components/ui/button.tsx`): `bg-primary text-primary-foreground` (`#464b9f` / light ink), `rounded-md` (`6px`), `h-9` (`36px` default; `sm: h-8`, `lg: h-10`, `icon: size-9`), `font-medium` (`500`), `:focus-visible` ring `ring/50` (`3px`).
-  - Admin (`nexcart-admin/src/lib/themeConfig.ts`): Ant Design `Button` (`colorPrimary: #464b9f`), `borderRadius: 6`, `controlHeight: 36`, `fontWeight: 500`.
-- **Secondary / Outline / Ghost:** Same height (`36px`) and radius (`6px`), transparent or `--secondary` fill, `1px` `--border` rule.
-- **Inputs & Selects:** `h-9` (`36px` FE `Input` / Admin `controlHeight: 36`), `borderRadius: 6px`, `1px` `--input` (`#d9d9d9` in Admin).
-- **Cards & Tables:**
-  - FE `Card`: `rounded-xl`, `bg-card`, `1px` `--border`, `shadow-sm`.
-  - Admin `Card` & `Table`: `borderRadiusLG: 8`, `Table.headerBg: #fafafa`, `Table.rowHoverBg: #f5f5f5`, `Card.boxShadowTertiary` subtle elevation.
-- **Badges & Tags:** FE `Badge` uses `rounded-md px-2 py-0.5 text-xs font-medium` in sentence/normal tracking (no tracked uppercase labels).
+- **Primary:** Volt fill (`--color-accent`) with deep blue-black ink (`--color-accent-ink`), `4px` radius (`--radius-card`), `36px–44px` hit target, `Saira Condensed 800` uppercase (on storefront), zero box-shadow.
+- **Secondary:** Transparent fill with `2px` `--color-ink` border, `4px` radius, hover to `--color-paper-2`.
+- **Inputs & Selects:** `4px` radius, `1px` `--color-rule` border, `--color-paper` background, `--color-focus` `2px` instant focus ring (`:focus-visible`).
+- **Tables & Cards:** Prefer `1px` `--color-rule` hairline rows bounded top/bottom by `2px` `--color-rule-2` bar rules over boxed shadow cards; raised wells use `--color-paper-2`.
 
 ## Motion
 
-- **Character:** `brisk` (`0.2s` sider collapse in `AdminLayout`, `0.3s` `fadeIn` utility, Tailwind `tw-animate-css` transitions).
-- **New Hallmark Pages Rule:** Never introduce `transition: all` on new UI components (existing `nexcart-fe/src/components/ui/button.tsx` uses `transition-all` — narrow to `transition-[color,background-color,border-color,box-shadow,transform]` whenever refactoring UI controls); animate `transform` and `opacity` only, and guard animations with `@media (prefers-reduced-motion: reduce)`.
+- **Character:** `still` — only state feedback moves (deep-volt link underline on hover, `1px` `:active` press, row highlight to `--color-paper-2`). No scroll reveal, no parallax, no `transition: all`, full `prefers-reduced-motion: reduce` support.
 
 ## Variants
 
-### Storefront & Seller Portal (`nexcart-fe/`)
+### Storefront (`nexcart-fe/`)
 
-- **Stack:** Next.js 15, Tailwind CSS v4 (`@import 'tailwindcss'`), shadcn/ui (`style: "new-york"`, `baseColor: "slate"`, `lucide-react`), Radix UI primitives, `next-themes` (`attribute='class'`, `defaultTheme='system'`), `sonner` (`<Toaster richColors />`).
-- **Font:** `Roboto` loaded via `next/font/google` (`--roboto`, applied via `roboto.className` on `<body>` in `nexcart-fe/src/app/layout.tsx`). *(Note: `globals.css` `@theme inline` still binds `--font-sans` to `--font-geist-sans`; align new token consumers to `var(--roboto)` or update `--font-sans` explicitly if adding custom `@theme` utilities.)*
-- **Container:** `Container` (`nexcart-fe/src/components/ui/container.tsx`) caps content at `max-w-7xl` (`1280px`) with responsive gutters `px-4 sm:px-6 lg:px-8`.
+- Runs **Sport** in full (`tokens.css` + `base.css` rules imported right after `@import 'tailwindcss'`), replacing the legacy indigo/purple palette and `.loader` gradient.
+- Photography follows `Sport` duotone ink treatment (`grayscale(1) contrast(1.2)` + multiply/lighten ink scrim in `[data-slot]`, `4px` radius, `1px` inset ink outline), keeping hero copy concise (`<= 7` word headline, `<= 12` word lead).
 
-### Admin Portal (`nexcart-admin/`)
+### Admin Operations Portal (`nexcart-admin/`)
 
-- **Stack:** Next.js 16, Ant Design 6 (`antd@^6.2.2` + `@ant-design/nextjs-registry`), Ant Design Icons (`@ant-design/icons`), plain CSS (`nexcart-admin/src/app/globals.css`, no Tailwind).
-- **Font:** `Inter` loaded via `next/font/google` (`--font-inter`, `14px` Ant base font size, `16px` HTML root, heading scale `38 / 30 / 24 / 20 / 16`).
-- **Shell:** Dark Ant Design `Sider` (`#001529`, trigger `#002140`, selected menu item `#464b9f`), white sticky `Header` (`#ffffff`, `64px`), `#f5f5f5` layout background, `#ffffff` `8px`-rounded `Content` surface.
-
-## Hallmark Guardrails for New & Redesigned Pages
-
-- **Reuse existing token names:** In `nexcart-fe/`, map Hallmark tokens to `--background`, `--foreground`, `--primary`, `--secondary`, `--muted`, `--accent`, `--border`, `--ring` (`export-formats.md` shadcn/ui guidance) instead of creating colliding `@theme` names.
-- **Floor fixes when touching existing UI via `/hallmark redesign`:**
-  - Add `overflow-x: clip` on `html, body` (neither app sets it yet).
-  - Avoid extending the purple-to-indigo gradient (`AdminLayout` logo box `#464b9f -> #854c9d`, FE `.loader` box-shadow) onto new marketing/hero surfaces (Floor #11).
-  - Replace any `transition-all` with explicit property transitions (Floor #2).
+- Maps Ant Design 6 `ThemeConfig` (`nexcart-admin/src/lib/themeConfig.ts`) cleanly to Sport's cool concrete + deep blue-black + Volt palette (`app screen` scope):
+  - `colorBgLayout: "#eff2f6"` / `colorBgContainer: "#f8f9fb"` / `colorBorder: "#b7bcc7"` / `borderRadius: 4` / `borderRadiusLG: 4`
+  - Dark `Sider`: `#0c1738` (blue-black ink ground), active menu item Volt fill `#c8f526` with ink `#0c1738` text (never Volt text on white!)
+  - Primary Ant `Button`: `#c8f526` fill with `#0c1738` ink text (`colorPrimaryTextActive`, high contrast), `controlHeight: 36`, `fontFamily: '"Albert Sans", "Inter", sans-serif'`
+  - Replace the legacy indigo/purple gradient icon tile in `AdminLayout.tsx` with a flat ink/volt square mark.
 
 ## Exports
 
-- Storefront CSS tokens & Tailwind v4 `@theme inline`: `nexcart-fe/src/app/globals.css`
-- Storefront shadcn/ui manifest: `nexcart-fe/components.json`
-- Admin Ant Design 6 `ThemeConfig`: `nexcart-admin/src/lib/themeConfig.ts`
-- Admin base CSS: `nexcart-admin/src/app/globals.css`
+- Storefront tokens & Tailwind v4 entry: `nexcart-fe/src/app/globals.css` (+ `tokens.css` & `base.css` on `/hallmark redesign`)
+- Storefront shadcn/ui config: `nexcart-fe/components.json`
+- Admin Ant Design 6 tokens: `nexcart-admin/src/lib/themeConfig.ts`
