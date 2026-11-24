@@ -8,7 +8,7 @@
 ## 1. Product Vision & Goals
 
 Transform the multi-seller NexCart codebase into a focused, high-converting **single-shop badminton retail platform**:
-- **For Buyers (`nexcart-fe/`):** Browse rackets and gear by technical specs (weight/grip `3U/4U-G5`, stiffness, max tension, brand), consult the AI Racket Advisor for playstyle fit, chat directly with the shop, check out smoothly via **COD** or **PayOS**, and track order fulfillment in real time.
+- **For Buyers (`nexcart-fe/`):** Browse rackets and gear by technical specs (weight/grip `3U/4U-G5`, stiffness, max tension, brand), consult the AI Racket Advisor for playstyle fit, chat directly with the shop, check out smoothly via **COD**, and track order fulfillment in real time.
 - **For Shop Staff & Admin (`nexcart-admin/`):** Operate the entire store from one dashboard—manage products, SKU variants, warehouse stock, order lifecycle, customer inquiries (chat), and fulfillment without multi-seller overhead.
 
 ---
@@ -17,8 +17,8 @@ Transform the multi-seller NexCart codebase into a focused, high-converting **si
 
 | Persona | Application | Core Responsibilities |
 | --- | --- | --- |
-| **Buyer (Người chơi cầu lông)** | `nexcart-fe/` | Discover gear by specs, ask AI advisor, manage cart/addresses, pay via COD or PayOS, track delivery, chat with shop support. |
-| **Admin / Shop Staff** | `nexcart-admin/` | Manage catalog & SKU inventory, confirm & ship orders (`GHN`/`GHTK`), handle PayOS reconciliation, respond to customer chat. |
+| **Buyer (Người chơi cầu lông)** | `nexcart-fe/` | Discover gear by specs, ask AI advisor, manage cart/addresses, pay via COD, track delivery, chat with shop support. |
+| **Admin / Shop Staff** | `nexcart-admin/` | Manage catalog & SKU inventory, confirm & ship orders (`GHN`/`GHTK`), respond to customer chat. |
 
 ---
 
@@ -38,9 +38,8 @@ Transform the multi-seller NexCart codebase into a focused, high-converting **si
 4. **Cart & Order Lifecycle (`SalesModule`):**
    - Synchronize `nexcart-fe/` API calls with `nexcart-be/` (`AddToCartDto`, `PlaceOrderDto`, address selection, `GHN`/`GHTK` shipping method & fee).
    - Add `idempotencyKey` deduplication on `POST /orders/place` and ownership checks on cart item mutations / order lookup.
-5. **Payments — COD & PayOS (`PaymentModule`):**
-   - Retain `COD` for cash-on-delivery orders.
-   - Integrate **PayOS** (`POST /payments/init` with `method: 'PAYOS'` returning PayOS `checkoutUrl` / VietQR data; `POST /payments/webhook/payos` verifying PayOS checksum signature, updating `Payment` + `payment_transactions`, and triggering `PaymentCompletedEvent` / `PaymentFailedEvent` to sync `Order` & `Inventory`).
+5. **Payments — COD (`PaymentModule`):**
+   - Support `COD` (cash-on-delivery) orders (`POST /payments/init` with `method: 'COD'`), recording `Payment` + `payment_transactions` state cleanly alongside `Order` & `Inventory` synchronization.
 6. **Real-Time Notifications & Customer Support Chat (`NotificationModule`, `ChatModule`):**
    - Align FE notification client with BE (`PATCH /notifications/:id/read` and Socket.IO `'server:new_notification'`).
    - Move shop-side `/chat` inbox into `nexcart-admin/` so staff reply directly to buyers.
@@ -53,6 +52,7 @@ Transform the multi-seller NexCart codebase into a focused, high-converting **si
 - **Removed from MVP:** Social Video Reviews & Feed (`SocialModule` / `/feed`, `/social/*`).
 - **Removed from MVP:** Multi-seller marketplace features (multiple seller accounts, seller payout splitting, `/seller/*` portal, `/users/sellers` moderation).
 - **Deferred to Phase 2:**
+  - Online payment integration (**PayOS** VietQR/checkout links and webhook reconciliation).
   - Promotion & Coupon engine (`PromotionModule`, flash sales, discount codes).
   - Real transactional email dispatch (`NullEmailService` -> SMTP/Resend).
   - Custom racket stringing add-on service selector (cước + số kg) as structured order-item options.
@@ -63,9 +63,9 @@ Transform the multi-seller NexCart codebase into a focused, high-converting **si
 ## 4. Key User Flows (MVP)
 
 1. **Product Discovery → AI Advice → Cart:** Buyer filters rackets by brand/price/specs or asks the AI chat widget *"Tư vấn vợt 4U đánh đôi công thủ toàn diện dưới 3 triệu"*, views variant stock in real time, and adds `SKU` to cart.
-2. **Checkout → Stock Reserve → PayOS Payment:** Buyer selects saved delivery address and `GHN`/`GHTK` shipping -> `POST /orders/place` reserves stock atomically -> `POST /payments/init` (`PAYOS`) opens PayOS QR checkout -> PayOS webhook confirms payment -> Order becomes `CONFIRMED` (`PAID`), stock `SOLD`, and notification pushes to Buyer via `/notifications`.
-3. **Failure / Timeout Compensation:** If PayOS webhook reports failure/cancellation (or order save fails after reservation), `InventoryServiceAdapter.releaseStock` restores available stock automatically.
-4. **Admin Fulfillment:** Shop staff sees new paid/COD order in `nexcart-admin/`, confirms packaging/shipping updates, and responds to buyer questions in the integrated Chat tab.
+2. **Checkout → Stock Reserve → COD Confirmation:** Buyer selects saved delivery address and `GHN`/`GHTK` shipping -> `POST /orders/place` reserves stock atomically -> `POST /payments/init` (`COD`) initializes COD payment -> order notification pushes to Buyer via `/notifications`.
+3. **Failure / Cancellation Compensation:** If order persistence or confirmation fails/cancels after reservation, `InventoryServiceAdapter.releaseStock` restores available stock automatically.
+4. **Admin Fulfillment:** Shop staff sees new COD order in `nexcart-admin/`, confirms packaging/shipping updates, and responds to buyer questions in the integrated Chat tab.
 
 ---
 
@@ -74,15 +74,14 @@ Transform the multi-seller NexCart codebase into a focused, high-converting **si
 - **API Contract Consistency:** `nexcart-fe/` and `nexcart-admin/` must unwrap BE `ResponseInterceptor` envelopes (`{ status, message, data, timestamp, path }`).
 - **Authentication:** Clerk JWT on `nexcart-fe/` and `nexcart-be/` (`ClerkAuthGuard` / `RolesGuard`); `admin_token` or unified `ADMIN` role enforcement on `nexcart-admin/`.
 - **Design System:** Follow the theme tokens and Hallmark Floor rules locked in [DESIGN.md](DESIGN.md).
-- **Testing:** Maintain Jest unit test coverage for core transactional handlers (`nexcart-be/` `npm run test`) plus integration verification for PayOS signature verification and FE/Admin contract fixes.
+- **Testing:** Maintain Jest unit test coverage for core transactional handlers (`nexcart-be/` `npm run test`) plus verification for COD checkout orchestration and FE/Admin contract fixes.
 
 ---
 
 ## 6. Success Criteria for MVP Release
 
-- End-to-end buyer journey (Browse -> AI Advisor -> Add to Cart -> Place Order -> Pay via PayOS sandbox or COD -> Receive real-time notification) works with zero mocked API routes on core flows.
+- End-to-end buyer journey (Browse -> AI Advisor -> Add to Cart -> Place Order -> Pay via COD -> Receive real-time notification) works with zero mocked API routes on core flows.
 - Zero multi-seller dead UI routes exposed in buyer navigation or admin sidebar.
-- All PayOS webhooks validate signatures strictly (`400` on invalid checksum) and remain idempotent under duplicate delivery.
 - Backend `npm run test`, `npx tsc --noEmit`, `npm run build` and Frontend/Admin `npm run build` pass cleanly.
 
 ---
