@@ -29,6 +29,14 @@
       "skillPath": "skills/estimate-feature/SKILL.md",
       "computedHash": "1f0707dc69a359a92819a66176c2a0b63237365cd0d9c591cd06f64800ea75e5"
     },
+    "hallmark": {
+      "source": "Nutlope/hallmark",
+      "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "sourceType": "github",
+      "skillPath": "skills/hallmark/SKILL.md",
+      "computedHash": "e5d4ee5cf0af2dcc81a23ef49b587fbfd71236ff9f9df9da12d3bf347e26e572",
+      "installMode": "copy"
+    },
     "implement-task": {
       "source": "asta-nguyen/agent-devkit",
       "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",

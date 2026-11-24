@@ -30,6 +30,7 @@ Repository workflow skills under `.agents/skills/`:
 - `setup-openez`: `.agents/skills/setup-openez/SKILL.md`
 - `systematic-debugging`: `.agents/skills/systematic-debugging/SKILL.md`
 - `using-devkit`: `.agents/skills/using-devkit/SKILL.md`
+- `hallmark`: `.agents/skills/hallmark/SKILL.md` (also installed in `nexcart-admin/.agents/skills/hallmark/` and `nexcart-fe/.agents/skills/hallmark/` for UI design, `redesign`, and `audit` runs)
 
 ## Conventions
 
