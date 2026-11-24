@@ -12,6 +12,7 @@ import { AddToCartHandler } from './application/commands/add-to-cart.handler'
 import { RemoveFromCartHandler } from './application/commands/remove-from-cart.handler'
 import { UpdateCartItemHandler } from './application/commands/update-cart-item.handler'
 import { PlaceOrderHandler } from './application/commands/place-order.handler'
+import { PaymentEventsOrderHandler } from './application/events/payment-events-order.handler'
 
 import { GetCartHandler } from './application/queries/get-cart.handler'
 import { GetOrderHandler } from './application/queries/get-order.handler'
@@ -32,6 +33,7 @@ const CommandHandlers = [
 ]
 
 const QueryHandlers = [GetCartHandler, GetOrderHandler, ListUserOrdersHandler]
+const EventHandlers = [PaymentEventsOrderHandler]
 
 const Repositories = [
   {
@@ -62,6 +64,7 @@ const Adapters = [
     PrismaService,
     ...CommandHandlers,
     ...QueryHandlers,
+    ...EventHandlers,
     ...Repositories,
     ...Adapters
   ],

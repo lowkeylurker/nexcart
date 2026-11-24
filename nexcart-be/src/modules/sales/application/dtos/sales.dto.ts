@@ -1,9 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { ShippingMethod } from '@prisma/client'
 import {
-  IsString,
-  IsNumber,
+  IsEnum,
+  IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
+  IsString,
   Min
 } from 'class-validator'
 
@@ -32,7 +35,7 @@ export class UpdateCartItemDto {
 }
 
 export class PlaceOrderDto {
-  @ApiProperty({ example: 'cart_123456' })
+  @ApiProperty({ example: '1' })
   @IsString()
   @IsNotEmpty()
   cartId: string
@@ -41,4 +44,26 @@ export class PlaceOrderDto {
   @IsString()
   @IsOptional()
   idempotencyKey?: string
+
+  @ApiPropertyOptional({ example: 1 })
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  buyerAddressId?: number
+
+  @ApiPropertyOptional({ enum: ShippingMethod, example: ShippingMethod.GHN })
+  @IsEnum(ShippingMethod)
+  @IsOptional()
+  shippingMethod?: ShippingMethod
+
+  @ApiPropertyOptional({ example: 30000 })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  shippingFee?: number
+
+  @ApiPropertyOptional({ example: 'Deliver during office hours' })
+  @IsString()
+  @IsOptional()
+  note?: string
 }

@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common'
+import { BadRequestException, Injectable } from '@nestjs/common'
 import {
   Cart as PrismaCart,
   CartItem as PrismaCartItem,
-  ProductVariant,
-  Product
+  Product,
+  ProductVariant
 } from '@prisma/client'
 
 import { Cart, CartStatus } from '../../domain/aggregates/cart.aggregate'
@@ -14,16 +14,19 @@ type PrismaCartItemWithVariant = PrismaCartItem & {
 }
 
 type PrismaCartWithItems = PrismaCart & {
+  buyer?: { user?: { clerkId: string } | null } | null
   cartItems?: PrismaCartItemWithVariant[]
 }
 
 @Injectable()
 export class CartMapper {
   static toDomain(prismaCart: PrismaCartWithItems): Cart {
+    const ownerClerkId = prismaCart.buyer?.user?.clerkId ?? prismaCart.buyerId
+
     const cart = new Cart(
       prismaCart.id.toString(),
-      prismaCart.buyerId, // Use buyerId as userId
-      null, // No sessionId in original schema
+      ownerClerkId,
+      null,
       'ACTIVE' as CartStatus,
       prismaCart.createdAt,
       prismaCart.updatedAt
@@ -37,7 +40,7 @@ export class CartMapper {
             item.productVariant.productId.toString(),
             item.productVariant.sku,
             item.quantity,
-            prismaCart.createdAt // Use cart creation as addedAt
+            prismaCart.createdAt
           )
       )
       cart.setItems(items)
@@ -46,7 +49,10 @@ export class CartMapper {
     return cart
   }
 
-  static toPersistence(cart: Cart): {
+  static toPersistence(
+    cart: Cart,
+    variantIdBySku: Map<string, number>
+  ): {
     cartId: number
     items: Array<{
       productVariantId: number
@@ -57,10 +63,18 @@ export class CartMapper {
 
     return {
       cartId: isNaN(cartId) ? 0 : cartId,
-      items: cart.getItems().map((item) => ({
-        productVariantId: parseInt(item.getId(), 10) || 0,
-        quantity: item.getQuantity()
-      }))
+      items: cart.getItems().map((item) => {
+        const variantId = variantIdBySku.get(item.getSku())
+        if (!variantId) {
+          throw new BadRequestException(
+            `Product variant not found for SKU: ${item.getSku()}`
+          )
+        }
+        return {
+          productVariantId: variantId,
+          quantity: item.getQuantity()
+        }
+      })
     }
   }
 }

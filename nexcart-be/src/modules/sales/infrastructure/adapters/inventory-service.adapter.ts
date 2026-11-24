@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, Logger } from '@nestjs/common'
 import { CommandBus } from '@nestjs/cqrs'
 
 import { ConfirmSaleCommand } from '../../../inventory/application/commands/confirm-sale.command'
@@ -11,16 +11,40 @@ import {
 
 @Injectable()
 export class InventoryServiceAdapter implements IInventoryServiceAdapter {
+  private readonly logger = new Logger(InventoryServiceAdapter.name)
+
   constructor(private readonly commandBus: CommandBus) {}
 
   async reserveStock(requests: ReserveStockRequest[]): Promise<void> {
-    for (const request of requests) {
-      const command = new ReserveStockCommand(
-        request.sku,
-        request.amount,
-        request.reason
-      )
-      await this.commandBus.execute(command)
+    const reserved: ReserveStockRequest[] = []
+
+    try {
+      for (const request of requests) {
+        const command = new ReserveStockCommand(
+          request.sku,
+          request.amount,
+          request.reason
+        )
+        await this.commandBus.execute(command)
+        reserved.push(request)
+      }
+    } catch (error) {
+      if (reserved.length > 0) {
+        try {
+          await this.releaseStock(
+            reserved.map((r) => ({
+              ...r,
+              reason: `Compensating release: ${r.reason}`
+            }))
+          )
+        } catch (releaseError) {
+          this.logger.error(
+            'Failed compensating stock release during reserveStock',
+            releaseError
+          )
+        }
+      }
+      throw error
     }
   }
 

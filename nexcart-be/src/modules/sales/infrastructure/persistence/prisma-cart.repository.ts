@@ -1,30 +1,40 @@
-import { Injectable } from '@nestjs/common'
+import { BadRequestException, Injectable } from '@nestjs/common'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { CartMapper } from './cart.mapper'
 import { Cart } from '../../domain/aggregates/cart.aggregate'
 import { ICartRepository } from '../../domain/ports/i-cart.repository'
 
+const CART_INCLUDE = {
+  buyer: {
+    select: {
+      user: {
+        select: {
+          clerkId: true
+        }
+      }
+    }
+  },
+  cartItems: {
+    include: {
+      productVariant: {
+        include: { product: true }
+      }
+    }
+  }
+} as const
+
 @Injectable()
 export class PrismaCartRepository implements ICartRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string): Promise<Cart | null> {
-    // Cart uses numeric id, but domain uses string
     const cartId = parseInt(id, 10)
     if (isNaN(cartId)) return null
 
     const cart = await this.prisma.cart.findUnique({
       where: { id: cartId },
-      include: {
-        cartItems: {
-          include: {
-            productVariant: {
-              include: { product: true }
-            }
-          }
-        }
-      }
+      include: CART_INCLUDE
     })
 
     if (!cart) {
@@ -35,7 +45,6 @@ export class PrismaCartRepository implements ICartRepository {
   }
 
   async findByUserId(userId: string): Promise<Cart | null> {
-    // Find buyer by clerkId first
     const buyer = await this.prisma.buyer.findFirst({
       where: { user: { clerkId: userId } }
     })
@@ -44,15 +53,7 @@ export class PrismaCartRepository implements ICartRepository {
 
     const cart = await this.prisma.cart.findUnique({
       where: { buyerId: buyer.id },
-      include: {
-        cartItems: {
-          include: {
-            productVariant: {
-              include: { product: true }
-            }
-          }
-        }
-      }
+      include: CART_INCLUDE
     })
 
     if (!cart) {
@@ -63,24 +64,23 @@ export class PrismaCartRepository implements ICartRepository {
   }
 
   async findBySessionId(_sessionId: string): Promise<Cart | null> {
-    // Original Cart model doesn't support session-based carts
-    // Guest carts are not supported in this schema
     return null
   }
 
   async save(cart: Cart): Promise<Cart> {
-    const { cartId, items } = CartMapper.toPersistence(cart)
+    const variantMap = await this.resolveVariantIdsBySku(cart)
+    const { cartId, items } = CartMapper.toPersistence(cart, variantMap)
 
-    await this.prisma.cart.update({
-      where: { id: cartId },
-      data: {
-        cartItems: {
-          deleteMany: {},
-          create: items.map((item) => ({
+    await this.prisma.$transaction(async (tx) => {
+      await tx.cartItem.deleteMany({ where: { cartId } })
+      if (items.length > 0) {
+        await tx.cartItem.createMany({
+          data: items.map((item) => ({
+            cartId,
             productVariantId: item.productVariantId,
             quantity: item.quantity
           }))
-        }
+        })
       }
     })
 
@@ -90,19 +90,19 @@ export class PrismaCartRepository implements ICartRepository {
   async create(cart: Cart): Promise<Cart> {
     const userId = cart.getUserId()
     if (!userId) {
-      throw new Error('Cannot create cart without userId')
+      throw new BadRequestException('Cannot create cart without userId')
     }
 
-    // Find or create buyer
     const buyer = await this.prisma.buyer.findFirst({
       where: { user: { clerkId: userId } }
     })
 
     if (!buyer) {
-      throw new Error('Buyer not found for user')
+      throw new BadRequestException('Buyer not found for user')
     }
 
-    const { items } = CartMapper.toPersistence(cart)
+    const variantMap = await this.resolveVariantIdsBySku(cart)
+    const { items } = CartMapper.toPersistence(cart, variantMap)
 
     const created = await this.prisma.cart.create({
       data: {
@@ -114,17 +114,30 @@ export class PrismaCartRepository implements ICartRepository {
           }))
         }
       },
-      include: {
-        cartItems: {
-          include: {
-            productVariant: {
-              include: { product: true }
-            }
-          }
-        }
-      }
+      include: CART_INCLUDE
     })
 
     return CartMapper.toDomain(created)
+  }
+
+  private async resolveVariantIdsBySku(
+    cart: Cart
+  ): Promise<Map<string, number>> {
+    const skus = Array.from(new Set(cart.getItems().map((i) => i.getSku())))
+    const variantMap = new Map<string, number>()
+    if (skus.length === 0) {
+      return variantMap
+    }
+
+    const variants = await this.prisma.productVariant.findMany({
+      where: { sku: { in: skus } },
+      select: { id: true, sku: true }
+    })
+
+    for (const variant of variants) {
+      variantMap.set(variant.sku, variant.id)
+    }
+
+    return variantMap
   }
 }

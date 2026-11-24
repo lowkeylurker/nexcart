@@ -1,5 +1,17 @@
+import { ShippingMethod } from '@prisma/client'
+
 import { OrderItem } from '../entities/order-item.entity'
 import { Money } from '../value-objects/money.vo'
+
+export interface OrderPersistenceMetadata {
+  buyerId: string
+  sellerId: string
+  shopId: number
+  buyerAddressId: number
+  shippingMethod: ShippingMethod
+  shippingFee: number
+  note?: string
+}
 
 export enum OrderStatus {
   PENDING_PAYMENT = 'PENDING_PAYMENT',
@@ -16,6 +28,7 @@ export enum PaymentStatus {
 
 export class Order {
   private items: OrderItem[] = []
+  private orderMetadata?: OrderPersistenceMetadata
 
   constructor(
     private readonly id: string,
@@ -69,26 +82,38 @@ export class Order {
     sku: string,
     productName: string,
     unitPrice: Money,
-    quantity: number
+    quantity: number,
+    variantId?: number
   ): void {
     const item = OrderItem.create(
       productId,
       sku,
       productName,
       unitPrice,
-      quantity
+      quantity,
+      variantId
     )
     this.items.push(item)
     this.calculateTotal()
   }
 
+  setOrderMetadata(metadata: OrderPersistenceMetadata): void {
+    this.orderMetadata = metadata
+    this.calculateTotal()
+  }
+
+  getOrderMetadata(): OrderPersistenceMetadata | undefined {
+    return this.orderMetadata
+  }
+
   calculateTotal(): void {
+    const shippingFee = this.orderMetadata?.shippingFee ?? 0
     if (this.items.length === 0) {
-      this.totalAmount = Money.zero()
+      this.totalAmount = new Money(shippingFee)
       return
     }
 
-    let total = Money.zero()
+    let total = new Money(shippingFee)
     for (const item of this.items) {
       total = total.add(item.getSubtotal())
     }

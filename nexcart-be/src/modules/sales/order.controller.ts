@@ -26,7 +26,11 @@ export class OrderController {
     const command = new PlaceOrderCommand(
       requireClerkId(user),
       dto.cartId,
-      idempotencyKey || dto.idempotencyKey
+      idempotencyKey || dto.idempotencyKey,
+      dto.buyerAddressId,
+      dto.shippingMethod,
+      dto.shippingFee,
+      dto.note
     )
 
     return this.commandBus.execute(command)

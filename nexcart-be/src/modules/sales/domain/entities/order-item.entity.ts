@@ -8,11 +8,16 @@ export class OrderItem {
     private readonly productName: string,
     private readonly unitPrice: Money,
     private readonly quantity: number,
-    private readonly createdAt: Date
+    private readonly createdAt: Date,
+    private readonly variantId?: number
   ) {
     if (quantity <= 0) {
       throw new Error('Quantity must be positive')
     }
+  }
+
+  getVariantId(): number | undefined {
+    return this.variantId
   }
 
   getId(): string {
@@ -52,7 +57,8 @@ export class OrderItem {
     sku: string,
     productName: string,
     unitPrice: Money,
-    quantity: number
+    quantity: number,
+    variantId?: number
   ): OrderItem {
     return new OrderItem(
       crypto.randomUUID(),
@@ -61,7 +67,8 @@ export class OrderItem {
       productName,
       unitPrice,
       quantity,
-      new Date()
+      new Date(),
+      variantId
     )
   }
 }

@@ -1,5 +1,5 @@
-import { Inject, BadRequestException, Logger } from '@nestjs/common'
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
+import { BadRequestException, Inject, Logger } from '@nestjs/common'
+import { CommandHandler, EventBus, ICommandHandler } from '@nestjs/cqrs'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { HandleWebhookCommand } from './handle-webhook.command'
@@ -52,7 +52,8 @@ export class HandleWebhookHandler
     private readonly paymentRepository: IPaymentRepository,
     @Inject('PaymentGatewayFactory')
     private readonly gatewayFactory: PaymentGatewayFactory,
-    private readonly prisma: PrismaService
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBus
   ) {}
 
   async execute(command: HandleWebhookCommand): Promise<void> {
@@ -120,22 +121,16 @@ export class HandleWebhookHandler
         if (payment.isPending()) {
           payment.complete(gatewayTransactionId)
           await this.paymentRepository.save(payment)
-
-          // Publish domain events
-          const domainEvents = payment.getDomainEvents()
-          // Events will be handled by event handlers registered in the module
-          this.logger.log(
-            `Payment completed, ${domainEvents.length} domain events queued`
-          )
-          payment.clearDomainEvents()
         }
         break
 
       case 'payment_intent.payment_failed':
       case 'charge.failed':
       case 'payment.failed':
-        payment.fail('Payment failed at gateway')
-        await this.paymentRepository.save(payment)
+        if (!payment.isCompleted()) {
+          payment.fail('Payment failed at gateway')
+          await this.paymentRepository.save(payment)
+        }
         break
 
       case 'charge.refunded':
@@ -148,6 +143,12 @@ export class HandleWebhookHandler
 
       default:
         this.logger.warn(`Unhandled webhook event type: ${eventType}`)
+    }
+
+    const domainEvents = payment.getDomainEvents()
+    if (domainEvents.length > 0) {
+      await this.eventBus.publishAll(domainEvents)
+      payment.clearDomainEvents()
     }
 
     this.logger.log(`Webhook processed successfully for ${provider}`)

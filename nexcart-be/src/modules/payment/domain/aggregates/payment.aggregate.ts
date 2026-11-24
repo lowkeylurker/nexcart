@@ -25,6 +25,8 @@ export class Payment {
   private method: PaymentMethod
   private createdAt: Date
   private updatedAt: Date
+  private transactionId: string | null
+  private paidAt: Date | null
   private domainEvents: any[] = []
 
   constructor(
@@ -35,7 +37,9 @@ export class Payment {
     status: PaymentStatus,
     method: PaymentMethod,
     createdAt: Date,
-    updatedAt: Date
+    updatedAt: Date,
+    transactionId: string | null = null,
+    paidAt: Date | null = null
   ) {
     this.id = id
     this.orderId = orderId
@@ -45,6 +49,8 @@ export class Payment {
     this.method = method
     this.createdAt = createdAt
     this.updatedAt = updatedAt
+    this.transactionId = transactionId
+    this.paidAt = paidAt
   }
 
   static create(
@@ -72,7 +78,9 @@ export class Payment {
     }
 
     this.status = PaymentStatus.COMPLETED
-    this.updatedAt = new Date()
+    this.transactionId = gatewayTransactionId ?? this.transactionId ?? null
+    this.paidAt = new Date()
+    this.updatedAt = this.paidAt
 
     this.addDomainEvent(
       new PaymentCompletedEvent(
@@ -160,6 +168,14 @@ export class Payment {
 
   getUpdatedAt(): Date {
     return this.updatedAt
+  }
+
+  getTransactionId(): string | null {
+    return this.transactionId
+  }
+
+  getPaidAt(): Date | null {
+    return this.paidAt
   }
 
   // Domain events management

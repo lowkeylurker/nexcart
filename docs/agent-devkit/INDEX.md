@@ -4,6 +4,7 @@
 
 ## Archived changes
 
+- [BE Transactional Core Refactor (Phase 2 of 3)](changes/archive/2026-11-24-be-transactional-core/design.md) — [tasks](changes/archive/2026-11-24-be-transactional-core/tasks.md) · [delta](changes/archive/2026-11-24-be-transactional-core/delta.md)
 - [BE Core Foundation Refactor (Phase 1 of 3)](changes/archive/2026-11-24-be-core-foundation-refactor/design.md) — [tasks](changes/archive/2026-11-24-be-core-foundation-refactor/tasks.md) · [delta](changes/archive/2026-11-24-be-core-foundation-refactor/delta.md)
 
 ## Cancelled changes

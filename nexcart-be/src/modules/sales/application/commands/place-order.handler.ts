@@ -1,5 +1,14 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
-import { CommandHandler, ICommandHandler, EventBus } from '@nestjs/cqrs'
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger
+} from '@nestjs/common'
+import { CommandHandler, EventBus, ICommandHandler } from '@nestjs/cqrs'
+import { ShippingMethod } from '@prisma/client'
+import { PrismaService } from 'prisma/prisma.service'
 
 import { PlaceOrderCommand } from './place-order.command'
 import { Order } from '../../domain/aggregates/order.aggregate'
@@ -16,6 +25,8 @@ import { OrderPlacedEvent } from '../events/order-placed.event'
 export class PlaceOrderHandler
   implements ICommandHandler<PlaceOrderCommand, Order>
 {
+  private readonly logger = new Logger(PlaceOrderHandler.name)
+
   constructor(
     @Inject('ICartRepository')
     private readonly cartRepository: ICartRepository,
@@ -25,11 +36,12 @@ export class PlaceOrderHandler
     private readonly inventoryAdapter: IInventoryServiceAdapter,
     @Inject('ICatalogServiceAdapter')
     private readonly catalogAdapter: ICatalogServiceAdapter,
-    private readonly eventBus: EventBus
+    private readonly eventBus: EventBus,
+    private readonly prisma: PrismaService
   ) {}
 
   async execute(command: PlaceOrderCommand): Promise<Order> {
-    // 1. Load Cart
+    // 1. Load and validate Cart
     const cart = await this.cartRepository.findById(command.cartId)
     if (!cart) {
       throw new HttpException('Cart not found', HttpStatus.NOT_FOUND)
@@ -43,7 +55,53 @@ export class PlaceOrderHandler
       throw new HttpException('Cart is empty', HttpStatus.BAD_REQUEST)
     }
 
-    // 2. Reserve Stock (Critical Integration Point)
+    // 2. Resolve Catalog metadata and enforce single-seller cart
+    const skus = cart.getItems().map((item) => item.getSku())
+    const productPrices = await this.catalogAdapter.getProductPrices(skus)
+
+    for (const sku of skus) {
+      if (!productPrices.has(sku)) {
+        throw new BadRequestException(`Price info not found for SKU: ${sku}`)
+      }
+    }
+
+    const sellerIds = new Set(
+      Array.from(productPrices.values()).map((info) => info.sellerId)
+    )
+    if (sellerIds.size > 1) {
+      throw new BadRequestException(
+        'Order placement is limited to a single seller per order'
+      )
+    }
+
+    const firstInfo = productPrices.values().next().value!
+    if (!firstInfo.shopId) {
+      throw new BadRequestException(
+        `No active shop found for seller ${firstInfo.sellerId}`
+      )
+    }
+
+    // 3. Resolve Buyer and owned delivery Address
+    const buyer = await this.prisma.buyer.findFirst({
+      where: { user: { clerkId: command.userId } },
+      include: { addresses: true }
+    })
+
+    if (!buyer) {
+      throw new BadRequestException('Buyer profile not found')
+    }
+
+    const selectedAddress = command.buyerAddressId
+      ? buyer.addresses.find((addr) => addr.id === command.buyerAddressId)
+      : (buyer.addresses.find((addr) => addr.isDefault) ?? buyer.addresses[0])
+
+    if (!selectedAddress) {
+      throw new BadRequestException(
+        'Valid buyer delivery address is required to place an order'
+      )
+    }
+
+    // 4. Reserve Stock (automatically rolls back partial batch on SKU failure)
     const reservationRequests = cart.getItems().map((item) => ({
       sku: item.getSku(),
       amount: item.getQuantity(),
@@ -67,38 +125,56 @@ export class PlaceOrderHandler
       throw error
     }
 
-    // 3. Get Product Prices from Catalog
-    const skus = cart.getItems().map((item) => item.getSku())
-    const productPrices = await this.catalogAdapter.getProductPrices(skus)
+    // 5. Persist Order + Checkout Cart with compensating stock release on error
+    try {
+      const orderNumber = await this.generateOrderNumber()
 
-    // 4. Generate Order Number
-    const orderNumber = await this.generateOrderNumber()
-
-    // 5. Create Order from Cart
-    const order = await OrderDomainService.convertCartToOrder(
-      cart,
-      orderNumber,
-      productPrices
-    )
-
-    // 6. Save Order
-    const savedOrder = await this.orderRepository.create(order)
-
-    // 7. Mark Cart as Checkout
-    cart.markAsCheckout()
-    await this.cartRepository.save(cart)
-
-    // 8. Publish Event
-    this.eventBus.publish(
-      new OrderPlacedEvent(
-        savedOrder.getId(),
-        savedOrder.getOrderNumber(),
-        savedOrder.getUserId(),
-        savedOrder.getTotalAmount().getAmount()
+      const order = await OrderDomainService.convertCartToOrder(
+        cart,
+        orderNumber,
+        productPrices,
+        {
+          buyerId: buyer.id,
+          sellerId: firstInfo.sellerId,
+          shopId: firstInfo.shopId,
+          buyerAddressId: selectedAddress.id,
+          shippingMethod: command.shippingMethod ?? ShippingMethod.GHN,
+          shippingFee: command.shippingFee ?? 0,
+          note: command.note
+        }
       )
-    )
 
-    return savedOrder
+      const savedOrder = await this.orderRepository.create(order)
+
+      cart.markAsCheckout()
+      await this.cartRepository.save(cart)
+
+      this.eventBus.publish(
+        new OrderPlacedEvent(
+          savedOrder.getId(),
+          savedOrder.getOrderNumber(),
+          buyer.userId,
+          savedOrder.getTotalAmount().getAmount()
+        )
+      )
+
+      return savedOrder
+    } catch (error) {
+      try {
+        await this.inventoryAdapter.releaseStock(
+          reservationRequests.map((r) => ({
+            ...r,
+            reason: `Compensating release after order placement failure: ${r.reason}`
+          }))
+        )
+      } catch (releaseError) {
+        this.logger.error(
+          'Failed compensating stock release in PlaceOrderHandler',
+          releaseError
+        )
+      }
+      throw error
+    }
   }
 
   private async generateOrderNumber(): Promise<string> {

@@ -3,11 +3,23 @@ import { PrismaService } from 'prisma/prisma.service'
 
 import {
   Payment,
-  PaymentStatus,
-  PaymentMethod
+  PaymentMethod,
+  PaymentStatus
 } from '../../domain/aggregates/payment.aggregate'
 import { IPaymentRepository } from '../../domain/repositories/payment.repository.interface'
 import { Money } from '../../domain/value-objects/money.vo'
+
+const PAYMENT_INCLUDE = {
+  order: {
+    select: {
+      buyer: {
+        select: {
+          userId: true
+        }
+      }
+    }
+  }
+} as const
 
 @Injectable()
 export class PrismaPaymentRepository implements IPaymentRepository {
@@ -15,37 +27,49 @@ export class PrismaPaymentRepository implements IPaymentRepository {
 
   async save(payment: Payment): Promise<Payment> {
     const data = {
-      orderId: parseInt(payment.getOrderId()),
+      orderId: parseInt(payment.getOrderId(), 10),
       amount: payment.getAmount().getAmount(),
       currency: payment.getAmount().getCurrency(),
       status: payment.getStatus(),
       method: payment.getMethod(),
+      transactionId: payment.getTransactionId(),
+      paidAt: payment.getPaidAt(),
       updatedAt: payment.getUpdatedAt()
     }
 
     const persisted = payment.getId()
       ? await this.prisma.payment.update({
-          where: { id: parseInt(payment.getId()) },
-          data
+          where: { id: parseInt(payment.getId(), 10) },
+          data,
+          include: PAYMENT_INCLUDE
         })
       : await this.prisma.payment.create({
-          data
+          data,
+          include: PAYMENT_INCLUDE
         })
 
     return this.mapToDomain(persisted)
   }
 
   async findById(id: string): Promise<Payment | null> {
+    const numericId = parseInt(id, 10)
+    if (isNaN(numericId)) return null
+
     const payment = await this.prisma.payment.findUnique({
-      where: { id: parseInt(id) }
+      where: { id: numericId },
+      include: PAYMENT_INCLUDE
     })
 
     return payment ? this.mapToDomain(payment) : null
   }
 
   async findByOrderId(orderId: string): Promise<Payment | null> {
+    const numericOrderId = parseInt(orderId, 10)
+    if (isNaN(numericOrderId)) return null
+
     const payment = await this.prisma.payment.findFirst({
-      where: { orderId: parseInt(orderId) },
+      where: { orderId: numericOrderId },
+      include: PAYMENT_INCLUDE,
       orderBy: { createdAt: 'desc' }
     })
 
@@ -57,7 +81,11 @@ export class PrismaPaymentRepository implements IPaymentRepository {
   ): Promise<Payment | null> {
     const transaction = await this.prisma.paymentTransaction.findFirst({
       where: { gatewayTransactionId: transactionId },
-      include: { payment: true }
+      include: {
+        payment: {
+          include: PAYMENT_INCLUDE
+        }
+      }
     })
 
     return transaction ? this.mapToDomain(transaction.payment) : null
@@ -67,16 +95,19 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     const money = Money.create(parseFloat(raw.amount), raw.currency)
     const status = PaymentStatus[raw.status as keyof typeof PaymentStatus]
     const method = PaymentMethod[raw.method as keyof typeof PaymentMethod]
+    const userId = raw.order?.buyer?.userId ?? ''
 
     return new Payment(
       raw.id.toString(),
       raw.orderId.toString(),
-      '', // userId not in legacy schema
+      userId,
       money,
       status,
       method,
       raw.createdAt,
-      raw.updatedAt
+      raw.updatedAt,
+      raw.transactionId ?? null,
+      raw.paidAt ?? null
     )
   }
 }

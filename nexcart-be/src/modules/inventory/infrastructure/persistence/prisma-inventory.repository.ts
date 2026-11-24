@@ -65,33 +65,35 @@ export class PrismaInventoryRepository implements IInventoryRepository {
 
     const currentVersion = item.getVersion()
 
-    const result = await this.prisma.inventoryItem.updateMany({
-      where: {
-        id: inventoryItem.id,
-        version: currentVersion - 1
-      },
-      data: {
-        quantity: inventoryItem.quantity,
-        reserved: inventoryItem.reserved,
-        version: currentVersion,
-        location: inventoryItem.location
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.inventoryItem.updateMany({
+        where: {
+          id: inventoryItem.id,
+          version: currentVersion - 1
+        },
+        data: {
+          quantity: inventoryItem.quantity,
+          reserved: inventoryItem.reserved,
+          version: currentVersion,
+          location: inventoryItem.location
+        }
+      })
+
+      if (result.count === 0) {
+        throw new ConcurrencyError(inventoryItem.id!, currentVersion)
+      }
+
+      if (transactions.length > 0) {
+        await tx.stockTransaction.createMany({
+          data: transactions.map((t) => ({
+            inventoryItemId: inventoryItem.id!,
+            type: t.type,
+            delta: t.delta,
+            reason: t.reason
+          }))
+        })
       }
     })
-
-    if (result.count === 0) {
-      throw new ConcurrencyError(inventoryItem.id!, currentVersion)
-    }
-
-    if (transactions.length > 0) {
-      await this.prisma.stockTransaction.createMany({
-        data: transactions.map((t) => ({
-          inventoryItemId: inventoryItem.id!,
-          type: t.type,
-          delta: t.delta,
-          reason: t.reason
-        }))
-      })
-    }
   }
 
   async create(item: InventoryItem): Promise<InventoryItem> {

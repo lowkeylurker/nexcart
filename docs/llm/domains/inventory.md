@@ -71,7 +71,7 @@ Evidence: `nexcart-be/src/modules/inventory/inventory.controller.ts`, `nexcart-b
 
 ## Side effects
 
-- Updates `inventory_items` (conditional on `where: { id, version: currentVersion - 1 }`) and inserts audit rows into `stock_transactions`. Note: `updateMany` and `createMany` are executed sequentially without an explicit `prisma.$transaction`. No events or external API calls are emitted.
+- Updates `inventory_items` (conditional on `where: { id, version: currentVersion - 1 }`) and inserts audit rows into `stock_transactions` atomically inside `prisma.$transaction`. No events or external API calls are emitted.
 
 ## Authorization & constraints
 

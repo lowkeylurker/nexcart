@@ -1,5 +1,12 @@
-import { Inject, ConflictException } from '@nestjs/common'
-import { CommandHandler, ICommandHandler, EventBus } from '@nestjs/cqrs'
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  NotFoundException
+} from '@nestjs/common'
+import { CommandHandler, EventBus, ICommandHandler } from '@nestjs/cqrs'
+import { PrismaService } from 'prisma/prisma.service'
 
 import { InitializePaymentCommand } from './initialize-payment.command'
 import {
@@ -25,7 +32,8 @@ export class InitializePaymentHandler
     private readonly paymentRepository: IPaymentRepository,
     @Inject('PaymentGatewayFactory')
     private readonly gatewayFactory: any,
-    private readonly eventBus: EventBus
+    private readonly eventBus: EventBus,
+    private readonly prisma: PrismaService
   ) {}
 
   async execute(
@@ -34,36 +42,70 @@ export class InitializePaymentHandler
     const { orderId, userId, amount, currency, method, idempotencyKey } =
       command
 
+    const orderIdNum = parseInt(orderId, 10)
+    if (isNaN(orderIdNum)) {
+      throw new BadRequestException('Invalid orderId')
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderIdNum },
+      include: {
+        buyer: {
+          include: {
+            user: {
+              select: { id: true, clerkId: true }
+            }
+          }
+        }
+      }
+    })
+
+    if (!order) {
+      throw new NotFoundException(`Order ${orderId} not found`)
+    }
+
+    if (order.buyer.user.clerkId !== userId && order.buyer.userId !== userId) {
+      throw new ForbiddenException('You do not own this order')
+    }
+
+    if (amount !== order.finalPrice) {
+      throw new BadRequestException('Payment amount does not match order total')
+    }
+
     // Idempotency check - prevent duplicate payments
     const existingPayment = await this.paymentRepository.findByOrderId(orderId)
-    if (existingPayment && existingPayment.isPending()) {
+    if (
+      existingPayment &&
+      (existingPayment.isPending() || existingPayment.isCompleted())
+    ) {
       throw new ConflictException(`Payment already exists for order ${orderId}`)
     }
 
-    // Create payment aggregate
+    // Create payment aggregate using internal buyer userId
     const money = Money.create(amount, currency)
     const paymentMethod = PaymentMethod[method as keyof typeof PaymentMethod]
-    const payment = Payment.create(orderId, userId, money, paymentMethod)
+    const payment = Payment.create(
+      orderId,
+      order.buyer.userId,
+      money,
+      paymentMethod
+    )
 
     // Save payment
     const savedPayment = await this.paymentRepository.save(payment)
 
-    // Handle different payment methods
     const result: InitializePaymentResult = {
       paymentId: savedPayment.getId()
     }
 
     if (method === 'COD') {
-      // Cash on delivery - no external gateway needed
       return result
     }
 
-    // Get appropriate gateway
     const gateway: IPaymentGateway = this.gatewayFactory.getGateway(method)
 
-    // Create payment intent with gateway
     const gatewayResponse = await gateway.createPaymentIntent(money, orderId, {
-      userId,
+      userId: order.buyer.userId,
       paymentId: savedPayment.getId(),
       idempotencyKey
     })

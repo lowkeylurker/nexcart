@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'
+import { BadRequestException, Injectable } from '@nestjs/common'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { OrderMapper } from './order.mapper'
@@ -93,9 +93,72 @@ export class PrismaOrderRepository implements IOrderRepository {
     return this.findById(order.getId()) as Promise<Order>
   }
 
-  async create(_order: Order): Promise<Order> {
-    // Order creation is handled by PlaceOrderHandler directly
-    // This method is kept for interface compliance
-    throw new Error('Use PlaceOrderHandler to create orders')
+  async create(order: Order): Promise<Order> {
+    const metadata = order.getOrderMetadata()
+    if (!metadata) {
+      throw new BadRequestException(
+        'Order persistence metadata (buyerId, sellerId, shopId, buyerAddressId) is required'
+      )
+    }
+
+    const items = order.getItems()
+    const missingSkus = items
+      .filter((item) => !item.getVariantId())
+      .map((item) => item.getSku())
+
+    const variantIdBySku = new Map<string, number>()
+    if (missingSkus.length > 0) {
+      const variants = await this.prisma.productVariant.findMany({
+        where: { sku: { in: missingSkus } },
+        select: { id: true, sku: true }
+      })
+      for (const variant of variants) {
+        variantIdBySku.set(variant.sku, variant.id)
+      }
+    }
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      return tx.order.create({
+        data: {
+          orderCode: order.getOrderNumber(),
+          status: OrderMapper.mapStatusToPrisma(order.getStatus()),
+          finalPrice: order.getTotalAmount().getAmount(),
+          shippingFee: metadata.shippingFee,
+          shippingMethod: metadata.shippingMethod,
+          note: metadata.note,
+          buyerAddressId: metadata.buyerAddressId,
+          buyerId: metadata.buyerId,
+          sellerId: metadata.sellerId,
+          shopId: metadata.shopId,
+          orderItems: {
+            create: items.map((item) => {
+              const variantId =
+                item.getVariantId() ?? variantIdBySku.get(item.getSku())
+              if (!variantId) {
+                throw new BadRequestException(
+                  `Product variant not found for SKU: ${item.getSku()}`
+                )
+              }
+              return {
+                productVariantId: variantId,
+                quantity: item.getQuantity(),
+                priceAtPurchase: item.getUnitPrice().getAmount()
+              }
+            })
+          }
+        },
+        include: {
+          orderItems: {
+            include: {
+              productVariant: {
+                include: { product: true }
+              }
+            }
+          }
+        }
+      })
+    })
+
+    return OrderMapper.toDomain(created)
   }
 }
