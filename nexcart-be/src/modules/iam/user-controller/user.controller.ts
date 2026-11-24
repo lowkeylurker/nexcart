@@ -25,11 +25,12 @@ import { UploadUserAvatarCommand } from '../user-application/dtos/commands/uploa
 import { IUserApplicationService } from '../user-application/ports/user-application.service.port'
 
 import { Role } from '~/common/constants/roles.enum'
-import { PublicRoute } from '~/common/decorators/public-route.decorator'
 import { Roles } from '~/common/decorators/roles.decorator'
 import { User } from '~/common/decorators/user.decorator'
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
 import { ControllerResponse } from '~/common/interfaces/controller-response.interface'
-import { JwtPayload } from '~/common/interfaces/jwt-payload.interface'
+import { requireUserId } from '~/common/utils/auth-context.util'
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
 
 @Controller('users')
 export class UserController {
@@ -42,11 +43,11 @@ export class UserController {
   @Get('profile')
   @Roles(Role.BUYER, Role.SELLER)
   async getProfile(
-    @User() user: JwtPayload
+    @User() user: AuthenticatedUser
   ): Promise<
     ControllerResponse<BuyerProfileResponseDto | SellerProfileResponseDto>
   > {
-    const command = new GetUserProfileCommand(user.sub, user.role)
+    const command = new GetUserProfileCommand(requireUserId(user), user.role)
     const readModel = await this.userAppService.getUserProfile(command)
 
     let responseData: BuyerProfileResponseDto | SellerProfileResponseDto
@@ -63,7 +64,7 @@ export class UserController {
   }
 
   @Get('seller/:seller_id')
-  @PublicRoute()
+  @Public()
   async getPublicSellerProfile(
     @Param('seller_id') sellerId: string
   ): Promise<ControllerResponse<SellerProfileResponseDto>> {
@@ -80,11 +81,11 @@ export class UserController {
   @Put('profile')
   @Roles(Role.BUYER, Role.SELLER)
   async updateProfile(
-    @User() user: JwtPayload,
+    @User() user: AuthenticatedUser,
     @Body() reqBody: UpdateProfileRequestDto
   ): Promise<ControllerResponse<UserResponseDto>> {
     const command = new UpdateUserProfileCommand(
-      user.sub,
+      requireUserId(user),
       user.role,
       reqBody.name,
       reqBody.avatar,
@@ -104,7 +105,7 @@ export class UserController {
   @Roles(Role.BUYER, Role.SELLER)
   @UseInterceptors(FileFieldsInterceptor([{ name: 'avatar', maxCount: 1 }]))
   async uploadAvatar(
-    @User() user: JwtPayload,
+    @User() user: AuthenticatedUser,
     @UploadedFiles()
     files: {
       avatar?: Express.Multer.File[]
@@ -114,7 +115,7 @@ export class UserController {
     const avatarUrl = files.avatar?.[0]?.filename || null
 
     const command = new UploadUserAvatarCommand(
-      user.sub,
+      requireUserId(user),
       user.role,
       avatarUrl as string
     )
@@ -131,10 +132,10 @@ export class UserController {
   @Patch('profile/settings')
   @Roles(Role.BUYER, Role.SELLER)
   async updateSettings(
-    @User() user: JwtPayload,
+    @User() user: AuthenticatedUser,
     @Body() reqBody: UpdateSettingsRequestDto
   ): Promise<ControllerResponse<{ notification_preferences: object }>> {
-    const command = new UpdateUserSettingsCommand(user.sub, {
+    const command = new UpdateUserSettingsCommand(requireUserId(user), {
       email: reqBody.notification_preferences?.email as boolean,
       push: reqBody.notification_preferences?.push as boolean,
       promotional: reqBody.notification_preferences?.promotional as boolean

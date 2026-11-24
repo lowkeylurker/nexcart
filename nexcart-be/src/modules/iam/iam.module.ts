@@ -8,6 +8,7 @@ import { AddressController } from './address.controller'
 import { CreateAddressHandler } from './application/commands/create-address.handler'
 import { SyncUserHandler } from './application/commands/sync-user.handler'
 import { ClerkAuthGuard } from './infrastructure/guards/clerk-auth.guard'
+import { ClerkIdentityService } from './infrastructure/services/clerk-identity.service'
 import { ClerkWebhookController } from './infrastructure/webhook.controller'
 import { UserEntityToReadModelMapper } from './user-application/dtos/mappers/user-entity-to-read-model.mapper'
 import { UserApplicationService } from './user-application/user-application.service'
@@ -30,6 +31,7 @@ const CommandHandlers = [SyncUserHandler, CreateAddressHandler]
   ],
   controllers: [ClerkWebhookController, UserController, AddressController],
   providers: [
+    ClerkIdentityService,
     ClerkAuthGuard,
     ...CommandHandlers,
     // Domain
@@ -67,6 +69,7 @@ const CommandHandlers = [SyncUserHandler, CreateAddressHandler]
     }
   ],
   exports: [
+    ClerkIdentityService,
     ClerkAuthGuard,
     'IUserApplicationService',
     'IUserRepository',

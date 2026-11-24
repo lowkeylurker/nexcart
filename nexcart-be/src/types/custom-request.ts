@@ -1,9 +1,9 @@
 import { Request } from 'express'
 
-import { ClerkUser } from '@/modules/iam/infrastructure/decorators/current-user.decorator'
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
 
 export type CustomRequest = Request & {
-  user: ClerkUser
+  user?: AuthenticatedUser
   customQuery: Record<string, any>
   cookies: {
     access_token: string

@@ -1,16 +1,7 @@
-import { Role } from '@prisma/client'
+import { AuthenticatedUser } from './authenticated-user.interface'
 
-export interface JwtPayload {
+export type JwtPayload = Omit<AuthenticatedUser, 'sub'> & {
   sub: string
-  email: string
-  role: Role
 }
 
-/**
- * Client-side JWT payload used for access tokens
- */
-export interface ClientJwtPayload {
-  sub: string
-  email: string
-  role: Role
-}
+export type ClientJwtPayload = JwtPayload

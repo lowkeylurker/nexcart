@@ -1,19 +1,12 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common'
 
-import { CustomRequest } from '@/types/custom-request'
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
+import { CustomRequest } from '~/types/custom-request'
 
-export interface ClerkUser {
-  clerkId: string
-  sub?: string
-  email: string
-  firstName?: string
-  lastName?: string
-  avatar?: string
-  role: string
-}
+export type ClerkUser = AuthenticatedUser
 
 export const CurrentUser = createParamDecorator(
-  (data: unknown, ctx: ExecutionContext): ClerkUser => {
+  (_data: unknown, ctx: ExecutionContext): AuthenticatedUser | undefined => {
     const request = ctx.switchToHttp().getRequest<CustomRequest>()
     return request.user
   }

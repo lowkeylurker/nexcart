@@ -6,6 +6,9 @@ import { AiChatService } from './application/services/ai-chat.service'
 import { GeminiProvider } from './infrastructure/providers/gemini.provider'
 import { PrismaVectorStore } from './infrastructure/repositories/prisma-vector.store'
 
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
+
+@Public()
 @ApiTags('AI')
 @Controller('ai')
 export class AiController {

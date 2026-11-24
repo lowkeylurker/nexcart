@@ -4,6 +4,9 @@ import { QueryBus } from '@nestjs/cqrs'
 import { GetCategoryQuery } from './application/queries/get-category.query'
 import { ListCategoriesQuery } from './application/queries/list-categories.query'
 
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
+
+@Public()
 @Controller('categories')
 export class CategoryController {
   constructor(private readonly queryBus: QueryBus) {}

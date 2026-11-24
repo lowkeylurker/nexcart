@@ -1,4 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import { EventEmitter2 } from '@nestjs/event-emitter'
 import { Role } from '@prisma/client'
 
@@ -47,7 +52,7 @@ export class UserApplicationService implements IUserApplicationService {
       command.role as Role
     )
     if (!isValidRole) {
-      throw new Error('Invalid user role')
+      throw new BadRequestException('Invalid user role')
     }
 
     const user = await this.userRepository.findById(command.userId)
@@ -88,7 +93,7 @@ export class UserApplicationService implements IUserApplicationService {
     if (command.role === Role.SELLER) {
       const seller = await this.sellerRepository.findByUserId(command.userId)
       if (!seller) {
-        throw new Error('Seller profile not found')
+        throw new NotFoundException('Seller profile not found')
       }
 
       return new SellerProfileReadModel(seller.getId(), seller.getSellerId(), {
@@ -99,7 +104,7 @@ export class UserApplicationService implements IUserApplicationService {
       })
     }
 
-    throw new Error('Invalid user role')
+    throw new BadRequestException('Invalid user role')
   }
 
   async updateUserProfile(
@@ -112,7 +117,16 @@ export class UserApplicationService implements IUserApplicationService {
 
     // ✅ Validate profile update via domain service (pure logic)
     if (command.name || command.avatar) {
-      this.userDomainService.validateProfileUpdate(command.name, command.avatar)
+      try {
+        this.userDomainService.validateProfileUpdate(
+          command.name,
+          command.avatar
+        )
+      } catch (error) {
+        throw new BadRequestException(
+          error instanceof Error ? error.message : 'Invalid profile update'
+        )
+      }
     }
 
     // ✅ Update user aggregate
@@ -188,7 +202,7 @@ export class UserApplicationService implements IUserApplicationService {
   ): Promise<SellerProfileReadModel> {
     const seller = await this.sellerRepository.findBySellerId(sellerId)
     if (!seller) {
-      throw new Error('Seller not found')
+      throw new NotFoundException('Seller not found')
     }
 
     const user = await this.userRepository.findById(seller.getUserId())

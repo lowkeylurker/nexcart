@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Query,
-  UseGuards
-} from '@nestjs/common'
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 
 import { CreateProductCommand } from './application/commands/create-product.command'
@@ -15,18 +7,12 @@ import { CreateProductRequestDto } from './application/dtos/create-product.reque
 import { GetProductDetailsQuery } from './application/queries/get-product-details.query'
 import { ListProductsQuery } from './application/queries/list-products.query'
 
+import { Role } from '~/common/constants/roles.enum'
 import { Roles } from '~/common/decorators/roles.decorator'
 import { User } from '~/common/decorators/user.decorator'
-import { RolesGuard } from '~/common/guards/roles.guard'
-import { Role } from '~/common/constants/roles.enum'
-import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
-
-interface JwtPayload {
-  sub: string
-  email: string
-  role: string
-  sellerId?: string
-}
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
+import { requireSellerId } from '~/common/utils/auth-context.util'
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
 
 @Controller('catalog/products')
 export class ProductController {
@@ -35,6 +21,7 @@ export class ProductController {
     private readonly queryBus: QueryBus
   ) {}
 
+  @Public()
   @Get()
   async listProducts(
     @Query('categoryId') categoryId?: string,
@@ -54,6 +41,7 @@ export class ProductController {
     return this.queryBus.execute(query)
   }
 
+  @Public()
   @Get(':slug')
   async getProductDetails(@Param('slug') slug: string) {
     const query = new GetProductDetailsQuery(undefined, slug)
@@ -61,11 +49,10 @@ export class ProductController {
   }
 
   @Post()
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.SELLER, Role.ADMIN)
   async createProduct(
     @Body() dto: CreateProductRequestDto,
-    @User() user: JwtPayload
+    @User() user: AuthenticatedUser
   ) {
     const command = new CreateProductCommand(
       dto.name,
@@ -75,7 +62,7 @@ export class ProductController {
       dto.images,
       dto.categoryId,
       dto.brandId,
-      user.sellerId || user.sub,
+      requireSellerId(user),
       dto.thumbnailUrl,
       dto.sku,
       dto.variants
@@ -85,7 +72,6 @@ export class ProductController {
   }
 
   @Post(':id/publish')
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.SELLER, Role.ADMIN)
   async publishProduct(@Param('id') id: string) {
     const command = new PublishProductCommand(parseInt(id))

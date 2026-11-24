@@ -50,13 +50,14 @@ Evidence: `nexcart-be/src/common/controllers/storage.controller.ts`, `nexcart-be
 
 ## Authorization & constraints
 
-- `StorageController` currently applies no authentication or role guards.
+- `StorageController` endpoints (`POST /storage/presigned-url`, `DELETE /storage/file`) require Clerk JWT authentication via the global `ClerkAuthGuard` ([IAM-clerk-auth-guard](../domains/iam.md#iam-clerk-auth-guard)); `useMinioUpload` and `useMinioDelete` in `nexcart-fe/src/hooks/use-minio-upload.ts` attach the Bearer token and unwrap `ResponseInterceptor` envelopes.
 - `PresignedUrlDto` restricts `folder` to `/^[a-zA-Z0-9-_]+$/` and `contentType` to `/^(image|video|application)\/.+$/`; presigned URLs expire after `300` seconds.
 - `DeleteFileDto` requires a non-empty `key` query parameter.
 
 ## Error paths
 
 - `400 Bad Request`: invalid `folder`, `filename`, `contentType`, or missing `key` (`ValidationPipe`).
+- `401 Unauthorized`: missing or invalid Clerk JWT (`ClerkAuthGuard`).
 - `500 Internal Server Error`: S3/MinIO client errors caught by `AllExceptionsFilter`.
 
 ## Tests

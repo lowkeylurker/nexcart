@@ -18,6 +18,9 @@ import {
 import { ForYouRecommendationsDto } from './application/dtos/for-you-recommendations.dto'
 import { RecommendationService } from './application/recommendation.service'
 
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
+
+@Public()
 @ApiTags('Recommendations')
 @Controller('recommendations')
 export class RecommendationController {

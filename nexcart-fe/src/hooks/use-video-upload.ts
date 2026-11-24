@@ -1,14 +1,19 @@
 'use client'
 
 import axios, { AxiosProgressEvent } from 'axios'
-import { useState, useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import envConfig from '@/config'
+import { useAuth } from '@/providers/AuthProvider'
 
 interface PresignedUrlResponse {
   uploadUrl: string
   publicUrl: string
   key: string
+}
+
+interface EnvelopedPresignedUrlResponse {
+  data?: PresignedUrlResponse
 }
 
 interface VideoUploadResult {
@@ -56,6 +61,7 @@ export function useVideoUpload(
     onError
   } = options
 
+  const { getToken } = useAuth()
   const [isUploading, setIsUploading] = useState(false)
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -152,16 +158,24 @@ export function useVideoUpload(
       contentType: string,
       onUploadProgress?: (progress: number) => void
     ): Promise<{ publicUrl: string; key: string }> => {
+      const token = await getToken()
       // Get presigned URL
-      const presignedResponse = await axios.get<PresignedUrlResponse>(
+      const presignedResponse = await axios.get<
+        PresignedUrlResponse | EnvelopedPresignedUrlResponse
+      >(
         `${envConfig.NEXT_PUBLIC_API_ENDPOINT}/social/${folder === 'videos' ? 'upload-signature' : 'thumbnail-signature'}`,
         {
           params: { filename, contentType },
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
           withCredentials: true
         }
       )
 
-      const { uploadUrl, publicUrl, key } = presignedResponse.data
+      const payload =
+        'data' in presignedResponse.data && presignedResponse.data.data
+          ? presignedResponse.data.data
+          : (presignedResponse.data as PresignedUrlResponse)
+      const { uploadUrl, publicUrl, key } = payload
 
       // Upload file
       await axios.put(uploadUrl, file, {
@@ -179,7 +193,7 @@ export function useVideoUpload(
 
       return { publicUrl, key }
     },
-    []
+    [getToken]
   )
 
   const uploadVideo = useCallback(

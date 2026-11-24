@@ -39,8 +39,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (typeof rawMessage === 'string') {
       message = rawMessage
-    } else if (Array.isArray((rawMessage as Record<string, any>).message)) {
+    } else if (Array.isArray((rawMessage as Record<string, any>)?.message)) {
       message = ((rawMessage as Record<string, any>).message as []).join(', ')
+    } else if (
+      typeof (rawMessage as Record<string, any>)?.message === 'string'
+    ) {
+      message = (rawMessage as Record<string, any>).message as string
     } else {
       message = 'Internal server error'
     }

@@ -1,14 +1,19 @@
 'use client'
 
 import axios, { AxiosProgressEvent } from 'axios'
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import envConfig from '@/config'
+import { useAuth } from '@/providers/AuthProvider'
 
 interface PresignedUrlResponse {
   uploadUrl: string
   publicUrl: string
   key: string
+}
+
+interface EnvelopedPresignedUrlResponse {
+  data?: PresignedUrlResponse
 }
 
 interface UseMinioUploadOptions {
@@ -51,6 +56,7 @@ export function useMinioUpload(
   options: UseMinioUploadOptions
 ): UseMinioUploadReturn {
   const { folder, onProgress, onSuccess, onError } = options
+  const { getToken } = useAuth()
 
   const [isUploading, setIsUploading] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -69,8 +75,12 @@ export function useMinioUpload(
       setError(null)
 
       try {
+        const token = await getToken()
+
         // Step 1: Get presigned URL from backend
-        const presignedResponse = await axios.post<PresignedUrlResponse>(
+        const presignedResponse = await axios.post<
+          PresignedUrlResponse | EnvelopedPresignedUrlResponse
+        >(
           `${envConfig.NEXT_PUBLIC_API_ENDPOINT}/storage/presigned-url`,
           {
             folder,
@@ -78,11 +88,16 @@ export function useMinioUpload(
             contentType: file.type
           },
           {
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
             withCredentials: true
           }
         )
 
-        const { uploadUrl, publicUrl, key } = presignedResponse.data
+        const payload =
+          'data' in presignedResponse.data && presignedResponse.data.data
+            ? presignedResponse.data.data
+            : (presignedResponse.data as PresignedUrlResponse)
+        const { uploadUrl, publicUrl, key } = payload
 
         // Step 2: Upload file directly to MinIO using presigned URL
         await axios.put(uploadUrl, file, {
@@ -114,7 +129,7 @@ export function useMinioUpload(
         setIsUploading(false)
       }
     },
-    [folder, onProgress, onSuccess, onError]
+    [folder, getToken, onProgress, onSuccess, onError]
   )
 
   return {
@@ -130,27 +145,37 @@ export function useMinioUpload(
  * Hook for deleting files from MinIO
  */
 export function useMinioDelete() {
+  const { getToken } = useAuth()
   const [isDeleting, setIsDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const deleteFile = useCallback(async (key: string): Promise<boolean> => {
-    setIsDeleting(true)
-    setError(null)
+  const deleteFile = useCallback(
+    async (key: string): Promise<boolean> => {
+      setIsDeleting(true)
+      setError(null)
 
-    try {
-      await axios.delete(`${envConfig.NEXT_PUBLIC_API_ENDPOINT}/storage/file`, {
-        params: { key },
-        withCredentials: true
-      })
-      return true
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Delete failed'
-      setError(errorMessage)
-      return false
-    } finally {
-      setIsDeleting(false)
-    }
-  }, [])
+      try {
+        const token = await getToken()
+        await axios.delete(
+          `${envConfig.NEXT_PUBLIC_API_ENDPOINT}/storage/file`,
+          {
+            params: { key },
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            withCredentials: true
+          }
+        )
+        return true
+      } catch (err) {
+        const errorMessage =
+          err instanceof Error ? err.message : 'Delete failed'
+        setError(errorMessage)
+        return false
+      } finally {
+        setIsDeleting(false)
+      }
+    },
+    [getToken]
+  )
 
   return {
     deleteFile,

@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Query,
-  UseGuards
-} from '@nestjs/common'
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import { ApiOperation, ApiTags } from '@nestjs/swagger'
 
@@ -15,23 +7,19 @@ import { PostCommentCommand } from './application/commands/post-comment.command'
 import { ToggleReactionCommand } from './application/commands/toggle-reaction.command'
 import { CreateVideoReviewDto } from './application/dtos/create-video-review.dto'
 import { PostCommentDto } from './application/dtos/post-comment.dto'
-import { ToggleReactionDto } from './application/dtos/toggle-reaction.dto'
 import {
   GetCommentsQueryDto,
   GetVideoFeedQueryDto
 } from './application/dtos/query.dto'
-import { GetVideoFeedQuery } from './application/queries/get-video-feed.query'
+import { ToggleReactionDto } from './application/dtos/toggle-reaction.dto'
 import { GetCommentsQuery } from './application/queries/get-comments.query'
+import { GetVideoFeedQuery } from './application/queries/get-video-feed.query'
 
 import { User } from '~/common/decorators/user.decorator'
-import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
 import { StorageService } from '~/common/providers/storage.service'
-
-interface JwtPayload {
-  clerkId: string
-  email: string
-  role: string
-}
+import { requireClerkId } from '~/common/utils/auth-context.util'
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
 
 @ApiTags('Social')
 @Controller('social')
@@ -45,7 +33,6 @@ export class SocialController {
   // ==================== Upload Signature ====================
 
   @Get('upload-signature')
-  @UseGuards(ClerkAuthGuard)
   @ApiOperation({ summary: 'Get presigned URL for video upload' })
   async getUploadSignature(
     @Query('filename') filename: string,
@@ -55,7 +42,6 @@ export class SocialController {
   }
 
   @Get('thumbnail-signature')
-  @UseGuards(ClerkAuthGuard)
   @ApiOperation({ summary: 'Get presigned URL for thumbnail upload' })
   async getThumbnailSignature(
     @Query('filename') filename: string,
@@ -71,14 +57,13 @@ export class SocialController {
   // ==================== Video Reviews ====================
 
   @Post('videos')
-  @UseGuards(ClerkAuthGuard)
   @ApiOperation({ summary: 'Create a video review' })
   async createVideoReview(
     @Body() dto: CreateVideoReviewDto,
-    @User() user: JwtPayload
+    @User() user: AuthenticatedUser
   ) {
     const command = new CreateVideoReviewCommand(
-      user.clerkId,
+      requireClerkId(user),
       dto.productId,
       dto.videoUrl,
       dto.thumbnailUrl,
@@ -89,11 +74,12 @@ export class SocialController {
     return this.commandBus.execute(command)
   }
 
+  @Public()
   @Get('feed')
   @ApiOperation({ summary: 'Get video feed with infinite scroll' })
   async getVideoFeed(
     @Query() queryDto: GetVideoFeedQueryDto,
-    @User() user?: JwtPayload
+    @User() user?: AuthenticatedUser
   ) {
     const query = new GetVideoFeedQuery(
       queryDto.cursor ?? null,
@@ -106,12 +92,13 @@ export class SocialController {
 
   // ==================== Comments ====================
 
+  @Public()
   @Get('comments/:targetId')
   @ApiOperation({ summary: 'Get comments for a video or product' })
   async getComments(
     @Param('targetId') targetId: string,
     @Query() queryDto: GetCommentsQueryDto,
-    @User() user?: JwtPayload
+    @User() user?: AuthenticatedUser
   ) {
     const query = new GetCommentsQuery(
       targetId,
@@ -123,11 +110,13 @@ export class SocialController {
   }
 
   @Post('comments')
-  @UseGuards(ClerkAuthGuard)
   @ApiOperation({ summary: 'Post a comment' })
-  async postComment(@Body() dto: PostCommentDto, @User() user: JwtPayload) {
+  async postComment(
+    @Body() dto: PostCommentDto,
+    @User() user: AuthenticatedUser
+  ) {
     const command = new PostCommentCommand(
-      user.clerkId,
+      requireClerkId(user),
       dto.targetId,
       dto.targetType,
       dto.content,
@@ -139,14 +128,13 @@ export class SocialController {
   // ==================== Reactions ====================
 
   @Post('react')
-  @UseGuards(ClerkAuthGuard)
   @ApiOperation({ summary: 'Toggle like reaction' })
   async toggleReaction(
     @Body() dto: ToggleReactionDto,
-    @User() user: JwtPayload
+    @User() user: AuthenticatedUser
   ) {
     const command = new ToggleReactionCommand(
-      user.clerkId,
+      requireClerkId(user),
       dto.targetId,
       dto.targetType
     )

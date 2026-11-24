@@ -1,4 +1,10 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import {
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
 
 import { UpdateCartItemCommand } from './update-cart-item.command'
@@ -20,7 +26,13 @@ export class UpdateCartItemHandler
       throw new HttpException('Cart not found', HttpStatus.NOT_FOUND)
     }
 
-    cart.updateItemQuantity(command.sku, command.quantity)
+    try {
+      cart.updateItemQuantity(command.sku, command.quantity)
+    } catch (error) {
+      throw new NotFoundException(
+        error instanceof Error ? error.message : 'Cart item not found'
+      )
+    }
 
     await this.cartRepository.save(cart)
   }

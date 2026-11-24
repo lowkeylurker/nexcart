@@ -3,6 +3,9 @@ import { QueryBus } from '@nestjs/cqrs'
 
 import { ListBrandsQuery } from './application/queries/list-brands.query'
 
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
+
+@Public()
 @Controller('brands')
 export class BrandController {
   constructor(private readonly queryBus: QueryBus) {}

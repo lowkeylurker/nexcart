@@ -1,11 +1,10 @@
 import {
-  Controller,
-  Post,
   Body,
-  Param,
+  Controller,
   Headers,
   HttpCode,
-  UseGuards
+  Param,
+  Post
 } from '@nestjs/common'
 import { CommandBus } from '@nestjs/cqrs'
 
@@ -13,27 +12,24 @@ import { HandleWebhookCommand } from './application/commands/handle-webhook.comm
 import { InitializePaymentCommand } from './application/commands/initialize-payment.command'
 import { InitializePaymentDto } from './application/dtos/payment.dto'
 
-import {
-  ClerkUser,
-  CurrentUser
-} from '~/modules/iam/infrastructure/decorators/current-user.decorator'
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
+import { requireClerkId } from '~/common/utils/auth-context.util'
+import { CurrentUser } from '~/modules/iam/infrastructure/decorators/current-user.decorator'
 import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
-import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
 
 @Controller('payments')
 export class PaymentController {
   constructor(private readonly commandBus: CommandBus) {}
 
   @Post('init')
-  @UseGuards(ClerkAuthGuard)
   async initializePayment(
-    @CurrentUser() user: ClerkUser,
+    @CurrentUser() user: AuthenticatedUser,
     @Body() dto: InitializePaymentDto,
     @Headers('x-idempotency-key') idempotencyKey: string
   ) {
     const command = new InitializePaymentCommand(
       dto.orderId,
-      user.clerkId,
+      requireClerkId(user),
       dto.amount,
       dto.currency || 'VND',
       dto.method,

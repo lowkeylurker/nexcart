@@ -15,6 +15,7 @@ import { RecommendationModule } from './modules/recommendation/recommendation.mo
 
 import { CommonModule } from '~/common/common.module'
 import { AllExceptionsFilter } from '~/common/filters/all-exceptions.filter'
+import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
 import { IamModule } from '~/modules/iam/iam.module'
 import { CatalogModule } from '~/modules/catalog/catalog.module'
 import { InventoryModule } from '~/modules/inventory/inventory.module'
@@ -51,6 +52,10 @@ import { PromotionModule } from '~/modules/promotion/promotion.module'
     {
       provide: APP_FILTER,
       useClass: AllExceptionsFilter
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ClerkAuthGuard
     },
     {
       provide: APP_GUARD,

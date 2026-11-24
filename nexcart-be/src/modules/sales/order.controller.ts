@@ -1,27 +1,14 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  UseGuards,
-  Headers
-} from '@nestjs/common'
+import { Body, Controller, Get, Headers, Param, Post } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 
-import { User } from '@/common/decorators/user.decorator'
-import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
-
 import { PlaceOrderCommand } from './application/commands/place-order.command'
+import { PlaceOrderDto } from './application/dtos/sales.dto'
 import { GetOrderQuery } from './application/queries/get-order.query'
 import { ListUserOrdersQuery } from './application/queries/list-user-orders.query'
-import { PlaceOrderDto } from './application/dtos/sales.dto'
 
-interface JwtPayload {
-  sub: string
-  email: string
-  role: string
-}
+import { User } from '~/common/decorators/user.decorator'
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
+import { requireClerkId } from '~/common/utils/auth-context.util'
 
 @Controller('orders')
 export class OrderController {
@@ -31,14 +18,13 @@ export class OrderController {
   ) {}
 
   @Post('place')
-  @UseGuards(ClerkAuthGuard)
   async placeOrder(
     @Body() dto: PlaceOrderDto,
-    @User() user: JwtPayload,
+    @User() user: AuthenticatedUser,
     @Headers('idempotency-key') idempotencyKey?: string
   ) {
     const command = new PlaceOrderCommand(
-      user.sub,
+      requireClerkId(user),
       dto.cartId,
       idempotencyKey || dto.idempotencyKey
     )
@@ -47,14 +33,12 @@ export class OrderController {
   }
 
   @Get('user/me')
-  @UseGuards(ClerkAuthGuard)
-  async getMyOrders(@User() user: JwtPayload) {
-    const query = new ListUserOrdersQuery(user.sub)
+  async getMyOrders(@User() user: AuthenticatedUser) {
+    const query = new ListUserOrdersQuery(requireClerkId(user))
     return this.queryBus.execute(query)
   }
 
   @Get(':orderNumber')
-  @UseGuards(ClerkAuthGuard)
   async getOrder(@Param('orderNumber') orderNumber: string) {
     const query = new GetOrderQuery(undefined, orderNumber)
     return this.queryBus.execute(query)

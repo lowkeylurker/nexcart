@@ -16,13 +16,9 @@ import { UpdateCartItemCommand } from './application/commands/update-cart-item.c
 import { AddToCartDto, UpdateCartItemDto } from './application/dtos/sales.dto'
 import { GetCartQuery } from './application/queries/get-cart.query'
 
-import { User } from '@/common/decorators/user.decorator'
-
-interface JwtPayload {
-  sub: string
-  email: string
-  role: string
-}
+import { User } from '~/common/decorators/user.decorator'
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
+import { requireClerkId } from '~/common/utils/auth-context.util'
 
 @Controller('cart')
 export class CartController {
@@ -32,8 +28,8 @@ export class CartController {
   ) {}
 
   @Get()
-  async getCart(@Req() req: any, @User() user?: JwtPayload) {
-    const userId = user?.sub
+  async getCart(@Req() req: any, @User() user: AuthenticatedUser) {
+    const userId = requireClerkId(user)
     const sessionId = req.session?.id
 
     const query = new GetCartQuery(userId, sessionId)
@@ -44,9 +40,9 @@ export class CartController {
   async addToCart(
     @Body() dto: AddToCartDto,
     @Req() req: any,
-    @User() user?: JwtPayload
+    @User() user: AuthenticatedUser
   ) {
-    const userId = user?.sub || null
+    const userId = requireClerkId(user)
     const sessionId = req.session?.id || crypto.randomUUID()
 
     const command = new AddToCartCommand(

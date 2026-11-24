@@ -75,9 +75,9 @@ Evidence: `nexcart-be/src/modules/inventory/inventory.controller.ts`, `nexcart-b
 
 ## Authorization & constraints
 
-- `GET /inventory/:sku`: public.
-- `PUT /inventory/:sku/adjust`: `ClerkAuthGuard` + `RolesGuard` with `Role.ADMIN` only.
-- `POST /inventory`, `POST /inventory/reserve`, `POST /inventory/release`, `POST /inventory/confirm-sale`: `ClerkAuthGuard` + `RolesGuard` with `Role.SELLER` or `Role.ADMIN`.
+- `GET /inventory/:sku`: marked `@Public()`.
+- `PUT /inventory/:sku/adjust`: global `ClerkAuthGuard` + `RolesGuard` with `Role.ADMIN` only.
+- `POST /inventory`, `POST /inventory/reserve`, `POST /inventory/release`, `POST /inventory/confirm-sale`: global `ClerkAuthGuard` + `RolesGuard` with `Role.SELLER` or `Role.ADMIN`.
 - DTO constraints (`nexcart-be/src/modules/inventory/application/dtos/inventory.dto.ts`): `amount >= 1` for reserve/release/confirm-sale, `initialQuantity >= 0`, `delta !== 0` for adjust.
 - Aggregate invariants: `releaseStock` requires `reserved >= amount`; `confirmSale` requires `reserved >= amount` and `quantity >= amount`.
 

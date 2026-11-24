@@ -6,8 +6,7 @@ import {
   NotFoundException,
   Param,
   Post,
-  Query,
-  UseGuards
+  Query
 } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
@@ -17,11 +16,10 @@ import { ChatDomainService } from './domain/services/chat-domain.service'
 import { ChatGateway } from './infrastructure/gateways/chat.gateway'
 
 import { User } from '~/common/decorators/user.decorator'
-import { JwtPayload } from '~/common/interfaces/jwt-payload.interface'
-import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
+import { requireUserId } from '~/common/utils/auth-context.util'
 
 @Controller('chat')
-@UseGuards(ClerkAuthGuard)
 export class ChatController {
   constructor(
     private readonly prisma: PrismaService,
@@ -35,15 +33,16 @@ export class ChatController {
    */
   @Get('conversations')
   async listConversations(
-    @User() user: JwtPayload,
+    @User() user: AuthenticatedUser,
     @Query('page') page = '1',
     @Query('limit') limit = '20'
   ) {
+    const userId = requireUserId(user)
     const pageNum = Math.max(1, parseInt(page))
     const limitNum = Math.min(50, Math.max(1, parseInt(limit)))
     const skip = (pageNum - 1) * limitNum
 
-    const context = await this.chatDomainService.getUserChatContext(user.sub)
+    const context = await this.chatDomainService.getUserChatContext(userId)
 
     // Build where clause based on user role
     const whereClause: Record<string, unknown> = {}
@@ -95,7 +94,7 @@ export class ChatController {
         const unreadCount = await this.prisma.message.count({
           where: {
             conversationId: conv.id,
-            senderId: { not: user.sub },
+            senderId: { not: userId },
             isRead: false
           }
         })
@@ -117,9 +116,13 @@ export class ChatController {
    * Get a single conversation by ID
    */
   @Get('conversations/:id')
-  async getConversation(@User() user: JwtPayload, @Param('id') id: string) {
+  async getConversation(
+    @User() user: AuthenticatedUser,
+    @Param('id') id: string
+  ) {
+    const userId = requireUserId(user)
     const canAccess = await this.chatDomainService.canUserAccessConversation(
-      user.sub,
+      userId,
       id
     )
 
@@ -158,14 +161,15 @@ export class ChatController {
    */
   @Get('conversations/:id/messages')
   async getMessages(
-    @User() user: JwtPayload,
+    @User() user: AuthenticatedUser,
     @Param('id') conversationId: string,
     @Query('page') page = '1',
     @Query('limit') limit = '50',
     @Query('before') before?: string // cursor for infinite scroll
   ) {
+    const userId = requireUserId(user)
     const canAccess = await this.chatDomainService.canUserAccessConversation(
-      user.sub,
+      userId,
       conversationId
     )
 
@@ -197,7 +201,7 @@ export class ChatController {
     ])
 
     // Mark messages as read
-    await this.chatDomainService.markMessagesAsRead(conversationId, user.sub)
+    await this.chatDomainService.markMessagesAsRead(conversationId, userId)
 
     return {
       messages: messages.reverse(), // Return in chronological order
@@ -214,11 +218,12 @@ export class ChatController {
    */
   @Post('conversations')
   async createConversation(
-    @User() user: JwtPayload,
+    @User() user: AuthenticatedUser,
     @Body() dto: CreateConversationDto
   ) {
+    const userId = requireUserId(user)
     // Get buyer ID for the current user
-    const context = await this.chatDomainService.getUserChatContext(user.sub)
+    const context = await this.chatDomainService.getUserChatContext(userId)
 
     if (!context.buyerId) {
       throw new ForbiddenException('Only buyers can initiate conversations')
@@ -275,12 +280,13 @@ export class ChatController {
    */
   @Post('conversations/:id/messages')
   async sendMessage(
-    @User() user: JwtPayload,
+    @User() user: AuthenticatedUser,
     @Param('id') conversationId: string,
     @Body() dto: SendMessageDto
   ) {
+    const userId = requireUserId(user)
     const canAccess = await this.chatDomainService.canUserAccessConversation(
-      user.sub,
+      userId,
       conversationId
     )
 
@@ -290,7 +296,7 @@ export class ChatController {
 
     const message = await this.chatDomainService.addMessage({
       conversationId,
-      senderId: user.sub,
+      senderId: userId,
       content: dto.content,
       type: dto.type || 'TEXT',
       metadata: dto.metadata
@@ -317,8 +323,9 @@ export class ChatController {
    * Get total unread message count for the user
    */
   @Get('unread-count')
-  async getUnreadCount(@User() user: JwtPayload) {
-    const context = await this.chatDomainService.getUserChatContext(user.sub)
+  async getUnreadCount(@User() user: AuthenticatedUser) {
+    const userId = requireUserId(user)
+    const context = await this.chatDomainService.getUserChatContext(userId)
 
     if (!context.buyerId && context.shopIds.length === 0) {
       return { count: 0 }
@@ -340,7 +347,7 @@ export class ChatController {
     const count = await this.prisma.message.count({
       where: {
         conversation: conversationWhere,
-        senderId: { not: user.sub },
+        senderId: { not: userId },
         isRead: false
       }
     })

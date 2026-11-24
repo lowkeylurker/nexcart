@@ -43,13 +43,13 @@ export class RolesGuard implements CanActivate {
     const request: CustomRequest = context.switchToHttp().getRequest()
     const user = request.user
 
-    // User must be authenticated (AuthGuard should have run first)
+    // User must be authenticated (ClerkAuthGuard should have run first)
     if (!user || !user.clerkId) {
       throw new ForbiddenException('User not authenticated')
     }
 
-    // Fetch the user from database to get their role
-    const existingUser = await this.userRepository.findById(user.clerkId)
+    // Fetch the user from database by clerkId to get their authoritative role
+    const existingUser = await this.userRepository.findByClerkId(user.clerkId)
 
     if (!existingUser) {
       throw new ForbiddenException('User not found')

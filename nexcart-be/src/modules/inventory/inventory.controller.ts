@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Put,
-  UseGuards
-} from '@nestjs/common'
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 
 import { AdjustStockCommand } from './application/commands/adjust-stock.command'
@@ -16,17 +8,16 @@ import { ReleaseStockCommand } from './application/commands/release-stock.comman
 import { ReserveStockCommand } from './application/commands/reserve-stock.command'
 import {
   AdjustStockDto,
-  ReserveStockDto,
-  ReleaseStockDto,
   ConfirmSaleDto,
-  CreateInventoryItemDto
+  CreateInventoryItemDto,
+  ReleaseStockDto,
+  ReserveStockDto
 } from './application/dtos/inventory.dto'
 import { GetInventoryQuery } from './application/queries/get-inventory.query'
 
 import { Role } from '~/common/constants/roles.enum'
 import { Roles } from '~/common/decorators/roles.decorator'
-import { RolesGuard } from '~/common/guards/roles.guard'
-import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
 
 @Controller('inventory')
 export class InventoryController {
@@ -35,6 +26,7 @@ export class InventoryController {
     private readonly queryBus: QueryBus
   ) {}
 
+  @Public()
   @Get(':sku')
   async getInventory(@Param('sku') sku: string) {
     const query = new GetInventoryQuery(sku)
@@ -42,7 +34,6 @@ export class InventoryController {
   }
 
   @Post()
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.SELLER, Role.ADMIN)
   async createInventoryItem(@Body() dto: CreateInventoryItemDto) {
     const command = new CreateInventoryItemCommand(
@@ -55,7 +46,6 @@ export class InventoryController {
   }
 
   @Put(':sku/adjust')
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   async adjustStock(@Param('sku') sku: string, @Body() dto: AdjustStockDto) {
     const command = new AdjustStockCommand(sku, dto.delta, dto.reason)
@@ -64,7 +54,6 @@ export class InventoryController {
   }
 
   @Post('reserve')
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.SELLER, Role.ADMIN)
   async reserveStock(@Body() dto: ReserveStockDto) {
     const command = new ReserveStockCommand(dto.sku, dto.amount, dto.reason)
@@ -73,7 +62,6 @@ export class InventoryController {
   }
 
   @Post('release')
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.SELLER, Role.ADMIN)
   async releaseStock(@Body() dto: ReleaseStockDto) {
     const command = new ReleaseStockCommand(dto.sku, dto.amount, dto.reason)
@@ -82,7 +70,6 @@ export class InventoryController {
   }
 
   @Post('confirm-sale')
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.SELLER, Role.ADMIN)
   async confirmSale(@Body() dto: ConfirmSaleDto) {
     const command = new ConfirmSaleCommand(dto.sku, dto.amount, dto.reason)

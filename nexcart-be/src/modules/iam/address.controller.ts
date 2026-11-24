@@ -1,27 +1,24 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common'
+import { Body, Controller, Post } from '@nestjs/common'
 import { CommandBus } from '@nestjs/cqrs'
 
 import { CreateAddressCommand } from './application/commands/create-address.command'
 import { CreateAddressDto } from './application/dtos/create-address.dto'
-import { ClerkAuthGuard } from './infrastructure/guards/clerk-auth.guard'
 
 import { User } from '~/common/decorators/user.decorator'
-
-interface JwtPayload {
-  clerkId: string
-  email: string
-  role: string
-}
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
+import { requireClerkId } from '~/common/utils/auth-context.util'
 
 @Controller('addresses')
 export class AddressController {
   constructor(private readonly commandBus: CommandBus) {}
 
   @Post('create')
-  @UseGuards(ClerkAuthGuard)
-  async createAddress(@Body() dto: CreateAddressDto, @User() user: JwtPayload) {
+  async createAddress(
+    @Body() dto: CreateAddressDto,
+    @User() user: AuthenticatedUser
+  ) {
     const command = new CreateAddressCommand(
-      user.clerkId,
+      requireClerkId(user),
       dto.address,
       dto.provinceId,
       dto.districtId,

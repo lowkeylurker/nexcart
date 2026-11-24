@@ -71,8 +71,7 @@ Evidence: `nexcart-be/src/modules/chat/chat.controller.ts`, `nexcart-be/src/modu
 
 ## Authorization & constraints
 
-- HTTP routes require `ClerkAuthGuard`; WebSocket connections require `WsAuthGuard` (`nexcart-be/src/common/guards/ws-auth.guard.ts`).
-- Observed identity note: `ChatController` reads `user.sub` and `ChatDomainService.getUserChatContext` queries `prisma.user.findUnique({ where: { id: userId } })`, whereas `ClerkAuthGuard` populates `request.user.clerkId` (not `sub`) and `WsAuthGuard` populates `sub` with the Clerk user ID.
+- HTTP routes require the global `ClerkAuthGuard`, and WebSocket connections require `WsAuthGuard` (`nexcart-be/src/common/guards/ws-auth.guard.ts`); `ChatController` resolves internal `userId` (`requireUserId(user)`) and `WsAuthGuard` assigns internal `userId` to `client.data.user.sub`.
 - `SendMessageDto` validates `content` (string) and optional `type` (`TEXT | IMAGE | PRODUCT_CARD`, default `TEXT`).
 
 ## Error paths

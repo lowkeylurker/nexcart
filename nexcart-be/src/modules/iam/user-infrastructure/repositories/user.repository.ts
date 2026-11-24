@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { User as PrismaUser } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
-import { IUserRepository } from '../ports/user-repository.port'
+import { AuthUserContext, IUserRepository } from '../ports/user-repository.port'
 
 import { NotificationPreferences } from '~/modules/iam/user-application/dtos/commands/update-user-settings.command'
 import { User } from '~/modules/iam/user-domain/aggregates/user.aggregate'
@@ -15,21 +15,33 @@ export class UserRepository implements IUserRepository {
 
   async save(user: User): Promise<User> {
     const existingId = user.getId()
-    const persisted = await this.prisma.user.upsert({
-      where: { id: existingId || '' },
-      update: {
-        name: user.getName(),
-        avatar: user.getAvatar(),
-        updatedAt: user.getUpdatedAt()
-      },
-      create: {
-        clerkId: user.getId() || '', // clerkId is required
-        email: user.getEmail().getValue(),
-        name: user.getName(),
-        avatar: user.getAvatar(),
-        role: user.getRole().getValue()
-      }
-    })
+    const clerkId = user.getClerkId()
+
+    const persisted = existingId
+      ? await this.prisma.user.update({
+          where: { id: existingId },
+          data: {
+            name: user.getName(),
+            avatar: user.getAvatar(),
+            updatedAt: user.getUpdatedAt()
+          }
+        })
+      : await this.prisma.user.upsert({
+          where: { clerkId },
+          update: {
+            email: user.getEmail().getValue(),
+            name: user.getName(),
+            avatar: user.getAvatar(),
+            updatedAt: user.getUpdatedAt()
+          },
+          create: {
+            clerkId,
+            email: user.getEmail().getValue(),
+            name: user.getName(),
+            avatar: user.getAvatar(),
+            role: user.getRole().getValue()
+          }
+        })
 
     return this.mapToDomain(persisted)
   }
@@ -78,6 +90,29 @@ export class UserRepository implements IUserRepository {
     if (!persisted) return null
 
     return this.mapToDomain(persisted)
+  }
+
+  async findAuthContextByClerkId(
+    clerkId: string
+  ): Promise<AuthUserContext | null> {
+    const persisted = await this.prisma.user.findUnique({
+      where: { clerkId },
+      select: {
+        id: true,
+        role: true,
+        buyer: { select: { id: true } },
+        seller: { select: { id: true } }
+      }
+    })
+
+    if (!persisted) return null
+
+    return {
+      userId: persisted.id,
+      role: persisted.role,
+      buyerId: persisted.buyer?.id ?? null,
+      sellerId: persisted.seller?.id ?? null
+    }
   }
 
   async getNotificationPreferences(

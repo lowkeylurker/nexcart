@@ -85,8 +85,7 @@ Evidence: `nexcart-be/src/modules/sales/domain/aggregates/order.aggregate.ts`
 
 ## Authorization & constraints
 
-- `CartController` has no `@UseGuards` decorators and does not verify cart ownership on `PUT`/`DELETE`.
-- `OrderController` applies `@UseGuards(ClerkAuthGuard)` on all routes; `GET /orders/:orderNumber` does not check ownership. Note: `OrderController` and `CartController` read `user.sub`, whereas `ClerkAuthGuard` populates `user.clerkId`.
+- Both `CartController` and `OrderController` are protected by the global `ClerkAuthGuard` and resolve `requireClerkId(user)`; `CartController` `PUT`/`DELETE` and `GET /orders/:orderNumber` still do not verify resource ownership.
 - DTO validation (`nexcart-be/src/modules/sales/application/dtos/sales.dto.ts`): `AddToCartDto` requires `productId`, `sku`, and `quantity >= 1`; `UpdateCartItemDto` requires `quantity >= 0`; `PlaceOrderDto` requires `cartId`.
 - Frontend/admin contract notes: `nexcart-fe/src/features/cart/cart.service.ts` sends `{ cart_id, product_variant_id, quantity }` to `POST /cart/items`; buyer checkout confirmation calls non-existent `POST /orders/create-momo-payment`; seller orders calls non-existent `PUT /orders/update`; `nexcart-admin/src/app/(dashboard)/orders/page.tsx` is a placeholder page.
 
@@ -94,7 +93,7 @@ Evidence: `nexcart-be/src/modules/sales/domain/aggregates/order.aggregate.ts`
 
 - `400 Bad Request`: missing user/session identifier (`GetCartHandler`, `AddToCartHandler`), empty cart or insufficient stock (`PlaceOrderHandler`), missing order identifier (`GetOrderHandler`), or DTO validation failures.
 - `401 Unauthorized`: invalid/missing Clerk token (`ClerkAuthGuard`) or cart ownership mismatch (`PlaceOrderHandler`).
-- `404 Not Found`: cart, order, or inventory SKU not found.
+- `404 Not Found`: cart, cart item SKU (`UpdateCartItemHandler`), order, or inventory SKU not found.
 - `409 Conflict`: inventory optimistic-lock retry exhaustion during reservation.
 - `500 Internal Server Error`: `PrismaOrderRepository.create` stub error or unhandled domain `Error`.
 

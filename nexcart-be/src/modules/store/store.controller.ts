@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, Param, Post } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 
 import { CreateShopCommand } from './application/commands/create-shop.command'
@@ -9,14 +9,9 @@ import { ListShopsQuery } from './application/queries/list-shops.query'
 import { Role } from '~/common/constants/roles.enum'
 import { Roles } from '~/common/decorators/roles.decorator'
 import { User } from '~/common/decorators/user.decorator'
-import { RolesGuard } from '~/common/guards/roles.guard'
-import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
-
-interface JwtPayload {
-  clerkId: string
-  email: string
-  role: string
-}
+import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
+import { requireSellerId } from '~/common/utils/auth-context.util'
+import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
 
 @Controller('shops')
 export class StoreController {
@@ -29,6 +24,7 @@ export class StoreController {
    * Get public shop profile by seller ID
    * This endpoint is public and does not require authentication
    */
+  @Public()
   @Get('public/:sellerId')
   async getPublicShopProfile(@Param('sellerId') sellerId: string) {
     const query = new GetPublicShopProfileQuery(sellerId)
@@ -36,19 +32,20 @@ export class StoreController {
   }
 
   @Get()
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.SELLER, Role.ADMIN)
-  async listShops(@User() user: JwtPayload) {
-    const query = new ListShopsQuery(user.clerkId)
+  async listShops(@User() user: AuthenticatedUser) {
+    const query = new ListShopsQuery(requireSellerId(user))
     return this.queryBus.execute(query)
   }
 
   @Post('add')
-  @UseGuards(ClerkAuthGuard, RolesGuard)
   @Roles(Role.SELLER, Role.ADMIN)
-  async createShop(@Body() dto: CreateShopDto, @User() user: JwtPayload) {
+  async createShop(
+    @Body() dto: CreateShopDto,
+    @User() user: AuthenticatedUser
+  ) {
     const command = new CreateShopCommand(
-      user.clerkId,
+      requireSellerId(user),
       dto.phone,
       dto.address,
       dto.provinceId,

@@ -61,8 +61,8 @@ Evidence: `nexcart-be/src/modules/social/social.controller.ts`, `nexcart-be/src/
 
 ## Authorization & constraints
 
-- Protected (`ClerkAuthGuard`): `GET /social/upload-signature`, `GET /social/thumbnail-signature`, `POST /social/videos`, `POST /social/comments`, `POST /social/react`.
-- Public: `GET /social/feed`, `GET /social/comments/:targetId`.
+- Protected by global `ClerkAuthGuard`: `GET /social/upload-signature`, `GET /social/thumbnail-signature`, `POST /social/videos`, `POST /social/comments`, `POST /social/react`. `nexcart-fe/src/hooks/use-video-upload.ts` sends the Clerk Bearer token and unwraps `ResponseInterceptor` envelopes.
+- Public (`@Public()`): `GET /social/feed`, `GET /social/comments/:targetId` (best-effort optional token hydration when a valid Bearer header is sent).
 - DTO limits: `caption` max 500 chars, `duration` 1..60s (`CreateVideoReviewDto`); `content` max 1000 chars (`PostCommentDto`); `limit` 1..50 (`GetVideoFeedQueryDto`).
 - Observed implementation notes: `GetVideoFeedHandler` and `GetCommentsHandler` query `reactions` with `user?.clerkId` rather than internal `User.id`; `nexcart-fe/src/app/seller/comments/page.tsx` uses static mock data with no API calls.
 

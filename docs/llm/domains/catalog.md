@@ -81,8 +81,8 @@ Evidence: `nexcart-be/src/modules/catalog/domain/aggregates/product.aggregate.ts
 
 ## Authorization & constraints
 
-- All `GET` endpoints (`/catalog/products`, `/catalog/products/:slug`, `/categories`, `/categories/:slug`, `/brands`) are public.
-- `POST /catalog/products` and `POST /catalog/products/:id/publish` require `ClerkAuthGuard` ([IAM-clerk-auth-guard](iam.md#iam-clerk-auth-guard)) and `RolesGuard` with `Role.SELLER` or `Role.ADMIN` ([IAM-roles-guard](iam.md#iam-roles-guard)); `publishProduct` does not verify seller ownership.
+- All `GET` endpoints (`/catalog/products`, `/catalog/products/:slug`, `/categories`, `/categories/:slug`, `/brands`) are marked `@Public()`.
+- `POST /catalog/products` and `POST /catalog/products/:id/publish` require global `ClerkAuthGuard` ([IAM-clerk-auth-guard](iam.md#iam-clerk-auth-guard)) and `RolesGuard` with `Role.SELLER` or `Role.ADMIN` ([IAM-roles-guard](iam.md#iam-roles-guard)); `createProduct` resolves `requireSellerId(user)`, while `publishProduct` does not verify seller ownership.
 - `CreateProductRequestDto` validates `name` (`MinLength(3)`), non-empty `slug`/`description`/`thumbnailUrl`/`sku`, `price >= 0`, `categoryId`, `brandId`, and nested `variants`.
 - Observed frontend/admin notes: `nexcart-fe/src/app/seller/products/add/create-product-form.tsx` currently comments out `createProductApi(data)`; `nexcart-admin/src/app/(dashboard)/catalog/products/page.tsx` calls `/products` rather than `/catalog/products`.
 

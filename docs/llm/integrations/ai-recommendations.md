@@ -67,7 +67,7 @@ Evidence: `nexcart-be/src/modules/recommendation/recommendation.controller.ts`, 
 
 ## Authorization & constraints
 
-- All `/ai/*` and `/recommendations/*` endpoints are public (no auth guards).
+- All `/ai/*` and `/recommendations/*` endpoints are marked `@Public()`.
 - `ForYouRecommendationsDto` requires `recentIds` (integer array) and optional positive integer `limit <= 20` (default `8`); `GET /recommendations/similar/:productId` validates integer `productId` via `ParseIntPipe`.
 - Observed SQL schema mismatch in current source: `RecommendationRepository` joins `LEFT JOIN reviews r ON p.id = r.product_id`, whereas `Review` in `nexcart-be/prisma/schema.prisma` references `product_variant_id` (not `product_id`); SQL errors from that join trigger the repository/service fallbacks returning `[]`.
 

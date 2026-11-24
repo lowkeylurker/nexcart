@@ -57,10 +57,9 @@ Evidence: `nexcart-be/src/modules/store/store.controller.ts`
 
 ## Authorization & constraints
 
-- `GET /shops/public/:sellerId` is public.
-- `GET /shops` and `POST /shops/add` require Clerk JWT authentication ([IAM-clerk-auth-guard](iam.md#iam-clerk-auth-guard)) and `SELLER` or `ADMIN` role ([IAM-roles-guard](iam.md#iam-roles-guard)).
+- `GET /shops/public/:sellerId` is marked `@Public()`.
+- `GET /shops` and `POST /shops/add` require Clerk JWT authentication ([IAM-clerk-auth-guard](iam.md#iam-clerk-auth-guard)) and `SELLER` or `ADMIN` role ([IAM-roles-guard](iam.md#iam-roles-guard)), passing `requireSellerId(user)` (`AuthenticatedUser.sellerId`) to `ListShopsQuery` and `CreateShopCommand`.
 - `CreateShopDto` requires non-empty `phone`, `address`, and `wardCode`, plus numeric `provinceId` and `districtId`.
-- Observed source note: `StoreController` passes `user.clerkId` as `sellerId` to `ListShopsQuery` and `CreateShopCommand`, whereas `Shop.sellerId` is a UUID foreign key to `Seller.id`.
 
 ## Error paths
 
