@@ -21,7 +21,7 @@ Nexcart is a multi-application e-commerce platform composed of a NestJS + Prisma
 | Inventory | Stock items and stock transactions | `nexcart-be`: `/inventory` |
 | Sales (Cart & Orders) | Shopping cart, checkout, and order lifecycle | `nexcart-be`: `/cart`, `/orders`; `nexcart-fe`: `/cart`, `/checkout/*`, `/user/orders`, `/seller/orders/*`; `nexcart-admin`: `/orders` |
 | Payment | Payment processing and payment transactions | `nexcart-be`: `/payments` |
-| Promotion | Coupon schema models exist in Prisma (`Coupon`, `CouponUser`, `CouponProduct`); `PromotionModule` currently registers no controllers or CQRS handlers | `nexcart-fe`: `/seller/promotion` (backend controller not present in `PromotionModule`) |
+| Promotion | Coupon schema models exist in Prisma (`Coupon`, `CouponUser`, `CouponProduct`); no backend module or HTTP controller is registered yet | `nexcart-fe`: `/seller/promotion` (no backend controller) |
 | Social | Social feed, video reviews, comments, and reactions | `nexcart-be`: `/social`; `nexcart-fe`: `/feed`, `/seller/comments` |
 | Chat | Buyer–seller conversations and real-time messaging | `nexcart-be`: `/chat`, `ChatGateway` (WebSocket); `nexcart-fe`: `/seller/chat` |
 | Notification | User notifications and real-time push gateway | `nexcart-be`: `/notifications`, `NotificationGateway` (WebSocket) |
@@ -37,7 +37,7 @@ Verified from NestJS module imports in `nexcart-be/src/`:
 - `CatalogModule` and `InventoryModule` import `CommonModule`.
 - `StoreModule` and `ChatModule` import `IamModule`.
 - `SocialModule` and `NotificationModule` import both `IamModule` and `CommonModule`.
-- `AiModule`, `PaymentModule`, `PromotionModule`, `IamModule`, `ChatModule`, and `NotificationModule` import `PrismaModule` (`nexcart-be/prisma/schema.prisma` defines the shared relational schema).
+- `AiModule`, `PaymentModule`, `IamModule`, `ChatModule`, and `NotificationModule` import `PrismaModule` (`nexcart-be/prisma/schema.prisma` defines the shared relational schema).
 
 ## Sources
 
@@ -68,7 +68,6 @@ Verified from NestJS module imports in `nexcart-be/src/`:
 - `nexcart-be/src/modules/notification/notification.module.ts`
 - `nexcart-be/src/modules/payment/payment.controller.ts`
 - `nexcart-be/src/modules/payment/payment.module.ts`
-- `nexcart-be/src/modules/promotion/promotion.module.ts`
 - `nexcart-be/src/modules/recommendation/recommendation.controller.ts`
 - `nexcart-be/src/modules/recommendation/recommendation.module.ts`
 - `nexcart-be/src/modules/sales/cart.controller.ts`

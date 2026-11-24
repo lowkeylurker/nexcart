@@ -42,3 +42,7 @@ Entry point for verified codebase documentation. Read [AGENTS.md](AGENTS.md) for
 | STORE | Store (Shops) |
 
 ## Retired requirement IDs
+
+- `PROMO-coupon-creation-invariants`
+- `PROMO-coupon-discount-cap`
+- `PROMO-coupon-usage-decrement`

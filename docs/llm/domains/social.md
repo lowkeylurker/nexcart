@@ -28,6 +28,18 @@ The system SHALL toggle a user's `LIKE` reaction on a unique `(userId, targetId,
 
 Evidence: `nexcart-be/src/modules/social/social.controller.ts`, `nexcart-be/src/modules/social/application/commands/toggle-reaction.handler.ts`, `nexcart-be/prisma/schema.prisma`
 
+### SOC-reaction-user-id-consistency
+
+The system SHALL match viewer reaction lookups on `GET /social/feed` and `GET /social/comments/:targetId` against the authenticated user's internal `userId` UUID rather than `clerkId`.
+
+#### Scenario: liked item reflects isLiked true on feed and comments
+
+- GIVEN an authenticated user with synced internal `userId` who previously liked video `V1` via `POST /social/react`
+- WHEN that user requests `GET /social/feed`
+- THEN `SocialController.getVideoFeed` forwards `user?.userId ?? null` and `GetVideoFeedHandler` returns `isLiked: true` for `V1`
+
+Evidence: `nexcart-be/src/modules/social/social.controller.ts`, `nexcart-be/src/modules/social/application/queries/get-video-feed.handler.ts`, `nexcart-be/src/modules/social/application/queries/get-comments.handler.ts`
+
 ### SOC-video-duration-limit
 
 The system SHALL reject creating a video review whose duration exceeds `60` seconds or whose referenced product does not exist.
@@ -62,9 +74,9 @@ Evidence: `nexcart-be/src/modules/social/social.controller.ts`, `nexcart-be/src/
 ## Authorization & constraints
 
 - Protected by global `ClerkAuthGuard`: `GET /social/upload-signature`, `GET /social/thumbnail-signature`, `POST /social/videos`, `POST /social/comments`, `POST /social/react`. `nexcart-fe/src/hooks/use-video-upload.ts` sends the Clerk Bearer token and unwraps `ResponseInterceptor` envelopes.
-- Public (`@Public()`): `GET /social/feed`, `GET /social/comments/:targetId` (best-effort optional token hydration when a valid Bearer header is sent).
+- Public (`@Public()`): `GET /social/feed`, `GET /social/comments/:targetId` (best-effort optional token hydration forwarding `user?.userId ?? null` when valid).
 - DTO limits: `caption` max 500 chars, `duration` 1..60s (`CreateVideoReviewDto`); `content` max 1000 chars (`PostCommentDto`); `limit` 1..50 (`GetVideoFeedQueryDto`).
-- Observed implementation notes: `GetVideoFeedHandler` and `GetCommentsHandler` query `reactions` with `user?.clerkId` rather than internal `User.id`; `nexcart-fe/src/app/seller/comments/page.tsx` uses static mock data with no API calls.
+- Observed implementation note: `nexcart-fe/src/app/seller/comments/page.tsx` uses static mock data with no API calls.
 
 ## Error paths
 
@@ -73,7 +85,7 @@ Evidence: `nexcart-be/src/modules/social/social.controller.ts`, `nexcart-be/src/
 
 ## Tests
 
-Tests: none found (verified via repository-wide search across `nexcart-be/`, `nexcart-fe/`, and `nexcart-admin/` for `*.spec.*`, `*.test.*`, and `*.e2e-spec.*`).
+- `nexcart-be/src/modules/social/social.controller.spec.ts` (verifies `getVideoFeed` and `getComments` forward `user.userId` instead of `clerkId`, or `null` when unsynced/anonymous, under Jest 29).
 
 ## Related
 
@@ -94,6 +106,7 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/modules/social/application/dtos/toggle-reaction.dto.ts`
 - `nexcart-be/src/modules/social/application/queries/get-comments.handler.ts`
 - `nexcart-be/src/modules/social/application/queries/get-video-feed.handler.ts`
+- `nexcart-be/src/modules/social/social.controller.spec.ts`
 - `nexcart-be/src/modules/social/social.controller.ts`
 - `nexcart-be/src/modules/social/social.module.ts`
 - `nexcart-fe/src/app/(buyer)/feed/page.tsx`

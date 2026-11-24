@@ -46,6 +46,18 @@ The system SHALL cap recommendation result sizes at `20` items and fall back to 
 
 Evidence: `nexcart-be/src/modules/recommendation/recommendation.controller.ts`, `nexcart-be/src/modules/recommendation/application/recommendation.service.ts`, `nexcart-be/src/modules/recommendation/infrastructure/recommendation.repository.ts`
 
+### AI-recommendations-variant-review-join
+
+The system SHALL join `reviews` through `product_variants` (`pv.id = r.product_variant_id AND r.is_deleted = false`) when computing `avgRating` and `totalReviews` in `RecommendationRepository`.
+
+#### Scenario: recommendation SQL query aggregates variant reviews without schema error
+
+- GIVEN products with variants and active `Review` rows in PostgreSQL
+- WHEN `RecommendationRepository.getBestSellers`, `findSimilarByVector`, or `fallbackByCategoryOrBrand` executes
+- THEN the SQL query joins `reviews` on `pv.id = r.product_variant_id` without referencing a nonexistent `r.product_id` column
+
+Evidence: `nexcart-be/src/modules/recommendation/infrastructure/recommendation.repository.ts`, `nexcart-be/prisma/schema.prisma`
+
 ## Flow
 
 1. **RAG Chat (`POST /ai/chat`, `GET /ai/status`)**: Public endpoints in `AiController`. `AiChatService.processUserQuery` embeds the user query with Gemini `text-embedding-004` (768-dim vector), queries top-5 non-deleted products via pgvector cosine distance (`pe.vector <=> $vector::vector`) in `PrismaVectorStore.searchSimilar`, injects product context into a Vietnamese prompt, and generates a reply with `gemini-1.5-flash`. `GET /ai/status` reports Gemini readiness and `product_embeddings` count. Called by `nexcart-fe/src/components/ai-chat/ai-chat-widget.tsx`.
@@ -69,7 +81,7 @@ Evidence: `nexcart-be/src/modules/recommendation/recommendation.controller.ts`, 
 
 - All `/ai/*` and `/recommendations/*` endpoints are marked `@Public()`.
 - `ForYouRecommendationsDto` requires `recentIds` (integer array) and optional positive integer `limit <= 20` (default `8`); `GET /recommendations/similar/:productId` validates integer `productId` via `ParseIntPipe`.
-- Observed SQL schema mismatch in current source: `RecommendationRepository` joins `LEFT JOIN reviews r ON p.id = r.product_id`, whereas `Review` in `nexcart-be/prisma/schema.prisma` references `product_variant_id` (not `product_id`); SQL errors from that join trigger the repository/service fallbacks returning `[]`.
+- `RecommendationRepository` aggregates non-deleted variant reviews (`LEFT JOIN reviews r ON pv.id = r.product_variant_id AND r.is_deleted = false`) across `findSimilarByVector`, `fallbackByCategoryOrBrand`, and `getBestSellers`.
 
 ## Error paths
 
@@ -78,7 +90,7 @@ Evidence: `nexcart-be/src/modules/recommendation/recommendation.controller.ts`, 
 
 ## Tests
 
-Tests: none found (verified via repository-wide search across `nexcart-be/`, `nexcart-fe/`, and `nexcart-admin/` for `*.spec.*`, `*.test.*`, and `*.e2e-spec.*`).
+- `nexcart-be/src/modules/recommendation/infrastructure/recommendation.repository.spec.ts` (verifies `pv.id = r.product_variant_id` join across `findSimilarByVector`, `fallbackByCategoryOrBrand`, and `getBestSellers` under Jest 29).
 
 ## Related
 
@@ -97,6 +109,7 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/modules/ai/scripts/seed-embeddings.ts`
 - `nexcart-be/src/modules/recommendation/application/dtos/for-you-recommendations.dto.ts`
 - `nexcart-be/src/modules/recommendation/application/recommendation.service.ts`
+- `nexcart-be/src/modules/recommendation/infrastructure/recommendation.repository.spec.ts`
 - `nexcart-be/src/modules/recommendation/infrastructure/recommendation.repository.ts`
 - `nexcart-be/src/modules/recommendation/recommendation.controller.ts`
 - `nexcart-be/src/modules/recommendation/recommendation.module.ts`

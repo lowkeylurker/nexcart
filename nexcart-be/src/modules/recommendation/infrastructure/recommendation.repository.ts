@@ -56,7 +56,7 @@ export class RecommendationRepository {
         FROM product_embeddings pe
         JOIN products p ON pe.product_id = p.id
         LEFT JOIN product_variants pv ON p.id = pv.product_id
-        LEFT JOIN reviews r ON p.id = r.product_id
+        LEFT JOIN reviews r ON pv.id = r.product_variant_id AND r.is_deleted = false
         WHERE p.is_deleted = false
           AND p.id != ${excludeId}
         GROUP BY p.id, pe.vector
@@ -154,7 +154,7 @@ export class RecommendationRepository {
         COUNT(DISTINCT r.id)::int as "totalReviews"
       FROM products p
       LEFT JOIN product_variants pv ON p.id = pv.product_id
-      LEFT JOIN reviews r ON p.id = r.product_id
+      LEFT JOIN reviews r ON pv.id = r.product_variant_id AND r.is_deleted = false
       WHERE p.is_deleted = false
         AND p.id != ${productId}
         AND (p.category_id = ${product.categoryId} OR p.brand_id = ${product.brandId})
@@ -190,7 +190,7 @@ export class RecommendationRepository {
         FROM products p
         LEFT JOIN product_variants pv ON p.id = pv.product_id
         LEFT JOIN order_items oi ON pv.id = oi.product_variant_id
-        LEFT JOIN reviews r ON p.id = r.product_id
+        LEFT JOIN reviews r ON pv.id = r.product_variant_id AND r.is_deleted = false
         WHERE p.is_deleted = false
         GROUP BY p.id
         ORDER BY "totalSold" DESC, "avgRating" DESC NULLS LAST

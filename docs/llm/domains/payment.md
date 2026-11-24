@@ -107,7 +107,10 @@ Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/sr
 
 ## Tests
 
-Tests: none found (verified via repository-wide search across `nexcart-be/`, `nexcart-fe/`, and `nexcart-admin/` for `*.spec.*`, `*.test.*`, and `*.e2e-spec.*`).
+- `nexcart-be/src/modules/payment/application/commands/initialize-payment.handler.spec.ts`
+- `nexcart-be/src/modules/payment/application/commands/handle-webhook.handler.spec.ts`
+
+(Verified via Jest 29.7.0 `npm run test` covering `404`/`403`/`400`/`409` init checks, COD init, invalid webhook signature rejection, duplicate webhook suppression, and `PaymentCompletedEvent` publication.)
 
 ## Related
 
@@ -119,7 +122,9 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 
 - `nexcart-be/prisma/schema.prisma`
 - `nexcart-be/src/modules/notification/application/events/payment-completed.event-handler.ts`
+- `nexcart-be/src/modules/payment/application/commands/handle-webhook.handler.spec.ts`
 - `nexcart-be/src/modules/payment/application/commands/handle-webhook.handler.ts`
+- `nexcart-be/src/modules/payment/application/commands/initialize-payment.handler.spec.ts`
 - `nexcart-be/src/modules/payment/application/commands/initialize-payment.handler.ts`
 - `nexcart-be/src/modules/payment/application/dtos/payment.dto.ts`
 - `nexcart-be/src/modules/payment/domain/aggregates/payment.aggregate.ts`

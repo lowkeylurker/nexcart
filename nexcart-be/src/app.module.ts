@@ -15,15 +15,14 @@ import { RecommendationModule } from './modules/recommendation/recommendation.mo
 
 import { CommonModule } from '~/common/common.module'
 import { AllExceptionsFilter } from '~/common/filters/all-exceptions.filter'
-import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
-import { IamModule } from '~/modules/iam/iam.module'
 import { CatalogModule } from '~/modules/catalog/catalog.module'
+import { IamModule } from '~/modules/iam/iam.module'
+import { ClerkAuthGuard } from '~/modules/iam/infrastructure/guards/clerk-auth.guard'
 import { InventoryModule } from '~/modules/inventory/inventory.module'
 import { PaymentModule } from '~/modules/payment/payment.module'
 import { SalesModule } from '~/modules/sales/sales.module'
-import { StoreModule } from '~/modules/store/store.module'
 import { SocialModule } from '~/modules/social/social.module'
-import { PromotionModule } from '~/modules/promotion/promotion.module'
+import { StoreModule } from '~/modules/store/store.module'
 
 @Module({
   imports: [
@@ -41,7 +40,6 @@ import { PromotionModule } from '~/modules/promotion/promotion.module'
     StoreModule,
     SalesModule,
     PaymentModule,
-    PromotionModule,
     SocialModule,
     NotificationModule,
     ChatModule,

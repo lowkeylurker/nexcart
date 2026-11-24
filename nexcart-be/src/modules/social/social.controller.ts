@@ -85,7 +85,7 @@ export class SocialController {
       queryDto.cursor ?? null,
       queryDto.limit ?? 10,
       queryDto.sortBy ?? 'newest',
-      user?.clerkId ?? null
+      user?.userId ?? null
     )
     return this.queryBus.execute(query)
   }
@@ -103,7 +103,7 @@ export class SocialController {
     const query = new GetCommentsQuery(
       targetId,
       queryDto.targetType ?? 'VIDEO',
-      user?.clerkId ?? null,
+      user?.userId ?? null,
       queryDto.parentId ?? null
     )
     return this.queryBus.execute(query)

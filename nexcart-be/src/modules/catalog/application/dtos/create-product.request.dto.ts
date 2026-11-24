@@ -1,13 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
-  IsString,
-  IsNumber,
   IsArray,
   IsNotEmpty,
-  MinLength,
-  Min,
+  IsNumber,
+  IsObject,
   IsOptional,
+  IsPositive,
+  IsString,
+  Max,
+  Min,
+  MinLength,
   ValidateNested
 } from 'class-validator'
 
@@ -24,16 +27,18 @@ class CreateProductVariantDto {
 
   @ApiProperty({ example: { color: 'black', storage: '128GB' } })
   @IsObject()
-  attributes: Record<string, string>
+  @IsOptional()
+  attributes?: Record<string, string>
 
   @ApiPropertyOptional({ example: 999 })
   @IsNumber()
   @IsOptional()
   priceOverride: number | null
 
-  @ApiProperty({ example: 0, minimum: 0 })
+  @ApiProperty({ example: 0, minimum: 0, maximum: 100 })
   @IsNumber()
   @Min(0)
+  @Max(100)
   discount: number
 
   @ApiProperty({ example: 'https://example.com/image.jpg' })
@@ -41,9 +46,9 @@ class CreateProductVariantDto {
   @IsNotEmpty()
   imageUrl: string
 
-  @ApiProperty({ example: 0.2, minimum: 0 })
+  @ApiProperty({ example: 0.2, minimum: 0.01 })
   @IsNumber()
-  @Min(0)
+  @IsPositive()
   weight: number
 
   @ApiProperty({ example: 15, minimum: 0 })
@@ -60,10 +65,6 @@ class CreateProductVariantDto {
   @IsNumber()
   @Min(0)
   height: number
-}
-
-function IsObject() {
-  return function (object: object, propertyName: string) {}
 }
 
 export class CreateProductRequestDto {

@@ -119,7 +119,11 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 
 ## Tests
 
-Tests: none found (verified via repository-wide search across `nexcart-be/`, `nexcart-fe/`, and `nexcart-admin/` for `*.spec.*`, `*.test.*`, and `*.e2e-spec.*`).
+- `nexcart-be/src/modules/sales/application/commands/place-order.handler.spec.ts`
+- `nexcart-be/src/modules/sales/application/events/payment-events-order.handler.spec.ts`
+- `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.spec.ts`
+
+(Verified via Jest 29.7.0 `npm run test` covering multi-seller rejection, address checks, partial/post-reservation `releaseStock` compensation, and `Payment` event order sync.)
 
 ## Related
 
@@ -135,11 +139,13 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/modules/iam/infrastructure/guards/clerk-auth.guard.ts`
 - `nexcart-be/src/modules/notification/application/events/order-created.event-handler.ts`
 - `nexcart-be/src/modules/sales/application/commands/add-to-cart.handler.ts`
+- `nexcart-be/src/modules/sales/application/commands/place-order.handler.spec.ts`
 - `nexcart-be/src/modules/sales/application/commands/place-order.handler.ts`
 - `nexcart-be/src/modules/sales/application/commands/remove-from-cart.handler.ts`
 - `nexcart-be/src/modules/sales/application/commands/update-cart-item.handler.ts`
 - `nexcart-be/src/modules/sales/application/dtos/sales.dto.ts`
 - `nexcart-be/src/modules/sales/application/events/order-placed.event.ts`
+- `nexcart-be/src/modules/sales/application/events/payment-events-order.handler.spec.ts`
 - `nexcart-be/src/modules/sales/application/events/payment-events-order.handler.ts`
 - `nexcart-be/src/modules/sales/application/queries/get-cart.handler.ts`
 - `nexcart-be/src/modules/sales/application/queries/get-order.handler.ts`
@@ -149,6 +155,7 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/modules/sales/domain/aggregates/order.aggregate.ts`
 - `nexcart-be/src/modules/sales/domain/services/order-domain.service.ts`
 - `nexcart-be/src/modules/sales/infrastructure/adapters/catalog-service.adapter.ts`
+- `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.spec.ts`
 - `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`
 - `nexcart-be/src/modules/sales/infrastructure/persistence/cart.mapper.ts`
 - `nexcart-be/src/modules/sales/infrastructure/persistence/order.mapper.ts`

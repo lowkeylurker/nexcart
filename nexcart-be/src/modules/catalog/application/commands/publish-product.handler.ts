@@ -1,30 +1,50 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
+import { Role } from '@prisma/client'
+import { PrismaService } from 'prisma/prisma.service'
 
 import { PublishProductCommand } from './publish-product.command'
-import { Product } from '../../domain/aggregates/product.aggregate'
-import { IProductRepository } from '../../domain/ports/i-product.repository'
 
 @Injectable()
 @CommandHandler(PublishProductCommand)
 export class PublishProductHandler
-  implements ICommandHandler<PublishProductCommand, Product>
+  implements ICommandHandler<PublishProductCommand>
 {
-  constructor(
-    @Inject('IProductRepository')
-    private readonly productRepository: IProductRepository
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  async execute(command: PublishProductCommand): Promise<Product> {
-    const product = await this.productRepository.findById(command.productId)
+  async execute(command: PublishProductCommand) {
+    const product = await this.prisma.product.findFirst({
+      where: {
+        id: command.productId,
+        isDeleted: false
+      },
+      include: {
+        productVariants: true
+      }
+    })
+
     if (!product) {
-      throw new HttpException('Product not found', HttpStatus.NOT_FOUND)
+      throw new NotFoundException('Product not found')
     }
 
-    product.publish()
+    if (command.role !== Role.ADMIN && product.sellerId !== command.sellerId) {
+      throw new ForbiddenException('You can only publish your own products')
+    }
 
-    const updatedProduct = await this.productRepository.save(product)
+    if (product.productVariants.length === 0) {
+      throw new BadRequestException(
+        'Cannot publish product without at least one variant'
+      )
+    }
 
-    return updatedProduct
+    return {
+      ...product,
+      published: true
+    }
   }
 }

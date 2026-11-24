@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query
+} from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 
 import { CreateProductCommand } from './application/commands/create-product.command'
@@ -65,7 +73,10 @@ export class ProductController {
       requireSellerId(user),
       dto.thumbnailUrl,
       dto.sku,
-      dto.variants
+      dto.variants.map((variant) => ({
+        ...variant,
+        attributes: variant.attributes ?? {}
+      }))
     )
 
     return this.commandBus.execute(command)
@@ -73,8 +84,15 @@ export class ProductController {
 
   @Post(':id/publish')
   @Roles(Role.SELLER, Role.ADMIN)
-  async publishProduct(@Param('id') id: string) {
-    const command = new PublishProductCommand(parseInt(id))
+  async publishProduct(
+    @Param('id', ParseIntPipe) id: number,
+    @User() user: AuthenticatedUser
+  ) {
+    const command = new PublishProductCommand(
+      id,
+      user.sellerId ?? null,
+      user.role
+    )
     return this.commandBus.execute(command)
   }
 }

@@ -1,24 +1,27 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable
+} from '@nestjs/common'
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
+import { PrismaService } from 'prisma/prisma.service'
 
 import { CreateProductCommand } from './create-product.command'
-import { Product } from '../../domain/aggregates/product.aggregate'
-import { IProductRepository } from '../../domain/ports/i-product.repository'
 
 @Injectable()
 @CommandHandler(CreateProductCommand)
 export class CreateProductHandler
-  implements ICommandHandler<CreateProductCommand, Product>
+  implements ICommandHandler<CreateProductCommand>
 {
-  constructor(
-    @Inject('IProductRepository')
-    private readonly productRepository: IProductRepository
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  async execute(command: CreateProductCommand): Promise<Product> {
-    const existingProduct = await this.productRepository.findBySlug(
-      command.slug
-    )
+  async execute(command: CreateProductCommand) {
+    const existingProduct = await this.prisma.product.findFirst({
+      where: { slug: command.slug },
+      select: { id: true }
+    })
+
     if (existingProduct) {
       throw new HttpException(
         'Product with this slug already exists',
@@ -26,38 +29,70 @@ export class CreateProductHandler
       )
     }
 
-    const product = Product.create(
-      command.name,
-      command.slug,
-      command.description,
-      command.price,
-      command.images,
-      command.categoryId,
-      command.brandId,
-      command.sellerId,
-      command.thumbnailUrl,
-      command.sku
-    )
-
+    const seenSkus = new Set<string>()
     for (const variant of command.variants) {
-      product.addVariant(
-        variant.sku,
-        variant.name,
-        variant.attributes,
-        variant.priceOverride,
-        variant.discount,
-        variant.imageUrl,
-        variant.weight,
-        {
-          length: variant.length,
-          width: variant.width,
-          height: variant.height
-        }
-      )
+      if (!variant.sku || variant.sku.trim().length === 0) {
+        throw new BadRequestException('SKU cannot be empty')
+      }
+      if (seenSkus.has(variant.sku)) {
+        throw new BadRequestException(
+          `Duplicate variant SKU '${variant.sku}' in request`
+        )
+      }
+      seenSkus.add(variant.sku)
+
+      if (variant.discount < 0 || variant.discount > 100) {
+        throw new BadRequestException('Discount must be between 0 and 100')
+      }
+      if (variant.weight <= 0) {
+        throw new BadRequestException('Weight must be positive')
+      }
     }
 
-    const savedProduct = await this.productRepository.save(product)
+    const variantSkus = Array.from(seenSkus)
+    if (variantSkus.length > 0) {
+      const existingVariant = await this.prisma.productVariant.findFirst({
+        where: { sku: { in: variantSkus } },
+        select: { sku: true }
+      })
 
-    return savedProduct
+      if (existingVariant) {
+        throw new HttpException(
+          `Variant SKU '${existingVariant.sku}' already exists`,
+          HttpStatus.CONFLICT
+        )
+      }
+    }
+
+    return this.prisma.product.create({
+      data: {
+        name: command.name,
+        slug: command.slug,
+        description: command.description,
+        thumbnailUrl: command.thumbnailUrl,
+        sku: command.sku,
+        categoryId: command.categoryId,
+        brandId: command.brandId,
+        sellerId: command.sellerId,
+        rating: 0,
+        sold: 0,
+        productVariants: {
+          create: command.variants.map((variant) => ({
+            sku: variant.sku,
+            name: variant.name,
+            price: variant.priceOverride ?? command.price,
+            discount: variant.discount,
+            imageUrl: variant.imageUrl,
+            weight: variant.weight,
+            length: variant.length,
+            width: variant.width,
+            height: variant.height
+          }))
+        }
+      },
+      include: {
+        productVariants: true
+      }
+    })
   }
 }

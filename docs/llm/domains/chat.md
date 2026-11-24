@@ -48,12 +48,12 @@ Evidence: `nexcart-be/src/modules/chat/chat.controller.ts`, `nexcart-be/src/modu
 
 ## Flow
 
-1. **HTTP API (`@Controller('chat')`, `@UseGuards(ClerkAuthGuard)`)**:
-   - `GET /chat/conversations`: lists buyer/seller conversations with latest message and unread count (`limit` clamped 1..50).
-   - `POST /chat/conversations`: verifies buyer profile and shop existence, then gets or creates the unique `(buyerId, shopId)` conversation.
-   - `GET /chat/conversations/:id` & `GET /chat/conversations/:id/messages`: checks participant access, returns chronological messages (`limit` clamped 1..100, optional `before` cursor), and marks unread messages from other senders as read.
-   - `POST /chat/conversations/:id/messages`: checks participant access, persists message via `ChatDomainService.addMessage`, and emits `new_message` to `conversation-${id}`.
-   - `GET /chat/unread-count`: counts unread messages sent by other users across all user conversations.
+1. **HTTP API (`@Controller('chat')`)**: `ChatController` delegates all database orchestration and authorization checks to `ChatDomainService` (no direct `PrismaService` injection in the controller):
+   - `GET /chat/conversations`: `ChatDomainService.listUserConversations` lists buyer/seller conversations with latest message and batched `prisma.message.groupBy` unread counts (`limit` clamped 1..50).
+   - `POST /chat/conversations`: `ChatDomainService.initiateConversation` verifies buyer profile and shop existence, then gets or creates the unique `(buyerId, shopId)` conversation.
+   - `GET /chat/conversations/:id` & `GET /chat/conversations/:id/messages`: `ChatDomainService.getConversationForUser` / `getConversationMessagesForUser` verify participant access, return chronological messages (`limit` clamped 1..100, optional `before` cursor), and mark unread messages from other senders as read.
+   - `POST /chat/conversations/:id/messages`: `ChatDomainService.sendHttpMessage` verifies participant access and persists the message via `addMessage`; `ChatController` emits `new_message` to `conversation-${id}`.
+   - `GET /chat/unread-count`: `ChatDomainService.getUserUnreadCount` counts unread messages sent by other users across all user conversations.
 2. **WebSocket Gateway (`namespace: '/chat'`, `@UseGuards(WsAuthGuard)`)**:
    - Connection lifecycle tracks `onlineUsers`, joins `user-${userId}`, and broadcasts `user_online` / `user_offline`.
    - Inbound events: `subscribe_conversation`, `unsubscribe_conversation`, `send_message`, `typing` (broadcasts `typing_status`), and `mark_read` (marks unread messages read and broadcasts `messages_read`).
@@ -83,7 +83,7 @@ Evidence: `nexcart-be/src/modules/chat/chat.controller.ts`, `nexcart-be/src/modu
 
 ## Tests
 
-Tests: none found (verified via repository-wide search across `nexcart-be/`, `nexcart-fe/`, and `nexcart-admin/` for `*.spec.*`, `*.test.*`, and `*.e2e-spec.*`).
+- `nexcart-be/src/modules/chat/domain/services/chat-domain.service.spec.ts` (covers batched `groupBy` unread-count listing and `initiateConversation` buyer/shop validation under Jest 29).
 
 ## Related
 
@@ -99,6 +99,7 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/modules/chat/application/dtos/send-message.dto.ts`
 - `nexcart-be/src/modules/chat/chat.controller.ts`
 - `nexcart-be/src/modules/chat/domain/entities/conversation.entity.ts`
+- `nexcart-be/src/modules/chat/domain/services/chat-domain.service.spec.ts`
 - `nexcart-be/src/modules/chat/domain/services/chat-domain.service.ts`
 - `nexcart-be/src/modules/chat/infrastructure/gateways/chat.gateway.ts`
 - `nexcart-be/src/modules/iam/infrastructure/guards/clerk-auth.guard.ts`
