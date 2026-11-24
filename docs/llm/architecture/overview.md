@@ -84,4 +84,5 @@ Verified from NestJS module imports in `nexcart-be/src/`:
 
 ## Related
 
+- [Backend DDD + CQRS Architecture Guide](backend-ddd-cqrs.md)
 - [Wiki Index](../INDEX.md)
