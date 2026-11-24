@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common'
 import { CqrsModule } from '@nestjs/cqrs'
 import { PrismaService } from 'prisma/prisma.service'
 
-import { AddVariantHandler } from './application/commands/add-variant.handler'
 import { CreateProductHandler } from './application/commands/create-product.handler'
 import { PublishProductHandler } from './application/commands/publish-product.handler'
 import { GetCategoryHandler } from './application/queries/get-category.handler'
@@ -19,11 +18,7 @@ import { PrismaProductRepository } from './infrastructure/persistence/prisma-pro
 
 import { CommonModule } from '~/common/common.module'
 
-const CommandHandlers = [
-  CreateProductHandler,
-  AddVariantHandler,
-  PublishProductHandler
-]
+const CommandHandlers = [CreateProductHandler, PublishProductHandler]
 
 const QueryHandlers = [
   ListProductsHandler,

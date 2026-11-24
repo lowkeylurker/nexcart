@@ -1,0 +1,96 @@
+{
+  "version": 2,
+  "skills": {
+    "brainstorm-feature": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/brainstorm-feature/SKILL.md",
+      "computedHash": "7d2e83233c35ce504d83f7776b8a3f1b22c842d3062d94ee5252449a82226f17"
+    },
+    "context-handoff": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/context-handoff/SKILL.md",
+      "computedHash": "35ff21458bc1560c7ced9a044c1a5c1b30970d7a3e62cbb7c5dae4b7eef4c9b7"
+    },
+    "document-wiki": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/document-wiki/SKILL.md",
+      "computedHash": "15dd7224f15c38c30680cd55704bb1fe468bc1b1bfb8b7b86065dccdb1b56b42"
+    },
+    "estimate-feature": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/estimate-feature/SKILL.md",
+      "computedHash": "1f0707dc69a359a92819a66176c2a0b63237365cd0d9c591cd06f64800ea75e5"
+    },
+    "implement-task": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/implement-task/SKILL.md",
+      "computedHash": "43d15c676a56ecb7b1a7478782aff823bc89748c6815f108a83800b64f041c5e"
+    },
+    "lean-audit": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/lean-audit/SKILL.md",
+      "computedHash": "a89446ccffcf874b6f40e375c15af925f7bec9ff961574868e771c699a0674cd"
+    },
+    "plan-feature": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/plan-feature/SKILL.md",
+      "computedHash": "352548470294fc7ae74bb9721d9f12bd258bc638f7b1969601a299a5487ba30e"
+    },
+    "read-codebase-context": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/read-codebase-context/SKILL.md",
+      "computedHash": "50a70c6873b263ecbbd4fe11516c7cc505fc51103bdb152716d76e22ed683b29"
+    },
+    "review-and-verify": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/review-and-verify/SKILL.md",
+      "computedHash": "79bc0133c50b80974acac0b7bfa275b104496ebd2d213f43e4e2b1e6719535fa"
+    },
+    "setup-codebase": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/setup-codebase/SKILL.md",
+      "computedHash": "aa347f26e39979ee5a6fad6167da7dcb43bc50bb539e3c7466682d892f60d005"
+    },
+    "setup-openez": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/setup-openez/SKILL.md",
+      "computedHash": "f01a7bfe2c3355b8e1a7ec4d706e84e41a3860331dda0321a08b9ee3e8beaa94"
+    },
+    "systematic-debugging": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/systematic-debugging/SKILL.md",
+      "computedHash": "d32bc092aec61cf420ad88f550f6a9323e04360dcd2fb4b5901789e20bbd49ec"
+    },
+    "using-devkit": {
+      "source": "asta-nguyen/agent-devkit",
+      "commit": "cabd89b6dd08016053986a82bd55f8f2e91db9c9",
+      "sourceType": "github",
+      "skillPath": "skills/using-devkit/SKILL.md",
+      "computedHash": "29f2d5389cc5cd378d8a9e93b1010fe015f6652b12d0f14ec032ff6c34aab110"
+    }
+  }
+}
