@@ -18,7 +18,8 @@ import {
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Container } from '@/components/ui/container'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,37 +39,28 @@ import CartDrawer from '../../../cart/CartDrawer'
 import MenuBar from './menu-bar'
 
 /**
- * BuyerHeader Component
- * Refactored to use Container/Presentation pattern
- * All logic extracted to useNavigation hook
+ * BuyerHeader Component — Hallmark Sport editorial storefront header.
  */
 export default function BuyerHeader() {
   const {
-    // Auth state
     isSignedIn,
     clerkUser,
     currentUser,
-    // UI state
     isSearchOverlayOpen,
     isUserMenuOpen,
     setUserMenuOpen,
-    // Search state
     inputRef,
     searchProducts,
     isSearching,
-    // Cart state
     cartItemCount,
-    // Navigation actions
     navigateToHome,
     navigateToProfile,
     navigateToOrders,
     navigateToProduct,
-    // Search actions
     handleSearchFocus,
     handleSearchBlur,
     handleSearchSubmit,
     handleSearchChange,
-    // Auth actions
     handleLogout
   } = useNavigation()
 
@@ -76,43 +68,43 @@ export default function BuyerHeader() {
 
   return (
     <>
-      <div className='bg-background fixed top-0 left-0 z-50 w-full'>
-        <div className='container mx-auto'>
-          <div className='flex items-center justify-between'>
-            {/* Logo */}
-            <div
-              className='text-mainColor1-600 cursor-pointer text-4xl font-medium transition-transform hover:scale-105 hover:duration-500'
+      <header className='bg-paper border-ink fixed top-0 left-0 z-50 w-full border-b-2'>
+        <Container>
+          <div className='flex h-16 items-center justify-between gap-4'>
+            <button
+              type='button'
               onClick={navigateToHome}
+              className='flex shrink-0 cursor-pointer items-center gap-2.5 text-left'
             >
-              <Image
-                src='/mainlogo.png'
-                alt='NexCart Logo'
-                width={80}
-                height={80}
-                className='aspect-video w-32 object-cover'
-              />
-            </div>
+              <span className='bg-signal text-ink font-display-sport inline-flex h-8 w-8 items-center justify-center rounded-[4px] text-lg'>
+                NC
+              </span>
+              <span className='flex flex-col leading-none'>
+                <span className='font-display-sport text-ink text-xl tracking-tight'>
+                  NEXCART
+                </span>
+                <span className='text-muted-ink text-xs leading-none'>
+                  Badminton Shop
+                </span>
+              </span>
+            </button>
 
-            {/* Search Bar */}
-            <div className='flex-1'>
-              <form
-                onSubmit={handleSearchSubmit}
-                className='relative mx-auto w-[80%]'
-              >
+            <div className='max-w-xl flex-1'>
+              <form onSubmit={handleSearchSubmit} className='relative w-full'>
                 <Input
-                  className='peer placeholder:text-mainColor1-100 border-mainColor1-800 text-mainColor1-600 w-full flex-1 rounded-full ps-9 pe-9 placeholder:text-sm hover:border-[2px] focus:border-[2px]'
-                  placeholder='Bạn cần tìm gì?'
+                  className='bg-paper-2 border-rule text-ink placeholder:text-muted-ink focus:bg-paper h-10 w-full rounded-[4px] ps-9 pe-10 text-sm'
+                  placeholder='Tìm vợt, giày, cước đan...'
                   onFocus={handleSearchFocus}
                   onBlur={handleSearchBlur}
                   onChange={handleSearchChange}
                   ref={inputRef}
                 />
-                <div className='text-mainColor1-600/80 pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 peer-disabled:opacity-50'>
+                <div className='text-muted-ink pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3'>
                   <SearchIcon size={16} />
                 </div>
                 <button
-                  className='text-mainColor1-600/80 hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 absolute inset-y-0 end-0 flex h-full w-9 items-center justify-center rounded-e-md transition-[color,box-shadow] outline-none focus:z-10 focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50'
-                  aria-label='Submit search'
+                  className='text-ink hover:text-accent-deep absolute inset-y-0 end-0 flex h-full w-9 cursor-pointer items-center justify-center rounded-e-[4px] transition-colors outline-none'
+                  aria-label='Tìm kiếm sản phẩm'
                   type='submit'
                 >
                   <ArrowRightIcon size={16} aria-hidden='true' />
@@ -120,22 +112,21 @@ export default function BuyerHeader() {
               </form>
             </div>
 
-            {/* Right Actions */}
-            <div className='flex items-center gap-10'>
+            <div className='flex shrink-0 items-center gap-5'>
               <Notification />
 
-              {/* Cart Button */}
-              <div
-                className='relative cursor-pointer transition-transform hover:scale-105 hover:duration-300 hover:ease-out'
+              <button
+                type='button'
                 onClick={openCartDrawer}
+                aria-label='Mở giỏ hàng'
+                className='border-rule bg-paper-2 hover:border-ink relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-[4px] border px-3 text-sm font-medium transition-colors'
               >
-                <LuShoppingCart className='text-mainColor1-600 text-xl' />
-                <Badge className='bg-mainColor1-600 absolute -top-3 -right-3 h-2 w-2 rounded-full p-2 text-center'>
+                <LuShoppingCart className='text-ink text-base' />
+                <span className='font-mono-spec bg-signal text-ink rounded-[4px] px-1.5 py-0.5 text-xs font-medium'>
                   {cartItemCount}
-                </Badge>
-              </div>
+                </span>
+              </button>
 
-              {/* User Menu or Sign In */}
               {isSignedIn ? (
                 <UserMenu
                   isOpen={isUserMenuOpen}
@@ -148,19 +139,18 @@ export default function BuyerHeader() {
                 />
               ) : (
                 <Link href='/sign-in'>
-                  <div className='text-mainColor1-600 flex cursor-pointer items-center gap-2 transition-transform hover:scale-105 hover:duration-300 hover:ease-out'>
-                    <LogInIcon />
+                  <Button variant='outline' size='sm'>
+                    <LogInIcon className='h-4 w-4' />
                     Đăng nhập
-                  </div>
+                  </Button>
                 </Link>
               )}
             </div>
           </div>
-        </div>
+        </Container>
         <MenuBar />
-      </div>
+      </header>
 
-      {/* Search Overlay */}
       {isSearchOverlayOpen && (
         <SearchOverlay
           isSearching={isSearching}
@@ -169,15 +159,10 @@ export default function BuyerHeader() {
         />
       )}
 
-      {/* Cart Drawer */}
       <CartDrawer />
     </>
   )
 }
-
-// -----------------------------
-// Sub-components
-// -----------------------------
 
 interface UserMenuProps {
   isOpen: boolean
@@ -205,36 +190,42 @@ function UserMenu({
   return (
     <DropdownMenu open={isOpen} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
-        <div className='flex cursor-pointer items-center gap-3'>
-          <Avatar>
-            <AvatarImage src={currentUser?.avatar || clerkUser?.imageUrl || undefined} />
-            <AvatarFallback>LV</AvatarFallback>
+        <button
+          type='button'
+          className='hover:bg-paper-2 flex cursor-pointer items-center gap-2.5 rounded-[4px] px-2 py-1 text-left transition-colors'
+        >
+          <Avatar className='h-8 w-8 rounded-[4px]'>
+            <AvatarImage
+              src={currentUser?.avatar || clerkUser?.imageUrl || undefined}
+            />
+            <AvatarFallback className='bg-ink text-paper rounded-[4px] text-xs font-semibold'>
+              NC
+            </AvatarFallback>
           </Avatar>
-          <div className='text-sm text-gray-500'>
-            Xin chào, <br />
-            <b className='text-accent-foreground'>
-              {currentUser?.buyer?.name || clerkUser?.fullName || 'Ẩn danh'}
+          <div className='hidden text-xs leading-tight sm:block'>
+            <span className='text-muted-ink block'>Tài khoản</span>
+            <b className='text-ink font-semibold'>
+              {currentUser?.buyer?.name || clerkUser?.fullName || 'Khách'}
             </b>
           </div>
-        </div>
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className='w-40'>
+      <DropdownMenuContent className='w-44 rounded-[4px]'>
         <DropdownMenuLabel>Tài khoản của tôi</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={onProfile} className='cursor-pointer'>
-            Hồ sơ
+            Hồ sơ cá nhân
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onOrders} className='cursor-pointer'>
-            Đơn hàng
+            Đơn hàng đã đặt
           </DropdownMenuItem>
-          <DropdownMenuItem>Cài đặt</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <DropdownMenuItem
-              className='cursor-pointer font-medium text-red-600 hover:bg-red-100 hover:text-red-600'
+              className='text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer font-medium'
               onSelect={(event) => event.preventDefault()}
             >
               Đăng xuất
@@ -246,7 +237,7 @@ function UserMenu({
                 Bạn có chắc chắn muốn đăng xuất?
               </AlertDialogTitle>
               <AlertDialogDescription>
-                Bạn sẽ cần phải đăng nhập lại trước khi truy cập vào hệ thống.
+                Bạn sẽ cần phải đăng nhập lại trước khi tiếp tục đặt hàng.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -277,17 +268,18 @@ function SearchOverlay({
 }: SearchOverlayProps) {
   return (
     <>
-      <div className='fixed top-20 z-50 h-[100vh] w-[100vw] bg-black opacity-80' />
-      <div
-        className='fixed top-16 left-[18%] z-[51] h-fit w-[53%] rounded-sm bg-white p-1 text-center text-sm opacity-100 shadow-xl'
-        style={{ boxShadow: 'rgba(0, 0, 0, 0.28) 0px 6px 12px 0px' }}
-      >
-        {isSearching && 'Đang tìm kiếm...'}
+      <div className='bg-ink/60 fixed inset-0 top-[104px] z-40' />
+      <div className='border-ink bg-paper fixed top-16 left-1/2 z-[51] max-h-80 w-[min(92vw,36rem)] -translate-x-1/2 overflow-y-auto rounded-[4px] border p-2 text-sm'>
+        {isSearching && (
+          <div className='text-muted-ink px-3 py-4 text-center'>
+            Đang tìm kiếm...
+          </div>
+        )}
         {!isSearching && products.length > 0
           ? products.map((prod) => (
               <div
                 key={prod.id}
-                className='my-1 flex cursor-pointer items-center gap-4 rounded-sm px-1 py-2 hover:bg-gray-100'
+                className='hover:bg-paper-2 flex cursor-pointer items-center gap-3 rounded-[4px] px-3 py-2 transition-colors'
                 onMouseDown={() => onProductClick(prod.id)}
               >
                 <Image
@@ -295,11 +287,16 @@ function SearchOverlay({
                   alt={prod.name || ''}
                   width={40}
                   height={40}
+                  className='border-rule h-10 w-10 rounded-[4px] border object-cover'
                 />
-                <span className='text-sm'>{prod.name}</span>
+                <span className='text-ink font-medium'>{prod.name}</span>
               </div>
             ))
-          : !isSearching && 'Không có kết quả.'}
+          : !isSearching && (
+              <div className='text-muted-ink px-3 py-4 text-center'>
+                Không tìm thấy sản phẩm phù hợp.
+              </div>
+            )}
       </div>
     </>
   )

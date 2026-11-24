@@ -1,9 +1,8 @@
 'use client'
 
-import { Plus, Star, Store, UserPlus } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { FaStar } from 'react-icons/fa'
 
 import { ProductCard } from '@/components/features/product'
 import {
@@ -50,9 +49,8 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
   const recommendedProducts = recommendedData?.products || []
 
   return (
-    <div className='dark:bg-background bg-muted/30'>
-      <Container className='space-y-8 py-12'>
-        {/* Breadcrumb */}
+    <div className='bg-paper text-ink'>
+      <Container className='space-y-8 py-8'>
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -71,13 +69,11 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
 
         <VariantHandlingProvider initialProductEndPrice={averagePrice}>
           <ReviewProvider>
-            {/* Main Product Section */}
             <div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
-              {/* Left Column - Gallery (Sticky) */}
               <div className='lg:col-span-1'>
-                <Card className='border-border/40 sticky top-36 shadow-sm'>
+                <Card className='border-rule bg-paper sticky top-28 rounded-[4px] border'>
                   <CardContent className='p-4'>
-                    <div className='overflow-hidden rounded-lg border'>
+                    <div className='border-rule bg-paper-2 overflow-hidden rounded-[4px] border'>
                       <Image
                         width={400}
                         height={400}
@@ -94,7 +90,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                             height={64}
                             src={variant.image_url || DEFAULT_IMAGE_URL}
                             alt={variant.name}
-                            className='hover:ring-primary h-16 w-16 cursor-pointer rounded-lg border object-cover transition-all hover:ring-2'
+                            className='border-rule hover:border-ink h-16 w-16 cursor-pointer rounded-[4px] border object-cover transition-colors duration-150'
                           />
                         </div>
                       ))}
@@ -103,133 +99,102 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                 </Card>
               </div>
 
-              {/* Right Column - Product Info */}
               <div className='space-y-6 lg:col-span-2'>
-                {/* Product Basic Info */}
-                <Card className='border-border/40 shadow-sm'>
+                <Card className='border-rule bg-paper rounded-[4px] border'>
                   <CardContent className='p-6'>
-                    <span className='mb-3 inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset'>
-                      Còn hàng!
+                    <span className='bg-signal text-ink font-mono-spec mb-3 inline-flex items-center rounded-[4px] px-2.5 py-1 text-xs font-medium'>
+                      Còn hàng chính hãng
                     </span>
-                    <h1 className='text-foreground text-3xl font-bold tracking-tight'>
+                    <h1 className='font-display-sport text-ink text-3xl sm:text-4xl'>
                       {product?.name}
                     </h1>
 
-                    <div className='text-muted-foreground mt-3 flex items-center gap-3 text-sm'>
-                      <span>{product?.rating || 0}</span>
+                    <div className='text-muted-ink mt-3 flex items-center gap-3 text-sm'>
+                      <span className='font-mono-spec'>
+                        {product?.rating || 0}
+                      </span>
                       <Ratings rating={product?.rating || 0} variant='yellow' />
                       <Separator orientation='vertical' className='h-4' />
-                      <span>Đã bán: {product?.sold || '0'}</span>
+                      <span className='font-mono-spec'>
+                        Đã bán: {product?.sold || 0}
+                      </span>
                     </div>
 
                     {product && <ChooseProductVariant product={product} />}
                   </CardContent>
                 </Card>
 
-                {/* Seller Info */}
-                <Card className='border-border/40 shadow-sm'>
-                  <CardContent className='flex flex-wrap items-center gap-6 p-6'>
-                    <div className='flex items-center gap-4'>
-                      <Image
-                        src={product?.seller.user.avatar || DEFAULT_IMAGE_URL}
-                        alt='Avatar'
-                        width={64}
-                        height={64}
-                        className='h-16 w-16 rounded-full border object-cover'
-                      />
-                      <div className='space-y-2'>
-                        <h2 className='font-semibold'>
-                          {product?.seller.name || 'Chưa có tên'}
+                {/* Single-Shop Store Assurance */}
+                <Card className='border-rule bg-paper-2 rounded-[4px] border'>
+                  <CardContent className='flex flex-wrap items-center justify-between gap-4 p-5'>
+                    <div className='flex items-center gap-3'>
+                      <div className='bg-ink text-signal flex h-10 w-10 items-center justify-center rounded-[4px]'>
+                        <ShieldCheck className='h-5 w-5' />
+                      </div>
+                      <div>
+                        <h2 className='font-display-sport text-ink text-lg'>
+                          {product?.seller?.name || 'NexCart Badminton Official'}
                         </h2>
-                        <div className='flex flex-wrap items-center gap-2'>
-                          <Button variant='outline' size='sm'>
-                            <Plus className='mr-1 h-4 w-4' />
-                            Theo dõi
-                          </Button>
-                          <Link href={`/shop/${product?.seller.user.id}`}>
-                            <Button variant='outline' size='sm'>
-                              <Store className='mr-1 h-4 w-4' />
-                              Xem shop
-                            </Button>
-                          </Link>
-                        </div>
+                        <p className='text-muted-ink text-xs'>
+                          Cam kết hàng chính hãng, hỗ trợ tư vấn thông số và
+                          đổi trả 7 ngày.
+                        </p>
                       </div>
                     </div>
-                    <Separator
-                      orientation='vertical'
-                      className='hidden h-16 lg:block'
-                    />
-                    <div className='flex-1 space-y-2 text-sm'>
-                      <div className='flex items-center gap-2'>
-                        <Star className='text-muted-foreground h-4 w-4' />
-                        <span className='text-muted-foreground'>Đánh giá:</span>
-                        <span className='font-medium'>
-                          4.5 / 5{' '}
-                          <FaStar
-                            className='mr-1 ml-0.5 inline text-yellow-400'
-                            size={14}
-                          />
-                          (5.5tr+)
-                        </span>
-                      </div>
-                      <div className='flex items-center gap-2'>
-                        <UserPlus className='text-muted-foreground h-4 w-4' />
-                        <span className='text-muted-foreground'>Theo dõi:</span>
-                        <span className='font-medium'>510.5k+</span>
-                      </div>
-                    </div>
+                    <Link href='/about-us'>
+                      <Button variant='outline' size='sm'>
+                        Về cửa hàng
+                      </Button>
+                    </Link>
                   </CardContent>
                 </Card>
 
-                {/* Shipping Info */}
-                <Card className='border-border/40 shadow-sm'>
+                <Card className='border-rule bg-paper rounded-[4px] border'>
                   <CardContent className='p-6'>
-                    <h3 className='mb-3 text-lg font-semibold'>
+                    <h3 className='font-display-sport text-ink mb-3 text-xl'>
                       Thông tin vận chuyển
                     </h3>
                     <ShowAddress />
                     <Separator className='my-3' />
-                    <div className='text-muted-foreground text-sm'>GHTK</div>
+                    <div className='text-muted-ink font-mono-spec text-xs'>
+                      GHN / GHTK: đóng gói ống chống gãy chuyên dụng
+                    </div>
                   </CardContent>
                 </Card>
 
-                {/* Product Specifications */}
-                <Card className='border-border/40 shadow-sm'>
+                <Card className='border-rule bg-paper rounded-[4px] border'>
                   <CardContent className='p-6'>
-                    <h3 className='mb-4 text-lg font-semibold'>
-                      Thông tin chi tiết
+                    <h3 className='font-display-sport text-ink mb-4 text-xl'>
+                      Thông số kỹ thuật
                     </h3>
-                    <div className='space-y-3'>
+                    <div className='divide-rule divide-y'>
                       {product?.specifications?.map((specification, index) => (
-                        <div key={index}>
-                          <div className='flex items-center justify-between py-2'>
-                            <span className='text-muted-foreground text-sm'>
-                              {specification.field}
-                            </span>
-                            <span
-                              className='text-sm'
-                              dangerouslySetInnerHTML={{
-                                __html: specification.content
-                              }}
-                            />
-                          </div>
-                          {index !== product?.specifications?.length - 1 && (
-                            <Separator />
-                          )}
+                        <div
+                          key={index}
+                          className='flex items-center justify-between py-2.5'
+                        >
+                          <span className='text-muted-ink text-sm'>
+                            {specification.field}
+                          </span>
+                          <span
+                            className='font-mono-spec text-ink text-sm font-medium'
+                            dangerouslySetInnerHTML={{
+                              __html: specification.content
+                            }}
+                          />
                         </div>
                       ))}
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* Product Description */}
-                <Card className='border-border/40 shadow-sm'>
+                <Card className='border-rule bg-paper rounded-[4px] border'>
                   <CardContent className='p-6'>
-                    <h3 className='mb-4 text-lg font-semibold'>
+                    <h3 className='font-display-sport text-ink mb-4 text-xl'>
                       Mô tả sản phẩm
                     </h3>
                     <div
-                      className='prose prose-sm dark:prose-invert max-w-none'
+                      className='prose prose-sm max-w-none'
                       dangerouslySetInnerHTML={{
                         __html: String(product?.description)
                       }}
@@ -237,60 +202,41 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                   </CardContent>
                 </Card>
 
-                {/* Reviews Section */}
                 {product && <ReviewSection product={product} />}
               </div>
             </div>
 
-            {/* Sticky Purchase Section */}
             {product && <QuantityHandling product={product} />}
           </ReviewProvider>
         </VariantHandlingProvider>
 
-        {/* Track product view for recommendations */}
         {product && <ProductViewTracker productId={product.id} />}
-
-        {/* Similar Products - AI-powered recommendations */}
         {product && <SimilarProducts currentProductId={product.id} />}
 
-        {/* Related Products - Fallback */}
-        <Card className='border-border/40 shadow-sm'>
-          <CardContent className='p-6'>
-            <div className='mb-2 flex items-center gap-2'>
-              <div className='bg-primary h-6 w-1.5 rounded-sm'></div>
-              <span className='text-muted-foreground text-sm font-medium'>
-                Sản phẩm khác
-              </span>
-            </div>
+        <section className='space-y-6 pt-4'>
+          <div className='border-ink flex flex-col gap-4 border-b-2 pb-3 sm:flex-row sm:items-end sm:justify-between'>
+            <h2 className='font-display-sport text-ink text-3xl'>
+              Sản phẩm liên quan
+            </h2>
+            <Link href='/product'>
+              <Button variant='outline' size='sm'>
+                Xem tất cả
+              </Button>
+            </Link>
+          </div>
 
-            <div className='mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
-              <h2 className='text-2xl font-semibold tracking-tight'>
-                Khám phá thêm các sản phẩm của chúng tôi!
-              </h2>
-              <Link href='/product'>
-                <Button size='lg'>Xem tat ca</Button>
-              </Link>
-            </div>
-
-            <Separator className='mb-6' />
-
-            <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4'>
-              {recommendedProducts && recommendedProducts.length > 0
-                ? recommendedProducts
-                    .slice(0, DEFAULT_ITEMS_PER_PAGE)
-                    .map((product) => (
-                      <ProductCard
-                        product={product}
-                        key={product.id}
-                        loading={false}
-                      />
-                    ))
-                : [...Array(12)].map((_, index) => (
-                    <ProductCard product={null} loading={true} key={index} />
-                  ))}
-            </div>
-          </CardContent>
-        </Card>
+          <div className='grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4'>
+            {recommendedProducts && recommendedProducts.length > 0
+              ? recommendedProducts
+                  .slice(0, DEFAULT_ITEMS_PER_PAGE)
+                  .map((item) => (
+                    <ProductCard product={item} key={item.id} loading={false} />
+                  ))
+              : [...Array(8)].map((_, index) => (
+                  <ProductCard product={null} loading={true} key={index} />
+                ))}
+          </div>
+        </section>
       </Container>
     </div>
   )

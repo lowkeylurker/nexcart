@@ -41,7 +41,7 @@ export function useMarkNotificationRead() {
 
   return useMutation({
     mutationFn: (notificationId: string) =>
-      api.put<void>(`/notifications/${notificationId}/read`, {}),
+      api.patch<void>(`/notifications/${notificationId}/read`, {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
     }

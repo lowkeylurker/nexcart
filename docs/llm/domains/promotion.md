@@ -9,7 +9,7 @@ None (previous scaffold-only `PROMO-coupon-*` domain invariants were retired whe
 ## Flow
 
 - **Backend runtime**: No `PromotionModule` is registered in `AppModule`; no `/promotions` HTTP endpoints or CQRS handlers exist yet.
-- **Frontend UI**: `nexcart-fe/src/app/seller/promotion/page.tsx` renders static placeholder KPI cards with `<PromotionTable />` commented out and makes no API requests. `nexcart-fe/src/features/shop/shop.service.ts` calls `GET /promotions/coupons?sellerId=...`, which receives `404 Not Found`.
+- **Frontend UI**: Seller promotion UI (`nexcart-fe/src/app/seller/promotion/`) was pruned during single-shop alignment. `nexcart-fe/src/features/shop/shop.service.ts` still contains `GET /promotions/coupons?sellerId=...`, which receives `404 Not Found`.
 
 ## State changes
 
@@ -42,5 +42,4 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 
 - `nexcart-be/prisma/schema.prisma`
 - `nexcart-be/src/app.module.ts`
-- `nexcart-fe/src/app/seller/promotion/page.tsx`
 - `nexcart-fe/src/features/shop/shop.service.ts`

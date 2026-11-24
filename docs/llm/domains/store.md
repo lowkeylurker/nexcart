@@ -43,8 +43,8 @@ Evidence: `nexcart-be/src/modules/store/store.controller.ts`
 ## Flow
 
 1. **Public shop profile (`GET /shops/public/:sellerId`)**: Public endpoint dispatching `GetPublicShopProfileQuery`. `GetPublicShopProfileHandler` loads the `Seller`, linked `User`, latest non-deleted `Shop` with `Address`, and non-deleted product count, returning `{ seller, shop, stats }` (with `productCount` from DB and static placeholder values for rating, follower count, and response metrics).
-2. **List seller shops (`GET /shops`)**: Guarded by `ClerkAuthGuard` + `RolesGuard` (`SELLER`, `ADMIN`). `ListShopsHandler` returns non-deleted shops for `sellerId` ordered by `createdAt desc`, including their `address`. Called by `nexcart-fe/src/app/seller/store/storelist/page.tsx` via `getShopsApi`.
-3. **Create shop (`POST /shops/add`)**: Guarded by `ClerkAuthGuard` + `RolesGuard` (`SELLER`, `ADMIN`). `CreateShopHandler` inserts a `Shop` with a nested `Address` record. Called by `nexcart-fe/src/app/seller/store/storelist/_components/add-shop.tsx` via `addNewShopApi`.
+2. **List seller shops (`GET /shops`)**: Guarded by `ClerkAuthGuard` + `RolesGuard` (`SELLER`, `ADMIN`). `ListShopsHandler` returns non-deleted shops for `sellerId` ordered by `createdAt desc`, including their `address`. (`nexcart-fe/src/app/seller/store/**` UI routes were pruned for single-shop scope while backend routes stay unchanged.)
+3. **Create shop (`POST /shops/add`)**: Guarded by `ClerkAuthGuard` + `RolesGuard` (`SELLER`, `ADMIN`). `CreateShopHandler` inserts a `Shop` with a nested `Address` record (`addNewShopApi` in `nexcart-fe/src/features/shop/shop.service.ts`).
 
 ## State changes
 
@@ -86,6 +86,4 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/modules/store/application/queries/list-shops.handler.ts`
 - `nexcart-be/src/modules/store/store.controller.ts`
 - `nexcart-fe/src/app/(buyer)/shop/[id]/page.tsx`
-- `nexcart-fe/src/app/seller/store/storelist/_components/add-shop.tsx`
-- `nexcart-fe/src/app/seller/store/storelist/page.tsx`
 - `nexcart-fe/src/features/shop/shop.service.ts`

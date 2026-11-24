@@ -107,7 +107,7 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 
 - Both `CartController` and `OrderController` are protected by the global `ClerkAuthGuard` and resolve `requireClerkId(user)`; `CartController` `PUT`/`DELETE` and `GET /orders/:orderNumber` still do not verify resource ownership.
 - DTO validation (`nexcart-be/src/modules/sales/application/dtos/sales.dto.ts`): `AddToCartDto` requires `productId`, `sku`, and `quantity >= 1`; `UpdateCartItemDto` requires `quantity >= 0`; `PlaceOrderDto` requires `cartId` and accepts optional `buyerAddressId`, `shippingMethod` (`GHTK | GHN`), `shippingFee >= 0`, and `note`.
-- Frontend/admin contract notes: `nexcart-fe/src/features/cart/cart.service.ts` sends `{ cart_id, product_variant_id, quantity }` to `POST /cart/items`; buyer checkout confirmation calls non-existent `POST /orders/create-momo-payment`; seller orders calls non-existent `PUT /orders/update`; `nexcart-admin/src/app/(dashboard)/orders/page.tsx` is a placeholder page.
+- Frontend/admin contract notes: `nexcart-fe/src/features/cart/cart.service.ts` sends `{ cart_id, product_variant_id, quantity }` to `POST /cart/items`; `PlaceOrderPayload` in `nexcart-fe/src/features/order/order.service.ts` includes `buyerAddressId`, `shippingMethod`, `shippingFee`, and `note`; `nexcart-fe/src/app/(buyer)/cart/page.tsx` renders an ungrouped single-shop cart table; buyer checkout confirmation calls `POST /orders/create-momo-payment`; seller orders UI was pruned; `nexcart-admin/src/app/(dashboard)/orders/page.tsx` is a placeholder page.
 
 ## Error paths
 
@@ -164,7 +164,6 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 - `nexcart-be/src/modules/sales/order.controller.ts`
 - `nexcart-fe/src/app/(buyer)/cart/page.tsx`
 - `nexcart-fe/src/app/(buyer)/checkout/[step]/page.tsx`
-- `nexcart-fe/src/app/seller/orders/page.tsx`
 - `nexcart-fe/src/features/cart/cart.service.ts`
 - `nexcart-fe/src/features/order/order.service.ts`
 - `nexcart-admin/src/app/(dashboard)/orders/page.tsx`

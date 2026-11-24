@@ -51,7 +51,6 @@ const menuItems: MenuItem[] = [
   getItem("Orders", "/orders", <ShoppingCartOutlined />),
   getItem("Users", "/users", <TeamOutlined />, [
     getItem("Customers", "/users/customers", <UserOutlined />),
-    getItem("Sellers", "/users/sellers", <ShopOutlined />),
   ]),
   getItem("System", "/system", <SettingOutlined />, [
     getItem("Settings", "/system/settings", <SettingOutlined />),
@@ -155,18 +154,25 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               style={{
                 width: 32,
                 height: 32,
-                background: "linear-gradient(135deg, #464b9f 0%, #854c9d 100%)",
-                borderRadius: 8,
+                backgroundColor: "#c8f526",
+                borderRadius: 4,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <ShoppingOutlined style={{ color: "#fff", fontSize: 18 }} />
+              <ShoppingOutlined style={{ color: "#0c1738", fontSize: 18 }} />
             </div>
             {!collapsed && (
-              <span style={{ color: "#fff", fontSize: 18, fontWeight: 600 }}>
-                NexCart Admin
+              <span
+                style={{
+                  color: "#f8f9fb",
+                  fontSize: 16,
+                  fontWeight: 700,
+                  letterSpacing: "-0.01em",
+                }}
+              >
+                NexCart Badminton
               </span>
             )}
           </Link>
@@ -197,7 +203,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             position: "sticky",
             top: 0,
             zIndex: 1,
-            boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.03)",
+            borderBottom: "1px solid #d5d9e2",
           }}
         >
           <Button
@@ -215,7 +221,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
               <Space style={{ cursor: "pointer" }}>
                 <Avatar
-                  style={{ backgroundColor: "#464b9f" }}
+                  style={{ backgroundColor: "#0c1738", color: "#c8f526" }}
                   icon={<UserOutlined />}
                 />
                 <span style={{ fontWeight: 500 }}>Admin</span>

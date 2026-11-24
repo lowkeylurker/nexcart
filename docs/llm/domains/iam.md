@@ -112,7 +112,7 @@ Evidence: `nexcart-fe/src/middleware.ts`
 - `ClerkAuthGuard` and `RolesGuard` are both registered globally via `APP_GUARD` in `nexcart-be/src/app.module.ts` (`ClerkAuthGuard` first, then `RolesGuard`); open endpoints opt out via `@Public()`.
 - `CreateAddressDto` requires non-empty `address` and `wardCode`, integer `provinceId` and `districtId`, and optional boolean `isDefault`.
 - `UserDomainService.validateProfileUpdate` rejects whitespace-only names (mapped to `400 Bad Request` in `UserApplicationService`).
-- Observed implementation notes in current source: `nexcart-admin` customer/seller pages (`users/customers/page.tsx`, `users/sellers/page.tsx`) are UI placeholders with no backend calls.
+- Observed implementation notes in current source: `nexcart-admin/src/app/(dashboard)/users/customers/page.tsx` is a UI placeholder with no backend calls (`/users/sellers` was removed in single-shop alignment).
 
 ## Error paths
 
@@ -168,5 +168,4 @@ Evidence: `nexcart-fe/src/middleware.ts`
 - `nexcart-fe/src/hooks/useCurrentUser.ts`
 - `nexcart-fe/src/middleware.ts`
 - `nexcart-admin/src/app/(dashboard)/users/customers/page.tsx`
-- `nexcart-admin/src/app/(dashboard)/users/sellers/page.tsx`
 - `nexcart-admin/src/middleware.ts`

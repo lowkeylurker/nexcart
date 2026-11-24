@@ -1,5 +1,9 @@
 import type { Metadata } from 'next'
-import { Roboto } from 'next/font/google'
+import {
+  Albert_Sans,
+  JetBrains_Mono,
+  Saira_Condensed
+} from 'next/font/google'
 import { ClerkProvider } from '@clerk/nextjs'
 
 import PersistProvider from '@/components/providers/persist-provider'
@@ -12,28 +16,41 @@ import { AuthProvider } from '@/providers/AuthProvider'
 import { QueryProvider } from '@/providers/QueryProvider'
 import './globals.css'
 
-const roboto = Roboto({
-  variable: '--roboto',
-  subsets: ['latin']
+const sairaCondensed = Saira_Condensed({
+  variable: '--font-saira-condensed',
+  subsets: ['latin', 'vietnamese'],
+  weight: ['800']
+})
+
+const albertSans = Albert_Sans({
+  variable: '--font-albert-sans',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700']
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-jetbrains-mono',
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500']
 })
 
 export const metadata: Metadata = {
   title: {
-    default: 'NexCart - Mua sắm trực tuyến',
-    template: '%s | NexCart'
+    default: 'NexCart Badminton — Cửa hàng dụng cụ cầu lông chính hãng',
+    template: '%s | NexCart Badminton'
   },
   description:
-    'NexCart - Nền tảng thương mại điện tử hiện đại với hàng triệu sản phẩm chất lượng. Mua sắm an toàn, giao hàng nhanh chóng.',
+    'Chuyên vợt cầu lông, giày thi đấu, quần áo và phụ kiện chính hãng. Thông số kỹ thuật rõ ràng, căng vợt chuẩn thi đấu và thanh toán an toàn.',
   keywords: [
-    'ecommerce',
-    'mua sắm',
-    'online shopping',
-    'NexCart',
-    'thương mại điện tử'
+    'vợt cầu lông',
+    'giày cầu lông',
+    'phụ kiện cầu lông',
+    'NexCart Badminton',
+    'cửa hàng cầu lông'
   ],
-  authors: [{ name: 'NexCart Team' }],
-  creator: 'NexCart',
-  publisher: 'NexCart',
+  authors: [{ name: 'NexCart Badminton' }],
+  creator: 'NexCart Badminton',
+  publisher: 'NexCart Badminton',
   icons: {
     icon: '/webicon.svg',
     apple: '/webicon.svg'
@@ -42,24 +59,24 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'vi_VN',
     url: 'https://nexcart.com',
-    siteName: 'NexCart',
-    title: 'NexCart - Mua sắm trực tuyến',
+    siteName: 'NexCart Badminton',
+    title: 'NexCart Badminton — Cửa hàng dụng cụ cầu lông chính hãng',
     description:
-      'Nền tảng thương mại điện tử hiện đại với hàng triệu sản phẩm chất lượng.',
+      'Vợt cầu lông, giày thi đấu và phụ kiện chính hãng với thông số rõ ràng.',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'NexCart - Mua sắm trực tuyến'
+        alt: 'NexCart Badminton'
       }
     ]
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'NexCart - Mua sắm trực tuyến',
+    title: 'NexCart Badminton — Cửa hàng dụng cụ cầu lông chính hãng',
     description:
-      'Nền tảng thương mại điện tử hiện đại với hàng triệu sản phẩm chất lượng.',
+      'Vợt cầu lông, giày thi đấu và phụ kiện chính hãng với thông số rõ ràng.',
     images: ['/og-image.png']
   },
   robots: {
@@ -81,14 +98,19 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang='en' suppressHydrationWarning className='custom-scrollbar p-0'>
-      <body className={roboto.className}>
+    <html
+      lang='vi'
+      suppressHydrationWarning
+      className={`${sairaCondensed.variable} ${albertSans.variable} ${jetbrainsMono.variable} custom-scrollbar p-0`}
+    >
+      <body className={albertSans.className}>
         <ClerkProvider>
           <AuthProvider>
             <ThemeProvider
               attribute='class'
-              defaultTheme='system'
-              enableSystem
+              defaultTheme='light'
+              forcedTheme='light'
+              enableSystem={false}
               disableTransitionOnChange
             >
               <QueryProvider>

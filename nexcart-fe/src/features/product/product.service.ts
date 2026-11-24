@@ -1,4 +1,29 @@
-import { CreateProductFormSchemaType } from '@/app/seller/products/add/create-product-form'
+export type CreateProductFormSchemaType = {
+  name: string
+  description: string
+  category_id: number
+  brand_id: number
+  thumbnail_url: File
+  specifications: {
+    field: string
+    content: string
+  }[]
+  product_variants: {
+    sku: string
+    name: string
+    discount: string
+    price: string
+    width: string
+    length: string
+    height: string
+    weight: string
+  }[]
+  shop_product_variants: {
+    shop_id: number
+    product_variant_sku: string
+    stock_quantity: number
+  }[]
+}
 import http from '@/lib/http'
 import { Brand } from '@/types/entities/brand'
 import { Category } from '@/types/entities/category'

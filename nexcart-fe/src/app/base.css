@@ -1,0 +1,80 @@
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.04;
+    font-style: normal;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.font-mono-spec {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display-sport {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.04;
+}
+
+.sport-slot {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-paper-2);
+  border-radius: var(--radius-card);
+  outline: 1px solid var(--color-rule);
+  outline-offset: -1px;
+}
+
+.sport-slot-duotone img {
+  filter: grayscale(1) contrast(1.16);
+}
+
+.sport-slot-duotone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--color-ink) 12%, transparent) 0%,
+    color-mix(in oklch, var(--color-ink) 32%, transparent) 100%
+  );
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

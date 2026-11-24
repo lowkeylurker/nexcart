@@ -1,117 +1,104 @@
 import type { ThemeConfig } from "antd";
 
 /**
- * Ant Design Theme Configuration
- * Colors mapped from the Buyer App (nexcart-fe) design system
+ * Ant Design 6 Theme Configuration — Hallmark Sport (DESIGN.md)
  *
- * Brand Colors:
- * - Primary (mainColor1-600): #464b9f (Indigo)
- * - Primary variants: #9595c9 (100), #8786c0 (200), #6666ae (400), #2f2f89 (800)
- * - Secondary (mainColor2): #854c9d (Purple)
- * - Secondary variants: #ceacd1 (100), #c29bc8 (300)
+ * - Ground: cool concrete #eff2f6 (layout) / #f8f9fb (container)
+ * - Ink: deep blue-black #0c1738
+ * - Signal: Volt #c8f526 (fill under #0c1738 ink only)
+ * - Radius: 4px flat geometry, crisp rules, zero heavy shadows
  */
-
 export const themeConfig: ThemeConfig = {
   token: {
-    // Primary Brand Color (Indigo)
-    colorPrimary: "#464b9f",
-    colorPrimaryHover: "#6666ae",
-    colorPrimaryActive: "#2f2f89",
-    colorPrimaryBg: "#9595c9",
-    colorPrimaryBgHover: "#8786c0",
+    colorPrimary: "#c8f526",
+    colorPrimaryHover: "#b9e81c",
+    colorPrimaryActive: "#a7d513",
+    colorPrimaryBg: "#f2fbd0",
+    colorPrimaryBgHover: "#e7f7aa",
+    colorPrimaryText: "#0c1738",
+    colorPrimaryTextHover: "#0c1738",
+    colorPrimaryTextActive: "#0c1738",
 
-    // Info color (using primary)
-    colorInfo: "#464b9f",
+    colorInfo: "#0c1738",
+    colorSuccess: "#1c7c54",
+    colorWarning: "#b7791f",
+    colorError: "#c53030",
 
-    // Success
-    colorSuccess: "#52c41a",
+    colorLink: "#0c1738",
+    colorLinkHover: "#3e6b17",
+    colorLinkActive: "#0c1738",
 
-    // Warning
-    colorWarning: "#faad14",
-
-    // Error/Destructive
-    colorError: "#ff4d4f",
-
-    // Link color
-    colorLink: "#464b9f",
-    colorLinkHover: "#6666ae",
-    colorLinkActive: "#2f2f89",
-
-    // Border radius (matching rounded look from Buyer App)
-    borderRadius: 6,
-    borderRadiusLG: 8,
+    borderRadius: 4,
+    borderRadiusLG: 4,
     borderRadiusSM: 4,
 
-    // Typography
     fontFamily:
-      'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      'var(--font-albert-sans), "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     fontSize: 14,
-    fontSizeHeading1: 38,
-    fontSizeHeading2: 30,
-    fontSizeHeading3: 24,
-    fontSizeHeading4: 20,
-    fontSizeHeading5: 16,
+    fontSizeHeading1: 36,
+    fontSizeHeading2: 28,
+    fontSizeHeading3: 22,
+    fontSizeHeading4: 18,
+    fontSizeHeading5: 15,
 
-    // Layout
-    colorBgContainer: "#ffffff",
-    colorBgLayout: "#f5f5f5",
-    colorBgElevated: "#ffffff",
+    colorBgContainer: "#f8f9fb",
+    colorBgLayout: "#eff2f6",
+    colorBgElevated: "#f8f9fb",
 
-    // Border
-    colorBorder: "#d9d9d9",
-    colorBorderSecondary: "#f0f0f0",
+    colorBorder: "#b7bcc7",
+    colorBorderSecondary: "#d5d9e2",
 
-    // Text
-    colorText: "#000000e0",
-    colorTextSecondary: "#00000073",
-    colorTextTertiary: "#00000045",
-    colorTextQuaternary: "#00000025",
+    colorText: "#0c1738",
+    colorTextSecondary: "#4b556b",
+    colorTextTertiary: "#6b7387",
+    colorTextQuaternary: "#9ca3b4",
   },
   components: {
     Layout: {
-      headerBg: "#ffffff",
+      headerBg: "#f8f9fb",
       headerHeight: 64,
       headerPadding: "0 24px",
-      bodyBg: "#f5f5f5",
-      siderBg: "#001529",
-      triggerBg: "#002140",
-      triggerColor: "#fff",
+      bodyBg: "#eff2f6",
+      siderBg: "#0c1738",
+      triggerBg: "#15234d",
+      triggerColor: "#f8f9fb",
     },
     Menu: {
-      darkItemBg: "#001529",
-      darkItemSelectedBg: "#464b9f",
+      darkItemBg: "#0c1738",
+      darkItemSelectedBg: "#c8f526",
       darkItemHoverBg: "rgba(255, 255, 255, 0.08)",
-      darkSubMenuItemBg: "#000c17",
-      darkItemColor: "rgba(255, 255, 255, 0.65)",
-      darkItemSelectedColor: "#ffffff",
-      itemBorderRadius: 6,
+      darkSubMenuItemBg: "#081028",
+      darkItemColor: "rgba(248, 249, 251, 0.72)",
+      darkItemSelectedColor: "#0c1738",
+      itemBorderRadius: 4,
     },
     Button: {
-      borderRadius: 6,
+      borderRadius: 4,
       controlHeight: 36,
-      fontWeight: 500,
+      fontWeight: 600,
+      primaryColor: "#0c1738",
     },
     Input: {
-      borderRadius: 6,
+      borderRadius: 4,
       controlHeight: 36,
+      colorBgContainer: "#f8f9fb",
     },
     Select: {
-      borderRadius: 6,
+      borderRadius: 4,
       controlHeight: 36,
     },
     Table: {
-      borderRadius: 8,
-      headerBg: "#fafafa",
-      headerColor: "#000000e0",
-      rowHoverBg: "#f5f5f5",
+      borderRadius: 4,
+      headerBg: "#eff2f6",
+      headerColor: "#0c1738",
+      rowHoverBg: "#eff2f6",
     },
     Card: {
-      borderRadiusLG: 8,
-      boxShadowTertiary:
-        "0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02)",
+      borderRadiusLG: 4,
+      boxShadowTertiary: "none",
     },
     Statistic: {
-      titleFontSize: 14,
+      titleFontSize: 13,
       contentFontSize: 24,
     },
     Form: {

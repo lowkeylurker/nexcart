@@ -115,7 +115,7 @@ export default function ProductsPage() {
         params.append('categoryId', selectedCategory);
       }
       
-      const response = await api.get<ProductsResponse>(`/products?${params.toString()}`);
+      const response = await api.get<ProductsResponse>(`/catalog/products?${params.toString()}`);
       return response.data;
     },
   });

@@ -54,9 +54,9 @@ Evidence: `nexcart-be/src/modules/social/social.controller.ts`, `nexcart-be/src/
 
 ## Flow
 
-1. **Presigned media upload (`GET /social/upload-signature`, `GET /social/thumbnail-signature`)**: Guarded by `ClerkAuthGuard`. Delegates to `StorageService.getPresignedUrl('videos' | 'thumbnails', filename, contentType)` ([STOR-presigned-upload-validation](../integrations/storage.md#stor-presigned-upload-validation)). `nexcart-fe/src/hooks/use-video-upload.ts` validates `video/*`, size `<= 50MB`, and duration `<= 60s`, extracts a JPEG thumbnail via canvas, and uploads both directly to MinIO.
+1. **Presigned media upload (`GET /social/upload-signature`, `GET /social/thumbnail-signature`)**: Guarded by `ClerkAuthGuard`. Delegates to `StorageService.getPresignedUrl('videos' | 'thumbnails', filename, contentType)` ([STOR-presigned-upload-validation](../integrations/storage.md#stor-presigned-upload-validation)).
 2. **Create video review (`POST /social/videos`)**: Guarded by `ClerkAuthGuard`. `CreateVideoReviewHandler` verifies the product exists, checks `duration <= 60`, resolves the internal `User` by `clerkId`, and inserts a `VideoReview` directly in `PUBLISHED` status.
-3. **Video feed (`GET /social/feed`)**: Public endpoint (`GetVideoFeedHandler`) returning cursor-paginated `PUBLISHED` videos (`limit` 1..50, default 10; `sortBy: 'newest' | 'views'`) with aggregated `VIDEO` reaction counts. Called by `nexcart-fe/src/app/(buyer)/feed/page.tsx`.
+3. **Video feed (`GET /social/feed`)**: Public endpoint (`GetVideoFeedHandler`) returning cursor-paginated `PUBLISHED` videos (`limit` 1..50, default 10; `sortBy: 'newest' | 'views'`) with aggregated `VIDEO` reaction counts. (Frontend `/feed`, `@/components/social/*`, and `use-video-upload.ts` were pruned from `nexcart-fe/` per single-shop MVP scope.)
 4. **Comments (`GET /social/comments/:targetId`, `POST /social/comments`)**: `GetCommentsHandler` returns comments for `(targetId, targetType, parentId ?? null)` with reaction counts; `PostCommentHandler` (`ClerkAuthGuard`) validates parent nesting/target match (and video existence when `targetType === 'VIDEO'`) and creates the comment.
 5. **Reactions (`POST /social/react`)**: Guarded by `ClerkAuthGuard`. `ToggleReactionHandler` toggles the composite-key `Reaction` row (`userId_targetId_targetType`).
 
@@ -73,10 +73,10 @@ Evidence: `nexcart-be/src/modules/social/social.controller.ts`, `nexcart-be/src/
 
 ## Authorization & constraints
 
-- Protected by global `ClerkAuthGuard`: `GET /social/upload-signature`, `GET /social/thumbnail-signature`, `POST /social/videos`, `POST /social/comments`, `POST /social/react`. `nexcart-fe/src/hooks/use-video-upload.ts` sends the Clerk Bearer token and unwraps `ResponseInterceptor` envelopes.
+- Protected by global `ClerkAuthGuard`: `GET /social/upload-signature`, `GET /social/thumbnail-signature`, `POST /social/videos`, `POST /social/comments`, `POST /social/react`.
 - Public (`@Public()`): `GET /social/feed`, `GET /social/comments/:targetId` (best-effort optional token hydration forwarding `user?.userId ?? null` when valid).
 - DTO limits: `caption` max 500 chars, `duration` 1..60s (`CreateVideoReviewDto`); `content` max 1000 chars (`PostCommentDto`); `limit` 1..50 (`GetVideoFeedQueryDto`).
-- Observed implementation note: `nexcart-fe/src/app/seller/comments/page.tsx` uses static mock data with no API calls.
+- Observed implementation note: `nexcart-fe/` video feed and seller comment UIs were removed in single-shop alignment (`nexcart-be/` `SocialModule` cleanup deferred).
 
 ## Error paths
 
@@ -109,8 +109,3 @@ Evidence: `nexcart-be/src/modules/social/social.controller.ts`, `nexcart-be/src/
 - `nexcart-be/src/modules/social/social.controller.spec.ts`
 - `nexcart-be/src/modules/social/social.controller.ts`
 - `nexcart-be/src/modules/social/social.module.ts`
-- `nexcart-fe/src/app/(buyer)/feed/page.tsx`
-- `nexcart-fe/src/app/seller/comments/page.tsx`
-- `nexcart-fe/src/components/social/comment-sheet.tsx`
-- `nexcart-fe/src/components/social/video-upload.tsx`
-- `nexcart-fe/src/hooks/use-video-upload.ts`

@@ -71,41 +71,40 @@ export default function ProductListClient({
   const brands = data?.brands || []
 
   return (
-    <div className='container mx-auto py-6'>
-      <div className='relative flex h-full gap-6'>
-        <div className='bg-section sticky top-36 left-0 h-full max-h-full w-[20%] rounded-lg px-6 py-4'>
-          <div className='text-mainColor2-800 text-xl font-medium'>
+    <div className='container mx-auto py-8'>
+      <div className='relative flex h-full flex-col gap-6 lg:flex-row'>
+        <aside className='border-rule bg-paper-2 h-full w-full rounded-[4px] border px-5 py-4 lg:sticky lg:top-28 lg:w-[240px] lg:shrink-0'>
+          <h2 className='font-display-sport text-ink border-ink border-b-2 pb-2 text-xl'>
             Bộ lọc sản phẩm
-          </div>
+          </h2>
 
           <div className='mt-4'>
             <ProductFilterForm categories={categories} brands={brands} />
           </div>
-        </div>
+        </aside>
 
         <div className='flex-1'>
           <div>
-            <div className='mb-4 flex items-end justify-between'>
-              <span className='text-mainColor2-800 text-xl font-medium'>
+            <div className='border-ink mb-5 flex items-end justify-between border-b-2 pb-3'>
+              <h1 className='font-display-sport text-ink text-3xl'>
                 {keyword
-                  ? `Kết quả tìm kiếm cho "${keyword}"`
+                  ? `Kết quả tìm kiếm: "${keyword}"`
                   : 'Tất cả sản phẩm'}
+              </h1>
+              <span className='font-mono-spec text-muted-ink text-xs'>
+                Trang {page}
               </span>
-              <span>Trang {page}</span>
             </div>
 
-            <div className='grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'>
+            <div className='grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4'>
               {!products?.length ? (
-                <div
-                  style={{
-                    textAlign: 'center',
-                    marginTop: '80px',
-                    color: '#555',
-                    width: '100%'
-                  }}
-                >
-                  <h2>Không tìm thấy sản phẩm</h2>
-                  <p>Hãy thử tìm kiếm với từ khóa khác.</p>
+                <div className='text-muted-ink col-span-full py-16 text-center'>
+                  <h2 className='font-display-sport text-ink mb-2 text-2xl'>
+                    Không tìm thấy sản phẩm
+                  </h2>
+                  <p className='text-sm'>
+                    Hãy thử tìm kiếm với từ khóa hoặc bộ lọc khác.
+                  </p>
                 </div>
               ) : (
                 <>

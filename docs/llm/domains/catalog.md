@@ -89,7 +89,7 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 - All `GET` endpoints (`/catalog/products`, `/catalog/products/:slug`, `/categories`, `/categories/:slug`, `/brands`) are marked `@Public()`.
 - `POST /catalog/products` and `POST /catalog/products/:id/publish` require global `ClerkAuthGuard` ([IAM-clerk-auth-guard](iam.md#iam-clerk-auth-guard)) and `RolesGuard` with `Role.SELLER` or `Role.ADMIN` ([IAM-roles-guard](iam.md#iam-roles-guard)); `createProduct` resolves `requireSellerId(user)`, while `publishProduct` forwards `user.sellerId ?? null` and `user.role` so `SELLER` must own the product and `ADMIN` can publish any seller's product.
 - `CreateProductRequestDto` validates `name` (`MinLength(3)`), non-empty `slug`/`description`/`thumbnailUrl`/`sku`, `price >= 0`, `categoryId`, `brandId`, and nested `variants` (`@IsObject()` `@IsOptional()` `attributes`, `0 <= discount <= 100`, `weight > 0`).
-- Observed frontend/admin notes: `nexcart-fe/src/app/seller/products/add/create-product-form.tsx` currently comments out `createProductApi(data)`; `nexcart-admin/src/app/(dashboard)/catalog/products/page.tsx` calls `/products` rather than `/catalog/products`.
+- Observed frontend/admin notes: `nexcart-fe/src/app/seller/**` product management routes were removed during single-shop alignment; `nexcart-admin/src/app/(dashboard)/catalog/products/page.tsx` queries `/catalog/products`.
 
 ## Error paths
 
@@ -127,6 +127,5 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 - `nexcart-be/src/modules/catalog/catalog.module.ts`
 - `nexcart-be/src/modules/catalog/category.controller.ts`
 - `nexcart-fe/src/app/(buyer)/product/[slug]/page.tsx`
-- `nexcart-fe/src/app/seller/products/add/create-product-form.tsx`
 - `nexcart-fe/src/features/product/product.service.ts`
 - `nexcart-admin/src/app/(dashboard)/catalog/products/page.tsx`

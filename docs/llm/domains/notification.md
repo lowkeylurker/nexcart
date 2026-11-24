@@ -53,9 +53,9 @@ Evidence: `nexcart-be/src/modules/notification/notification.controller.ts`, `nex
 
 - `NotificationController` is protected by the global `ClerkAuthGuard` and resolves the internal `userId` via `requireUserId(user)`.
 - `NotificationGateway` is guarded by `WsAuthGuard` (`nexcart-be/src/common/guards/ws-auth.guard.ts`).
-- Observed FE contract notes:
-  - `nexcart-fe/src/features/notification/useNotifications.ts` sends `PUT /notifications/:id/read` while backend exposes `PATCH /notifications/:id/read`.
-  - `nexcart-fe/src/components/feedback/notification/notification.tsx` listens for `'server:newNotification'` while `NotificationGateway` emits `'server:new_notification'`.
+- FE contract alignment:
+  - `nexcart-fe/src/features/notification/useNotifications.ts` and `nexcart-fe/src/hooks/useNotifications.ts` send `PATCH /notifications/:id/read` (matching `NotificationController`).
+  - `nexcart-fe/src/components/feedback/notification/notification.tsx` listens for `'server:new_notification'` (matching `NotificationGateway`).
 - `CreateNotificationDto` validates `userId` (UUID, overwritten by `requireUserId(user)` in controller), `type` (`ORDER_UPDATE | PROMOTION | SYSTEM | ENGAGEMENT`), and non-empty `title` and `message`.
 
 ## Error paths

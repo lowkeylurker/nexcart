@@ -4,11 +4,9 @@ import {
   ColumnDef,
   flexRender,
   getCoreRowModel,
-  getExpandedRowModel,
-  getGroupedRowModel,
   useReactTable
 } from '@tanstack/react-table'
-import { ChevronDown, ChevronUp, EllipsisIcon, Trash2Icon } from 'lucide-react'
+import { EllipsisIcon, Trash2Icon } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -81,7 +79,6 @@ export default function CartPage() {
     }
   }
 
-  // Debounce update API
   useEffect(() => {
     if (!pendingUpdates.size || !isSignedIn) return
     const timer = setTimeout(async () => {
@@ -111,30 +108,17 @@ export default function CartPage() {
             (table.getIsSomePageRowsSelected() && 'indeterminate')
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label='Select all'
+          aria-label='Chọn tất cả'
         />
       ),
       cell: ({ row }) => (
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label='Select row'
+          aria-label='Chọn sản phẩm'
         />
       ),
-      size: 30
-    },
-    {
-      id: 'sellerId',
-      header: 'Người bán',
-      accessorFn: (row) => row.product_variant.product.seller.id,
-      cell: ({ row }) => (
-        <div className='line-clamp-1 text-ellipsis'>
-          {row.original.product_variant.product.seller.name}
-        </div>
-      ),
-      size: 60,
-      enableGrouping: true,
-      enableHiding: true
+      size: 40
     },
     {
       id: 'avatar',
@@ -145,82 +129,77 @@ export default function CartPage() {
           width={64}
           height={64}
           src={row.getValue('avatar') || DEFAULT_IMAGE_URL}
-          alt={row.getValue('name')}
-          className='size-16 rounded object-cover'
+          alt={String(row.getValue('name') || 'Sản phẩm')}
+          className='border-rule bg-paper-2 size-16 rounded-[4px] border object-cover'
         />
       ),
-      size: 64
+      size: 72
     },
     {
       id: 'name',
-      header: 'Tên sản phẩm',
+      header: 'Sản phẩm',
       accessorFn: (row) => row.product_variant.name,
       cell: ({ row }) => (
-        <div className='font-medium'>{row.getValue('name')}</div>
+        <div className='text-ink font-medium'>{row.getValue('name')}</div>
       )
     },
     {
       id: 'price',
-      header: 'Giá sản phẩm',
+      header: 'Đơn giá',
       accessorFn: (row) => row.product_variant.price,
       cell: ({ row }) => (
-        <div>
-          {Number(row.getValue('price')).toLocaleString('vi-VN')}
-          <sup>đ</sup>
+        <div className='font-mono-spec text-sm'>
+          {Number(row.getValue('price')).toLocaleString('vi-VN')}đ
         </div>
       ),
-      size: 80
+      size: 110
     },
     {
       header: 'Số lượng',
       accessorKey: 'quantity',
-      cell: ({ row }) => {
-        return (
-          <div className='flex w-fit items-center justify-between rounded-lg border p-1'>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-7 w-7'
-              onClick={() => {
-                handleChangeQuantity(row.original.product_variant.id, false)
-              }}
-            >
-              <RiSubtractFill className='h-4 w-4' />
-            </Button>
-            <input
-              value={row.getValue('quantity')}
-              readOnly
-              className='w-10 border-none bg-transparent text-center text-sm outline-none'
-            />
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-7 w-7'
-              onClick={() => {
-                handleChangeQuantity(row.original.product_variant.id, true)
-              }}
-            >
-              <IoMdAdd className='h-4 w-4' />
-            </Button>
-          </div>
-        )
-      },
-      size: 80
+      cell: ({ row }) => (
+        <div className='border-rule flex w-fit items-center justify-between rounded-[4px] border p-0.5'>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='h-7 w-7'
+            onClick={() => {
+              handleChangeQuantity(row.original.product_variant.id, false)
+            }}
+          >
+            <RiSubtractFill className='h-4 w-4' />
+          </Button>
+          <input
+            value={row.getValue('quantity')}
+            readOnly
+            className='font-mono-spec w-10 border-none bg-transparent text-center text-sm outline-none'
+          />
+          <Button
+            variant='ghost'
+            size='icon'
+            className='h-7 w-7'
+            onClick={() => {
+              handleChangeQuantity(row.original.product_variant.id, true)
+            }}
+          >
+            <IoMdAdd className='h-4 w-4' />
+          </Button>
+        </div>
+      ),
+      size: 120
     },
     {
       id: 'totalPrice',
       header: () => <div className='text-right'>Thành tiền</div>,
-      cell: ({ row }) => {
-        return (
-          <div className='text-right font-semibold'>
-            {(
-              Number(row.getValue('price')) * Number(row.getValue('quantity'))
-            ).toLocaleString('vi-VN')}
-            <sup>đ</sup>
-          </div>
-        )
-      },
-      size: 80
+      cell: ({ row }) => (
+        <div className='font-mono-spec text-ink text-right font-medium'>
+          {(
+            Number(row.getValue('price')) * Number(row.getValue('quantity'))
+          ).toLocaleString('vi-VN')}
+          đ
+        </div>
+      ),
+      size: 120
     },
     {
       header: () => <div className='text-right'>Thao tác</div>,
@@ -229,15 +208,19 @@ export default function CartPage() {
         <div className='flex items-center justify-end gap-1'>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <div className='cursor-pointer rounded-md p-1.5 transition-all hover:bg-red-200 hover:text-red-500 hover:duration-300 hover:ease-in-out'>
+              <button
+                type='button'
+                className='hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-[4px] p-1.5 transition-colors duration-150'
+                aria-label='Xóa sản phẩm'
+              >
                 <Trash2Icon className='size-4' />
-              </div>
+              </button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Bạn có chắc chắn muốn xóa?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Hành động này sẽ không thể khôi phục.
+                  Hành động này sẽ xóa sản phẩm khỏi giỏ hàng của bạn.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -250,65 +233,47 @@ export default function CartPage() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          <div
-            className='cursor-pointer rounded-md p-1.5 transition-all hover:bg-gray-200 hover:duration-300 hover:ease-in-out'
+          <button
+            type='button'
+            className='hover:bg-paper-2 cursor-pointer rounded-[4px] p-1.5 transition-colors duration-150'
             onClick={() =>
               router.push(
                 `/product/${row.original.product_variant.product.slug}`
               )
             }
+            aria-label='Xem chi tiết'
           >
             <EllipsisIcon className='size-4' />
-          </div>
+          </button>
         </div>
       ),
-      size: 80
+      size: 84
     }
   ]
-
-  const [grouping, setGrouping] = useState(['sellerId'])
-  // const [expanding, setExpanding] = useState<ExpandedState>(true)
 
   const table = useReactTable({
     data: cart?.cart_items || [],
     columns,
-    getCoreRowModel: getCoreRowModel(),
-    getGroupedRowModel: getGroupedRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
-    state: {
-      grouping,
-      expanded: true,
-      columnVisibility: {
-        sellerId: false
-      }
-    },
-    onGroupingChange: setGrouping
-    // onExpandedChange: setExpanding
+    getCoreRowModel: getCoreRowModel()
   })
 
   const totalPrice = () => {
     if (!cart) return 0
-    const rows = table.getRowModel().rows
-    const result = rows.reduce((sum, row) => {
-      let temp = 0
-      if (row.getIsSelected() && !row.getIsGrouped()) {
-        temp += Number(row.getValue('price')) * Number(row.getValue('quantity'))
-      }
-      return sum + temp
+    return table.getRowModel().rows.reduce((sum, row) => {
+      if (!row.getIsSelected()) return sum
+      return sum + Number(row.getValue('price')) * Number(row.getValue('quantity'))
     }, 0)
-    return result
   }
 
   const handleCheckout = () => {
-    const rows = table.getRowModel().rows
-    const selectedRows = rows
-      .filter((row) => row.getIsSelected() && !row.getIsGrouped())
-      .map((row) => {
-        return {
-          product_variant: row.original.product_variant,
-          quantity: Number(row.getValue('quantity'))
-        }
-      })
+    const selectedRows = table
+      .getRowModel()
+      .rows.filter((row) => row.getIsSelected())
+      .map((row) => ({
+        product_variant: row.original.product_variant,
+        quantity: Number(row.getValue('quantity'))
+      }))
+
     if (!selectedRows.length) {
       toast.error('Bạn chưa chọn sản phẩm!')
       return
@@ -321,152 +286,100 @@ export default function CartPage() {
       return
     }
 
-    const order_items: OrderItem[] = selectedRows.map((item) => {
-      return {
-        product_variant: item.product_variant,
-        quantity: item.quantity,
-        price_at_purchase: item.product_variant.price
-      }
-    })
+    const order_items: OrderItem[] = selectedRows.map((item) => ({
+      product_variant: item.product_variant,
+      quantity: item.quantity,
+      price_at_purchase: item.product_variant.price
+    }))
 
     setOrderItems(order_items)
     router.push('/checkout/1')
   }
 
   return (
-    <div className='dark:bg-background bg-muted/30'>
-      <Container className='py-12'>
+    <div className='bg-paper text-ink'>
+      <Container className='py-10'>
         <div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
-          {/* Cart Items Section */}
           <div className='lg:col-span-2'>
-            <h1 className='text-foreground mb-6 text-3xl font-bold tracking-tight'>
-              Giỏ Hàng Của Bạn
+            <h1 className='font-display-sport text-ink border-ink mb-6 border-b-2 pb-3 text-3xl'>
+              Giỏ hàng của bạn
             </h1>
             {!cart || !cart?.cart_items?.length ? (
-              <Card className='border-border/40 shadow-sm'>
-                <CardContent className='p-6'>
-                  <p className='text-muted-foreground text-center'>
+              <Card className='border-rule bg-paper-2 rounded-[4px] border'>
+                <CardContent className='p-8 text-center'>
+                  <p className='text-muted-ink mb-4 text-sm'>
                     Giỏ hàng của bạn đang trống.
                   </p>
+                  <Button
+                    variant='outline'
+                    onClick={() => router.push('/product')}
+                  >
+                    Khám phá sản phẩm
+                  </Button>
                 </CardContent>
               </Card>
             ) : (
-              <Card className='border-border/40 shadow-sm'>
+              <Card className='border-rule bg-paper rounded-[4px] border'>
                 <CardContent className='overflow-x-auto p-4'>
                   <Table className='table-fixed'>
                     <TableHeader>
                       {table.getHeaderGroups().map((headerGroup) => (
                         <TableRow
                           key={headerGroup.id}
-                          className='hover:bg-transparent'
+                          className='border-ink border-b-2 hover:bg-transparent'
                         >
-                          {headerGroup.headers.map((header) => {
-                            return (
-                              <TableHead
-                                key={header.id}
-                                style={{ width: `${header.getSize()}px` }}
-                              >
-                                {header.isPlaceholder
-                                  ? null
-                                  : flexRender(
-                                      header.column.columnDef.header,
-                                      header.getContext()
-                                    )}
-                              </TableHead>
-                            )
-                          })}
+                          {headerGroup.headers.map((header) => (
+                            <TableHead
+                              key={header.id}
+                              style={{ width: `${header.getSize()}px` }}
+                            >
+                              {header.isPlaceholder
+                                ? null
+                                : flexRender(
+                                    header.column.columnDef.header,
+                                    header.getContext()
+                                  )}
+                            </TableHead>
+                          ))}
                         </TableRow>
                       ))}
                     </TableHeader>
                     <TableBody>
-                      {table?.getRowModel().rows?.length ? (
-                        table.getRowModel().rows.map((row) => {
-                          if (row.getIsGrouped()) {
-                            return (
-                              <TableRow
-                                key={row.id}
-                                className='bg-muted/50 hover:bg-muted cursor-pointer'
-                              >
-                                <TableCell colSpan={1}>
-                                  <Checkbox
-                                    checked={row.getIsSelected()}
-                                    onCheckedChange={(value) =>
-                                      row.toggleSelected(!!value)
-                                    }
-                                    aria-label='Select row'
-                                  />
-                                </TableCell>
-                                <TableCell colSpan={columns.length - 3}>
-                                  <div className='flex items-center gap-2'>
-                                    <Image
-                                      src={
-                                        row.subRows[0]?.original.product_variant
-                                          .product.seller.user.avatar
-                                      }
-                                      alt=''
-                                      width={32}
-                                      height={32}
-                                      className='h-8 w-8 rounded-full object-cover'
-                                    />
-                                    <span className='text-sm'>
-                                      {
-                                        row.subRows[0]?.original.product_variant
-                                          .product.seller.name
-                                      }{' '}
-                                      <span className='font-semibold'>
-                                        ({row.subRows.length} sản phẩm)
-                                      </span>
-                                    </span>
-                                  </div>
-                                </TableCell>
-                                <TableCell>
-                                  {row.getCanExpand() && (
-                                    <div className='flex cursor-pointer justify-end'>
-                                      {row.getIsExpanded() ? (
-                                        <ChevronUp className='h-5 w-5' />
-                                      ) : (
-                                        <ChevronDown className='h-5 w-5' />
-                                      )}
-                                    </div>
-                                  )}
-                                </TableCell>
-                              </TableRow>
-                            )
-                          }
-                          return (
-                            <TableRow
-                              key={row.id}
-                              data-state={row.getIsSelected() && 'selected'}
-                            >
-                              {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id}>
-                                  {flexRender(
-                                    cell.column.columnDef.cell,
-                                    cell.getContext()
-                                  )}
-                                </TableCell>
-                              ))}
-                            </TableRow>
-                          )
-                        })
+                      {table.getRowModel().rows.length ? (
+                        table.getRowModel().rows.map((row) => (
+                          <TableRow
+                            key={row.id}
+                            data-state={row.getIsSelected() && 'selected'}
+                          >
+                            {row.getVisibleCells().map((cell) => (
+                              <TableCell key={cell.id}>
+                                {flexRender(
+                                  cell.column.columnDef.cell,
+                                  cell.getContext()
+                                )}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))
                       ) : (
                         <TableRow>
                           <TableCell
                             colSpan={columns.length}
                             className='h-24 text-center'
                           >
-                            No results.
+                            Không có sản phẩm.
                           </TableCell>
                         </TableRow>
                       )}
                     </TableBody>
-                    <TableFooter className='bg-transparent'>
+                    <TableFooter className='border-ink border-t-2 bg-transparent'>
                       <TableRow className='hover:bg-transparent'>
-                        <TableCell colSpan={6}>Tổng thành tiền</TableCell>
-                        <TableCell className='text-right'>
-                          <div className='text-right text-lg font-bold'>
-                            {totalPrice()?.toLocaleString('vi-VN') || 0}
-                            <sup>đ</sup>
+                        <TableCell colSpan={5} className='font-medium'>
+                          Tổng tạm tính
+                        </TableCell>
+                        <TableCell colSpan={2} className='text-right'>
+                          <div className='font-mono-spec text-ink text-lg font-medium'>
+                            {totalPrice()?.toLocaleString('vi-VN') || 0}đ
                           </div>
                         </TableCell>
                       </TableRow>
@@ -477,56 +390,47 @@ export default function CartPage() {
             )}
           </div>
 
-          {/* Order Summary Section */}
           <div className='lg:col-span-1'>
-            <Card className='border-border/40 bg-muted/50 sticky top-32 shadow-sm'>
+            <Card className='border-ink bg-paper-2 sticky top-28 rounded-[4px] border'>
               <CardContent className='p-6'>
-                <h2 className='text-muted-foreground mb-4 text-center text-sm font-semibold tracking-wide uppercase'>
+                <h2 className='font-display-sport text-ink border-ink mb-4 border-b-2 pb-2 text-xl'>
                   Tóm tắt đơn hàng
                 </h2>
 
-                <Separator />
-
-                <div className='my-4 space-y-2 text-sm'>
+                <div className='my-4 space-y-2.5 text-sm'>
                   <div className='flex justify-between'>
-                    <span className='text-muted-foreground'>
-                      Tổng thành tiền
-                    </span>
-                    <span>
-                      {totalPrice()?.toLocaleString('vi-VN') || 0}
-                      <sup>đ</sup>
+                    <span className='text-muted-ink'>Tổng tiền hàng</span>
+                    <span className='font-mono-spec text-ink'>
+                      {totalPrice()?.toLocaleString('vi-VN') || 0}đ
                     </span>
                   </div>
                   <div className='flex justify-between'>
-                    <span className='text-muted-foreground'>
-                      Phí vận chuyển
-                    </span>
-                    <span>
-                      {(0).toLocaleString('vi-VN')}
-                      <sup>đ</sup>
+                    <span className='text-muted-ink'>Phí vận chuyển</span>
+                    <span className='font-mono-spec text-muted-ink'>
+                      Tính khi thanh toán
                     </span>
                   </div>
                   <div className='flex justify-between'>
-                    <span className='text-muted-foreground'>Giảm giá</span>
-                    <span>
-                      {(0).toLocaleString('vi-VN')}
-                      <sup>đ</sup>
-                    </span>
+                    <span className='text-muted-ink'>Giảm giá</span>
+                    <span className='font-mono-spec text-ink'>0đ</span>
                   </div>
                 </div>
 
-                <Separator />
+                <Separator className='bg-rule' />
 
                 <div className='my-4 flex items-end justify-between'>
-                  <span className='font-semibold'>Tổng tiền</span>
-                  <span className='text-primary text-xl font-bold'>
-                    {totalPrice()?.toLocaleString('vi-VN') || 0}
-                    <sup>đ</sup>
+                  <span className='font-semibold'>Tổng cộng</span>
+                  <span className='font-mono-spec text-ink text-xl font-medium'>
+                    {totalPrice()?.toLocaleString('vi-VN') || 0}đ
                   </span>
                 </div>
 
-                <Button onClick={handleCheckout} className='w-full' size='lg'>
-                  Thanh toán
+                <Button
+                  onClick={handleCheckout}
+                  className='font-display-sport w-full text-base'
+                  size='lg'
+                >
+                  Thanh toán ngay
                 </Button>
               </CardContent>
             </Card>

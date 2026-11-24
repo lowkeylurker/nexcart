@@ -1,4 +1,10 @@
-import { AddShopFormSchemaType } from '@/app/seller/store/storelist/_components/add-shop'
+export type AddShopFormSchemaType = {
+  phone: string
+  provinceId: number
+  districtId: number
+  wardCode: string
+  address: string
+}
 import http from '@/lib/http'
 import { Shop } from '@/types/entities/shop'
 import type { ProductListItem } from '@/types/entities/product'

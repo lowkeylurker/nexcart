@@ -277,7 +277,7 @@ export default function CustomTable<T extends { id: number }>({
             className='ml-auto'
             variant='outline'
             onClick={() => {
-              router.push('/seller/products/add')
+              router.push('/product')
             }}
           >
             <PlusIcon

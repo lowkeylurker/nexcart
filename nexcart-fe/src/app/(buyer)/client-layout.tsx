@@ -21,9 +21,9 @@ export default function ClientBuyerLayout({
   }, [pathname])
 
   return (
-    <div className='dark:bg-background bg-[#F5F5FA] pt-[120px]'>
+    <main className='bg-paper flex-1 pt-[106px]'>
       <NProgress isAnimating={apiLoadingCount > 0} key={navKey} />
       {children}
-    </div>
+    </main>
   )
 }

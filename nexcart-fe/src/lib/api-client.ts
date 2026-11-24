@@ -30,7 +30,7 @@ type RequestOptions = {
 const BASE_URL = envConfig.NEXT_PUBLIC_API_ENDPOINT
 
 async function request<T>(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   endpoint: string,
   token?: string | null,
   options?: RequestOptions
@@ -75,7 +75,7 @@ export function useApiClient() {
   const { getToken } = useAuth()
 
   const makeRequest = async <T>(
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     endpoint: string,
     options?: RequestOptions
   ): Promise<T> => {
@@ -90,6 +90,8 @@ export function useApiClient() {
       makeRequest<T>('POST', endpoint, { ...options, body }),
     put: <T>(endpoint: string, body: unknown, options?: RequestOptions) =>
       makeRequest<T>('PUT', endpoint, { ...options, body }),
+    patch: <T>(endpoint: string, body: unknown, options?: RequestOptions) =>
+      makeRequest<T>('PATCH', endpoint, { ...options, body }),
     delete: <T>(endpoint: string, options?: Omit<RequestOptions, 'body'>) =>
       makeRequest<T>('DELETE', endpoint, options)
   }
@@ -109,6 +111,8 @@ export const serverApiClient = {
     request<T>('POST', endpoint, token, { body }),
   put: <T>(endpoint: string, body: unknown, token?: string | null) =>
     request<T>('PUT', endpoint, token, { body }),
+  patch: <T>(endpoint: string, body: unknown, token?: string | null) =>
+    request<T>('PATCH', endpoint, token, { body }),
   delete: <T>(endpoint: string, token?: string | null) =>
     request<T>('DELETE', endpoint, token)
 }

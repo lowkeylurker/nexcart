@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { IoMenu } from 'react-icons/io5'
 
+import { Container } from '@/components/ui/container'
 import {
   Popover,
   PopoverContent,
@@ -12,77 +13,89 @@ import { useCategoriesQuery } from '@/features/category/queries'
 
 export default function MenuBar() {
   const { data: categories = [] } = useCategoriesQuery()
+
   return (
-    <div
-      className='bg-mainColor1-400'
-      style={{
-        boxShadow:
-          'rgba(0, 0, 0, 0.15) 0px 15px 25px, rgba(0, 0, 0, 0.05) 0px 5px 10px'
-      }}
-    >
-      <div className='container mx-auto'>
-        <div className='flex items-center justify-between'>
-          {/* Popover for categories */}
-          <div className='relative'>
-            <Popover>
-              <PopoverTrigger asChild>
-                <button className='hover:text-mainColor1-400 flex cursor-pointer items-center gap-2 rounded-full px-4 py-1 text-white transition-all hover:bg-white'>
-                  <IoMenu className='text-2xl' />
-                  <span>Danh mục</span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className='bg-section w-auto rounded-lg p-1 shadow-xl'>
-                <div className='custom-scrollbar max-h-96 overflow-auto rounded-lg'>
-                  <ul className='mb-2 grid grid-cols-4 gap-y-4 last:mb-0'>
-                    {categories?.map((category) => (
-                      <li key={category.id}>
-                        <Link
-                          href={`/category/${category.slug}`}
-                          className='hover:bg-mainColor1-100 text-mainColor1-700 block cursor-pointer rounded px-3 py-1 font-medium'
-                        >
-                          {category.name}
-                        </Link>
-                        {category.children && category.children.length > 0 && (
-                          <ul className='mt-1 ml-4 space-y-0'>
-                            {category.children.map((child) => (
-                              <li key={child.id}>
-                                <Link
-                                  href={`/category/${child.slug}`}
-                                  className='hover:bg-mainColor1-50 text-mainColor1-600 block cursor-pointer rounded px-1 py-0.5 text-sm'
-                                >
-                                  {child.name}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-          <ul className='flex items-center gap-8 text-sm text-white'>
-            <Link href={'/'}>
-              <li className='hover:text-mainColor1-400 cursor-pointer rounded-full px-4 py-1 transition-all hover:bg-white hover:duration-300 hover:ease-in-out'>
+    <nav className='bg-ink text-paper border-rule-2 border-t'>
+      <Container>
+        <div className='flex h-10 items-center justify-between gap-4'>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type='button'
+                className='bg-signal text-ink flex cursor-pointer items-center gap-2 rounded-[4px] px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-90'
+              >
+                <IoMenu className='text-base' />
+                <span>Danh mục</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className='border-ink bg-paper w-[min(92vw,42rem)] rounded-[4px] border p-4'>
+              <div className='custom-scrollbar max-h-80 overflow-auto'>
+                <ul className='grid grid-cols-2 gap-4 sm:grid-cols-3'>
+                  {categories?.map((category) => (
+                    <li key={category.id}>
+                      <Link
+                        href={`/category/${category.slug}`}
+                        className='text-ink hover:bg-paper-2 block rounded-[4px] px-2 py-1 text-sm font-semibold'
+                      >
+                        {category.name}
+                      </Link>
+                      {category.children && category.children.length > 0 && (
+                        <ul className='border-rule mt-1 ml-2 space-y-0.5 border-l pl-2'>
+                          {category.children.map((child) => (
+                            <li key={child.id}>
+                              <Link
+                                href={`/category/${child.slug}`}
+                                className='text-muted-ink hover:text-ink block rounded-[4px] px-2 py-0.5 text-xs'
+                              >
+                                {child.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <ul className='flex items-center gap-6 text-sm font-medium'>
+            <li>
+              <Link
+                href='/'
+                className='hover:text-signal transition-colors duration-150'
+              >
                 Trang chủ
-              </li>
-            </Link>
-            <Link href={'/product'}>
-              <li className='hover:text-mainColor1-400 cursor-pointer rounded-full px-4 py-1 transition-all hover:bg-white hover:duration-300 hover:ease-in-out'>
-                Sản phẩm
-              </li>
-            </Link>
-            <li className='hover:text-mainColor1-400 cursor-pointer rounded-full px-4 py-1 transition-all hover:bg-white hover:duration-300 hover:ease-in-out'>
-              Giới thiệu
+              </Link>
             </li>
-            <li className='hover:text-mainColor1-400 cursor-pointer rounded-full px-4 py-1 transition-all hover:bg-white hover:duration-300 hover:ease-in-out'>
-              Liên hệ
+            <li>
+              <Link
+                href='/product'
+                className='hover:text-signal transition-colors duration-150'
+              >
+                Sản phẩm
+              </Link>
+            </li>
+            <li>
+              <Link
+                href='/about-us'
+                className='hover:text-signal transition-colors duration-150'
+              >
+                Giới thiệu
+              </Link>
+            </li>
+            <li>
+              <Link
+                href='/faq'
+                className='hover:text-signal transition-colors duration-150'
+              >
+                Hỏi đáp
+              </Link>
             </li>
           </ul>
         </div>
-      </div>
-    </div>
+      </Container>
+    </nav>
   )
 }

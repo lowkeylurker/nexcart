@@ -30,11 +30,10 @@ import {
   DrawerTrigger
 } from '@/components/ui/drawer'
 import { Ratings } from '@/components/ui/ratings'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
 import { useVariantHandling } from '@/contexts/variant-handling-context'
 import { useCart } from '@/hooks/useCart'
+import { cn } from '@/lib/utils'
 import { useAuth } from '@/providers/AuthProvider'
 import { ProductListItem } from '@/types/entities/product'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
@@ -138,18 +137,18 @@ export default function ClientProductCard({
   return (
     <Card
       className={cn(
-        'overflow-hidden transition-shadow',
+        'bg-paper overflow-hidden rounded-[4px] transition-[border-color] duration-150',
         loading
-          ? 'border-none shadow-none'
-          : 'border-border/40 cursor-pointer shadow-sm hover:shadow-md'
+          ? 'border-rule/60'
+          : 'border-rule hover:border-ink cursor-pointer border'
       )}
     >
       <CardContent
-        className='p-0'
-        onClick={() => router.push(`/product/${product?.slug}`)}
+        className='bg-paper-2 border-rule border-b p-0'
+        onClick={() => product && router.push(`/product/${product.slug}`)}
       >
         {loading ? (
-          <Skeleton className='aspect-square w-full' />
+          <Skeleton className='bg-paper-2 aspect-square w-full' />
         ) : (
           <Image
             src={product?.thumbnail_url || DEFAULT_IMAGE_URL}
@@ -162,71 +161,76 @@ export default function ClientProductCard({
       </CardContent>
 
       <CardHeader
-        className='p-4'
-        onClick={() => router.push(`/product/${product?.slug}`)}
+        className='space-y-2 p-4'
+        onClick={() => product && router.push(`/product/${product.slug}`)}
       >
         {loading ? (
-          <Skeleton className='h-8 w-full' />
+          <Skeleton className='bg-paper-2 h-8 w-full' />
         ) : (
-          <CardTitle className='line-clamp-2 min-h-10 text-sm leading-tight font-medium'>
+          <CardTitle className='text-ink line-clamp-2 min-h-10 text-sm leading-snug font-semibold tracking-normal'>
             {product?.name}
           </CardTitle>
         )}
 
         {loading ? (
-          <Skeleton className='h-10' />
+          <Skeleton className='bg-paper-2 h-10' />
         ) : (
           <CardDescription className='space-y-2'>
-            <div className='text-destructive text-lg font-bold'>
-              {averagePrice.toLocaleString()}
-              <sup>đ</sup>
+            <div className='font-mono-spec text-ink text-base font-medium'>
+              {averagePrice.toLocaleString('vi-VN')}đ
             </div>
-            <div className='text-muted-foreground flex items-center justify-between text-xs'>
+            <div className='text-muted-ink flex items-center justify-between text-xs'>
               <div className='flex items-center gap-1.5'>
-                <span>{product?.rating || '0'}</span>
+                <span className='font-mono-spec'>{product?.rating || '0'}</span>
                 <Ratings
                   rating={product?.rating || 0}
                   variant='yellow'
-                  size={14}
+                  size={13}
                 />
               </div>
-              <span>Đã bán: {product?.sold || 0}</span>
+              <span className='font-mono-spec'>
+                Đã bán {product?.sold || 0}
+              </span>
             </div>
           </CardDescription>
         )}
       </CardHeader>
 
-      {!loading && <Separator />}
-
       {loading ? (
-        <Skeleton className='h-4 py-2 pl-4' />
+        <Skeleton className='bg-paper-2 mx-4 mb-3 h-7' />
       ) : (
         <Drawer onAnimationEnd={(open) => handleCloseDrawer(open)}>
           <DrawerTrigger asChild>
-            <CardFooter className='grid cursor-pointer grid-cols-2 p-0 text-center text-sm'>
-              <div
-                className='text-muted-foreground hover:bg-primary hover:text-primary-foreground flex items-center justify-center border-r p-3 transition-colors'
+            <CardFooter className='border-rule grid cursor-pointer grid-cols-2 border-t p-0 text-center text-sm'>
+              <button
+                type='button'
+                className='text-ink hover:bg-signal hover:text-ink border-rule flex cursor-pointer items-center justify-center border-r py-2.5 transition-colors duration-150'
                 onClick={() => setIsAddToCart(true)}
+                aria-label='Thêm vào giỏ hàng'
               >
-                <MdAddShoppingCart className='h-5 w-5' />
-              </div>
+                <MdAddShoppingCart className='h-4 w-4' />
+              </button>
 
-              <div className='text-muted-foreground hover:bg-primary hover:text-primary-foreground flex items-center justify-center p-3 transition-colors'>
-                <BsHandbag className='h-5 w-5' />
-              </div>
+              <button
+                type='button'
+                className='text-ink hover:bg-signal hover:text-ink flex cursor-pointer items-center justify-center py-2.5 transition-colors duration-150'
+                aria-label='Mua ngay'
+              >
+                <BsHandbag className='h-4 w-4' />
+              </button>
             </CardFooter>
           </DrawerTrigger>
           <DrawerContent>
             <DrawerHeader>
               <DrawerTitle>Loại sản phẩm</DrawerTitle>
               <DrawerDescription>
-                Chọn loại sản phẩm trước khi mua hoặc thêm vào giỏ hàng.
+                Chọn phiên bản sản phẩm trước khi mua hoặc thêm vào giỏ hàng.
               </DrawerDescription>
             </DrawerHeader>
 
             <div className='p-4'>
               <div className='mb-6 flex items-center gap-6'>
-                <div className='h-28 w-28 shrink-0 overflow-hidden rounded-lg border'>
+                <div className='border-rule bg-paper-2 h-28 w-28 shrink-0 overflow-hidden rounded-[4px] border'>
                   <Image
                     width={112}
                     height={112}
@@ -236,19 +240,19 @@ export default function ClientProductCard({
                   />
                 </div>
                 <div className='flex flex-col gap-2'>
-                  <div className='line-clamp-2 text-sm font-medium'>
+                  <div className='text-ink line-clamp-2 text-sm font-semibold'>
                     {product?.name}
                   </div>
-                  <div className='text-destructive text-2xl font-bold'>
+                  <div className='font-mono-spec text-ink text-2xl font-medium'>
                     {(
                       product?.product_variants.find(
                         (pv) => pv.id === productVariantId
                       )?.price || averagePrice
-                    )?.toLocaleString()}
-                    <sup>đ</sup>
+                    )?.toLocaleString('vi-VN')}
+                    đ
                   </div>
                   <div className='flex flex-wrap items-center gap-4'>
-                    <div className='flex items-center justify-between rounded-lg border p-1'>
+                    <div className='border-rule flex items-center justify-between rounded-[4px] border p-1'>
                       <Button
                         variant='ghost'
                         size='icon'
@@ -265,7 +269,7 @@ export default function ClientProductCard({
                           setQuantity(parseInt(e.target.value))
                         }}
                         readOnly
-                        className='w-12 border-none text-center text-sm font-semibold outline-none'
+                        className='font-mono-spec w-12 border-none text-center text-sm font-medium outline-none'
                       />
                       <Button
                         variant='ghost'
@@ -281,7 +285,7 @@ export default function ClientProductCard({
                       </Button>
                     </div>
 
-                    <div className='text-muted-foreground text-sm'>
+                    <div className='text-muted-ink font-mono-spec text-sm'>
                       Còn lại:{' '}
                       {totalStockQuantity || '(Chọn loại để hiện số lượng)'}
                     </div>

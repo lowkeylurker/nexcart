@@ -13,9 +13,8 @@ export default async function BuyerLayout({
   return (
     <LoadingProvider>
       <OrderProvider>
-        <div className='font-nunitoSans relative min-h-screen'>
+        <div className='bg-paper text-ink relative flex min-h-screen flex-col'>
           <BuyerHeader />
-
           <ClientBuyerLayout>{children}</ClientBuyerLayout>
           <Footer />
         </div>

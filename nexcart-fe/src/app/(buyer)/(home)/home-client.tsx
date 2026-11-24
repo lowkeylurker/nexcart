@@ -2,29 +2,55 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { FaShippingFast } from 'react-icons/fa'
-import {
-  MdCurrencyExchange,
-  MdHighQuality,
-  MdSupportAgent
-} from 'react-icons/md'
 
-import banner from '@/assets/banner.jpg'
 import { ProductCard } from '@/components/features/product'
 import { RecommendedForYou } from '@/components/features/recommendation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Container } from '@/components/ui/container'
-import { Separator } from '@/components/ui/separator'
-import { SidebarProvider } from '@/components/ui/sidebar'
 import { useCategoriesQuery } from '@/features/category/queries'
 import { useProductsQuery } from '@/features/product/queries'
 import { DEFAULT_ITEMS_PER_PAGE } from '@/utils/constants'
 
 import CarouselCategories from './_components/carousel-categories'
 import CarouselProducts from './_components/carousel-products'
-import CategoryBar from './_components/category-bar'
-import CountDown from './_components/countdown'
+
+const COURT_SPEC_CELLS = [
+  {
+    value: '4U / 83G',
+    label: 'Trọng lượng tiêu chuẩn'
+  },
+  {
+    value: '28 LBS',
+    label: 'Mức căng tối đa'
+  },
+  {
+    value: '100%',
+    label: 'Chính hãng kiểm định'
+  }
+]
+
+const SHOP_POLICIES = [
+  {
+    code: '01',
+    title: 'Giao hàng 1–3 ngày',
+    description: 'Đóng gói chống sốc chuyên dụng cho khung vợt và phụ kiện.'
+  },
+  {
+    code: '02',
+    title: 'Tư vấn thông số',
+    description: 'Chọn đúng điểm cân bằng, độ cứng thân và mức căng phù hợp.'
+  },
+  {
+    code: '03',
+    title: 'Đổi trả trong 7 ngày',
+    description: 'Hoàn tiền hoặc đổi mới minh bạch khi có lỗi từ nhà sản xuất.'
+  },
+  {
+    code: '04',
+    title: 'Bảo hành chính hãng',
+    description: 'Tem kiểm định và chính sách bảo hành đầy đủ theo từng hãng.'
+  }
+]
 
 export default function HomeClient() {
   const { data: categoriesData } = useCategoriesQuery()
@@ -35,198 +61,143 @@ export default function HomeClient() {
   const recommendedProducts = productsData?.products || []
 
   return (
-    <div className='dark:bg-background bg-muted/30'>
-      <Container className='space-y-12 py-12'>
-        {/* Hero Section */}
-        <section className='grid grid-cols-1 gap-6 lg:grid-cols-5'>
-          <SidebarProvider className='dark:bg-sidebar col-span-1 hidden min-h-96 rounded-lg bg-white py-4 pr-1 pl-3 lg:block'>
-            <CategoryBar categories={categories || []} />
-          </SidebarProvider>
-          <div className='col-span-1 lg:col-span-4'>
-            <Image
-              width={undefined}
-              height={416}
-              src={banner}
-              alt='Banner'
-              className='aspect-video w-full rounded-lg object-cover lg:h-96'
-            />
+    <div className='bg-paper text-ink'>
+      <Container className='space-y-14 py-8 lg:py-10'>
+        {/* Stage Hero — above the fold badminton showcase */}
+        <section className='border-ink grid grid-cols-1 items-center gap-8 border-b-2 pb-10 lg:grid-cols-12'>
+          <div className='space-y-6 lg:col-span-7'>
+            <h1 className='font-display-sport text-ink text-5xl leading-[1.02] sm:text-6xl lg:text-7xl'>
+              Vợt thi đấu chuẩn sân đấu
+            </h1>
+            <p className='text-muted-ink max-w-xl text-base leading-relaxed sm:text-lg'>
+              Thông số cân nặng, điểm cân bằng và độ cứng thân vợt minh bạch cho
+              mọi lối đánh.
+            </p>
+            <div className='flex flex-wrap items-center gap-3'>
+              <Link href='/product'>
+                <Button size='lg' className='font-display-sport text-base'>
+                  Mua sắm ngay
+                </Button>
+              </Link>
+              <Link href='#categories'>
+                <Button variant='outline' size='lg'>
+                  Xem danh mục
+                </Button>
+              </Link>
+            </div>
+
+            <div className='border-ink grid grid-cols-3 border-t-2 border-b pt-4 pb-4'>
+              {COURT_SPEC_CELLS.map((cell) => (
+                <div key={cell.value} className='pr-3'>
+                  <div className='font-mono-spec text-ink text-lg font-medium sm:text-xl'>
+                    {cell.value}
+                  </div>
+                  <div className='text-muted-ink mt-1 text-xs'>
+                    {cell.label}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className='lg:col-span-5'>
+            <div className='sport-slot sport-slot-duotone aspect-[4/3] w-full'>
+              <Image
+                src='/images/hero-racket.jpg'
+                alt='Vợt cầu lông graphite chuyên nghiệp NexCart Badminton'
+                width={900}
+                height={675}
+                priority
+                className='h-full w-full object-cover'
+              />
+            </div>
+            <div className='text-muted-ink font-mono-spec mt-2 flex items-center justify-between text-xs'>
+              <span>01 · PRO GRAPHITE SERIES</span>
+              <span>NEXT-GEN FRAME</span>
+            </div>
           </div>
         </section>
 
-        {/* Flash Sales Section */}
-        <Card className='border-border/40 shadow-sm'>
-          <CardContent className='p-6'>
-            <div className='mb-4 flex items-center gap-2'>
-              <div className='bg-destructive h-6 w-1.5 rounded-sm'></div>
-              <span className='text-muted-foreground text-sm font-medium'>
-                Hôm nay
-              </span>
-            </div>
-
-            <div className='mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-16'>
-              <h2 className='text-destructive text-2xl font-semibold tracking-tight'>
-                Flash Sales!
-              </h2>
-              <CountDown />
-            </div>
-
-            <CarouselProducts bestSellingProducts={bestSellingProducts} />
-
-            <div className='mt-6 flex items-center justify-center'>
-              <Link href='/product'>
-                <Button size='lg'>Xem tất cả</Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Categories Section */}
-        <Card className='border-border/40 shadow-sm'>
-          <CardContent className='p-6'>
-            <div className='mb-2 flex items-center gap-2'>
-              <div className='bg-primary h-6 w-1.5 rounded-sm'></div>
-              <span className='text-muted-foreground text-sm font-medium'>
-                Danh mục
-              </span>
-            </div>
-
-            <h2 className='mb-6 text-2xl font-semibold tracking-tight'>
-              Duyệt danh mục sản phẩm
+        {/* Categories */}
+        <section id='categories' className='space-y-6'>
+          <div className='border-ink flex items-end justify-between border-b-2 pb-3'>
+            <h2 className='font-display-sport text-ink text-3xl sm:text-4xl'>
+              Danh mục dụng cụ
             </h2>
+            <Link
+              href='/product'
+              className='text-ink hover:text-accent-deep text-sm font-medium underline underline-offset-4'
+            >
+              Xem tất cả
+            </Link>
+          </div>
+          <CarouselCategories categories={categories} />
+        </section>
 
-            <CarouselCategories categories={categories} />
-          </CardContent>
-        </Card>
+        {/* Featured & Best Selling */}
+        <section className='space-y-6'>
+          <div className='border-ink flex items-end justify-between border-b-2 pb-3'>
+            <h2 className='font-display-sport text-ink text-3xl sm:text-4xl'>
+              Sản phẩm nổi bật
+            </h2>
+            <Link href='/product'>
+              <Button variant='outline' size='sm'>
+                Xem tất cả
+              </Button>
+            </Link>
+          </div>
+          <CarouselProducts bestSellingProducts={bestSellingProducts} />
+        </section>
 
-        {/* Best Selling Section */}
-        <Card className='border-border/40 shadow-sm'>
-          <CardContent className='p-6'>
-            <div className='mb-2 flex items-center gap-2'>
-              <div className='bg-primary h-6 w-1.5 rounded-sm'></div>
-              <span className='text-muted-foreground text-sm font-medium'>
-                Tháng này
-              </span>
-            </div>
-
-            <div className='mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
-              <h2 className='text-2xl font-semibold tracking-tight'>
-                Sản phẩm bán chạy
-              </h2>
-              <Link href='/product'>
-                <Button size='lg'>Xem tất cả</Button>
-              </Link>
-            </div>
-
-            <Separator className='mb-6' />
-
-            <CarouselProducts bestSellingProducts={bestSellingProducts} />
-          </CardContent>
-        </Card>
-
-        {/* Policies Section */}
-        <Card className='border-border/40 shadow-sm'>
-          <CardContent className='p-6'>
-            <div className='mb-4 flex items-center gap-2'>
-              <div className='bg-primary h-6 w-1.5 rounded-sm'></div>
-              <span className='text-muted-foreground text-sm font-medium'>
-                Chính sách của chúng tôi
-              </span>
-            </div>
-
-            <div className='grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4'>
-              <div className='flex flex-col items-center text-center'>
-                <FaShippingFast className='text-primary mb-4 h-10 w-10' />
-                <h3 className='mb-2 text-lg font-semibold'>
-                  Giao hàng nhanh chóng
+        {/* Editorial Court Assurance Row */}
+        <section className='border-ink border-t-2 border-b'>
+          <div className='divide-rule grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4'>
+            {SHOP_POLICIES.map((item) => (
+              <div key={item.code} className='space-y-2 p-5'>
+                <div className='font-mono-spec text-muted-ink text-xs'>
+                  {item.code}
+                </div>
+                <h3 className='font-display-sport text-ink text-xl'>
+                  {item.title}
                 </h3>
-                <p className='text-muted-foreground text-sm'>
-                  Chúng tôi cam kết giao hàng nhanh chóng trong 1-3 ngày làm
-                  việc, đảm bảo đơn hàng đến tay bạn an toàn và đúng hẹn. Hỗ trợ
-                  nhiều phương thức vận chuyển linh hoạt, theo dõi đơn hàng dễ
-                  dàng
+                <p className='text-muted-ink text-sm leading-relaxed'>
+                  {item.description}
                 </p>
               </div>
-              <div className='flex flex-col items-center text-center'>
-                <MdSupportAgent className='text-primary mb-4 h-10 w-10' />
-                <h3 className='mb-2 text-lg font-semibold'>
-                  Hỗ trợ trực tuyến
-                </h3>
-                <p className='text-muted-foreground text-sm'>
-                  Chúng tôi luôn sẵn sàng hỗ trợ bạn 24/7 qua chat, email và
-                  hotline. Đội ngũ chăm sóc khách hàng chuyên nghiệp sẽ giải đáp
-                  mọi thắc mắc nhanh chóng, giúp bạn có trải nghiệm mua sắm tốt
-                  nhất!
-                </p>
-              </div>
-              <div className='flex flex-col items-center text-center'>
-                <MdCurrencyExchange className='text-primary mb-4 h-10 w-10' />
-                <h3 className='mb-2 text-lg font-semibold'>
-                  Hoàn tiền nhanh chóng
-                </h3>
-                <p className='text-muted-foreground text-sm'>
-                  Chúng tôi cam kết hoàn tiền dễ dàng, nhanh chóng trong vòng
-                  3-5 ngày làm việc nếu sản phẩm không đúng như mô tả hoặc có
-                  lỗi từ nhà sản xuất. Quy trình đơn giản, minh bạch, đảm bảo
-                  quyền lợi tốt nhất cho khách hàng!
-                </p>
-              </div>
-              <div className='flex flex-col items-center text-center'>
-                <MdHighQuality className='text-primary mb-4 h-10 w-10' />
-                <h3 className='mb-2 text-lg font-semibold'>
-                  Sản phẩm chất lượng cao
-                </h3>
-                <p className='text-muted-foreground text-sm'>
-                  Chúng tôi cam kết cung cấp sản phẩm chính hãng, chất lượng
-                  cao, được kiểm định kỹ lưỡng trước khi giao đến tay khách
-                  hàng. Mỗi sản phẩm đều đảm bảo độ bền, kiểu dáng đẹp và an
-                  toàn khi sử dụng.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            ))}
+          </div>
+        </section>
 
         {/* Personalized Recommendations */}
         <RecommendedForYou />
 
-        {/* Recommended Products Section */}
-        <Card className='border-border/40 shadow-sm'>
-          <CardContent className='p-6'>
-            <div className='mb-2 flex items-center gap-2'>
-              <div className='bg-primary h-6 w-1.5 rounded-sm'></div>
-              <span className='text-muted-foreground text-sm font-medium'>
-                Sản phẩm
-              </span>
-            </div>
+        {/* Catalog Grid */}
+        <section className='space-y-6 pb-4'>
+          <div className='border-ink flex items-end justify-between border-b-2 pb-3'>
+            <h2 className='font-display-sport text-ink text-3xl sm:text-4xl'>
+              Khám phá cửa hàng
+            </h2>
+            <Link href='/product'>
+              <Button size='sm'>Xem tất cả</Button>
+            </Link>
+          </div>
 
-            <div className='mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
-              <h2 className='text-2xl font-semibold tracking-tight'>
-                Khám phá các sản phẩm của chúng tôi
-              </h2>
-              <Link href='/product'>
-                <Button size='lg'>Xem tất cả</Button>
-              </Link>
-            </div>
-
-            <Separator className='mb-6' />
-
-            <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4'>
-              {recommendedProducts.length > 0
-                ? recommendedProducts
-                    .slice(0, DEFAULT_ITEMS_PER_PAGE)
-                    .map((product) => (
-                      <ProductCard
-                        product={product}
-                        key={product.id}
-                        loading={false}
-                      />
-                    ))
-                : [...Array(12)].map((_, index) => (
-                    <ProductCard product={null} loading={true} key={index} />
-                  ))}
-            </div>
-          </CardContent>
-        </Card>
+          <div className='grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4'>
+            {recommendedProducts.length > 0
+              ? recommendedProducts
+                  .slice(0, DEFAULT_ITEMS_PER_PAGE)
+                  .map((product) => (
+                    <ProductCard
+                      product={product}
+                      key={product.id}
+                      loading={false}
+                    />
+                  ))
+              : [...Array(8)].map((_, index) => (
+                  <ProductCard product={null} loading={true} key={index} />
+                ))}
+          </div>
+        </section>
       </Container>
     </div>
   )

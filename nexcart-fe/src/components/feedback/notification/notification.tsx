@@ -39,7 +39,7 @@ export default function Notification() {
   useEffect(() => {
     if (notificationSocket) {
       notificationSocket.on(
-        'server:newNotification',
+        'server:new_notification',
         (payload: SocketPayload) => {
           setHasNewNotification(true)
           refetch()
@@ -51,7 +51,7 @@ export default function Notification() {
       )
 
       return () => {
-        notificationSocket.off('server:newNotification')
+        notificationSocket.off('server:new_notification')
         notificationSocket.off('connect_error')
       }
     }

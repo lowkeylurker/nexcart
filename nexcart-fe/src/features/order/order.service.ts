@@ -9,6 +9,10 @@ export const ORDER_API_PREFIX = '/orders'
 export type PlaceOrderPayload = {
   cartId: string
   idempotencyKey?: string
+  buyerAddressId?: number
+  shippingMethod?: ShippingMethod
+  shippingFee?: number
+  note?: string
 }
 
 export type AddOrderPayload = {

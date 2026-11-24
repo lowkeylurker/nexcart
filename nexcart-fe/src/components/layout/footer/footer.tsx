@@ -1,115 +1,110 @@
-import {
-  FaFacebook,
-  FaInstagram,
-  FaLinkedin,
-  FaTwitter,
-  FaYoutube
-} from 'react-icons/fa'
+import Link from 'next/link'
 
-import { ModeToggle } from '@/components/shared/mode-toggle'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Container } from '@/components/ui/container'
 import { Separator } from '@/components/ui/separator'
 
 export default function Footer() {
   return (
-    <footer className='bg-mainColor1-400/95 pt-12 pb-6 text-white'>
-      <footer className='container mx-auto'>
-        <div className='grid grid-cols-5'>
-          {/* Customer Support */}
-          <div className=''>
-            <h3 className='mb-2 text-lg font-medium'>Chăm sóc khách hàng</h3>
-            <ul className='flex flex-col gap-1 text-sm'>
-              <li>Trung tâm trợ giúp</li>
-              <li>Blog</li>
-              <li>Mall</li>
-              <li>Hướng dẫn mua hàng</li>
-              <li>Trả hàng & hoàn tiền</li>
+    <footer className='bg-ink text-paper border-ink border-t-2 pt-12 pb-8'>
+      <Container>
+        <div className='grid grid-cols-1 gap-8 md:grid-cols-4'>
+          <div className='space-y-3'>
+            <div className='flex items-center gap-2'>
+              <span className='bg-signal text-ink font-display-sport inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-sm'>
+                NC
+              </span>
+              <span className='font-display-sport text-xl tracking-tight'>
+                NEXCART BADMINTON
+              </span>
+            </div>
+            <p className='text-paper/75 text-sm leading-relaxed'>
+              Cửa hàng chuyên vợt cầu lông, giày thi đấu và phụ kiện chính
+              hãng với thông số kỹ thuật minh bạch.
+            </p>
+          </div>
+
+          <div>
+            <h3 className='font-display-sport mb-3 text-base tracking-wide'>
+              Mua sắm
+            </h3>
+            <ul className='text-paper/80 space-y-2 text-sm'>
+              <li>
+                <Link href='/product' className='hover:text-signal'>
+                  Tất cả sản phẩm
+                </Link>
+              </li>
+              <li>
+                <Link href='/cart' className='hover:text-signal'>
+                  Giỏ hàng
+                </Link>
+              </li>
+              <li>
+                <Link href='/about-us' className='hover:text-signal'>
+                  Giới thiệu cửa hàng
+                </Link>
+              </li>
+              <li>
+                <Link href='/faq' className='hover:text-signal'>
+                  Câu hỏi thường gặp
+                </Link>
+              </li>
             </ul>
           </div>
 
-          {/* About Us */}
-          <div className=''>
-            <h3 className='mb-2 text-lg font-medium'>Về chúng tôi</h3>
-            <ul className='flex flex-col gap-1 text-sm'>
+          <div>
+            <h3 className='font-display-sport mb-3 text-base tracking-wide'>
+              Chính sách
+            </h3>
+            <ul className='text-paper/80 space-y-2 text-sm'>
               <li>
-                <a href='/about'>Giới thiệu về công ty</a>
+                <Link
+                  href='/policies/terms-of-service'
+                  className='hover:text-signal'
+                >
+                  Điều khoản dịch vụ
+                </Link>
               </li>
               <li>
-                <a href='/careers'>Tuyển dụng</a>
+                <Link
+                  href='/policies/privacy-policy'
+                  className='hover:text-signal'
+                >
+                  Chính sách bảo mật
+                </Link>
               </li>
               <li>
-                <a href='/terms'>Điều khoản sử dụng</a>
-              </li>
-              <li>
-                <a href='/privacy'>Chính sách bảo mật</a>
+                <Link
+                  href='/policies/refund-policy'
+                  className='hover:text-signal'
+                >
+                  Đổi trả & hoàn tiền
+                </Link>
               </li>
             </ul>
           </div>
 
-          {/* Contact */}
-          <div className=''>
-            <h3 className='mb-2 text-lg font-medium'>Liên hệ</h3>
-            <div className='flex flex-col gap-1 text-sm'>
-              <p>Địa chỉ: Số 123, Đường ABC, Thành phố XYZ</p>
-              <p>Điện thoại: 0123 456 789</p>
-              <p>Email: support@example.com</p>
-            </div>
-          </div>
-
-          {/* Follow Us */}
-          <div className=''>
-            <h3 className='mb-2 text-lg font-medium'>Theo dõi chúng tôi</h3>
-            <div className='flex flex-col gap-1 text-sm'>
-              <div className='flex items-center gap-2'>
-                <FaFacebook /> <span>Facebook</span>
-              </div>
-              <div className='flex items-center gap-2'>
-                <FaInstagram /> <span>Instagram</span>
-              </div>
-              <div className='flex items-center gap-2'>
-                <FaTwitter /> <span>Twitter</span>
-              </div>
-              <div className='flex items-center gap-2'>
-                <FaYoutube /> <span>YouTube</span>
-              </div>
-              <div className='flex items-center gap-2'>
-                <FaLinkedin /> <span>LinkedIn</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Newsletter Subscription */}
-          <div className=''>
-            <h3 className='mb-2 text-lg font-medium'>Đăng ký nhận tin</h3>
-            <form className='mb-4 flex items-center gap-1'>
-              <Input
-                type='email'
-                className='text-white placeholder:text-white/50'
-                placeholder='Nhập email của bạn'
-                required
-              />
-              <Button
-                type='submit'
-                className='bg-mainColor2-800 hover:bg-mainColor2-800/80'
-              >
-                Đăng ký
-              </Button>
-            </form>
-            <div className='flex items-center gap-4'>
-              <span>Chế độ: </span>
-              <ModeToggle />
+          <div>
+            <h3 className='font-display-sport mb-3 text-base tracking-wide'>
+              Liên hệ cửa hàng
+            </h3>
+            <div className='text-paper/80 space-y-2 text-sm'>
+              <p>TP. Hồ Chí Minh, Việt Nam</p>
+              <p className='font-mono-spec text-xs'>Hotline: 1900 6868</p>
+              <p className='font-mono-spec text-xs'>support@nexcart.vn</p>
+              <p className='font-mono-spec text-paper/65 text-xs'>
+                08:00 - 21:00 mỗi ngày
+              </p>
             </div>
           </div>
         </div>
 
-        <Separator className='my-6' />
+        <Separator className='bg-rule-2 my-8' />
 
-        {/* Bottom Footer */}
-        <div className='text-center text-sm'>
-          <p>© 2024 Công ty TNHH LEVI. Tất cả các quyền được bảo lưu.</p>
+        <div className='text-paper/65 flex flex-col items-center justify-between gap-2 text-xs sm:flex-row'>
+          <p>© 2026 NexCart Badminton. Bảo lưu mọi quyền.</p>
+          <p className='font-mono-spec'>SINGLE-SHOP BADMINTON CATALOG</p>
         </div>
-      </footer>
+      </Container>
     </footer>
   )
 }
