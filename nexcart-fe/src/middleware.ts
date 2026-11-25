@@ -12,7 +12,6 @@ const isPublicRoute = createRouteMatcher([
   '/product(.*)',
   '/category(.*)',
   '/search(.*)',
-  '/shop(.*)',
   '/cart(.*)',
   '/sign-in(.*)',
   '/sign-up(.*)',

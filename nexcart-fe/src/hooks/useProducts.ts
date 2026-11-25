@@ -75,16 +75,3 @@ export function useProductDetails(slug: string | undefined) {
     enabled: !!slug
   })
 }
-
-/**
- * Hook to fetch seller products
- */
-export function useSellerProducts(sellerId: string | undefined) {
-  const api = useApiClient()
-
-  return useQuery({
-    queryKey: ['products', 'store', sellerId],
-    queryFn: () => api.get<GetProductsResponse>(`${CATALOG_PREFIX}/products`),
-    enabled: !!sellerId
-  })
-}

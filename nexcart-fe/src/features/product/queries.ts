@@ -1,11 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import {
-  createProductApi,
   getProductDetailsApi,
   getProductsApi,
-  getProductsWithFiltersApi,
-  getSellerProductsApi
+  getProductsWithFiltersApi
 } from './product.service'
 
 export const productKeys = {
@@ -14,22 +12,13 @@ export const productKeys = {
   list: (params?: string) => [...productKeys.lists(), params ?? 'all'] as const,
   details: () => [...productKeys.all, 'detail'] as const,
   detail: (slug: string | undefined) =>
-    [...productKeys.details(), slug ?? 'unknown'] as const,
-  seller: (sellerId: string | undefined) =>
-    [...productKeys.all, 'seller', sellerId ?? 'unknown'] as const
+    [...productKeys.details(), slug ?? 'unknown'] as const
 }
 
 export const useProductsQuery = () =>
   useQuery({
     queryKey: productKeys.list(),
     queryFn: () => getProductsApi()
-  })
-
-export const useSellerProductsQuery = (sellerId?: string) =>
-  useQuery({
-    queryKey: productKeys.seller(sellerId),
-    queryFn: () => getSellerProductsApi(String(sellerId)),
-    enabled: !!sellerId
   })
 
 export const useProductsWithFiltersQuery = (searchPath = '') =>
@@ -44,14 +33,3 @@ export const useProductDetailsQuery = (slug?: string, enabled = true) =>
     queryFn: () => getProductDetailsApi(String(slug)),
     enabled: !!slug && enabled
   })
-
-export const useCreateProductMutation = () => {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: createProductApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: productKeys.lists() })
-    }
-  })
-}
