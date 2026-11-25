@@ -13,31 +13,19 @@ export default async function ProductList({ searchParams }: any) {
 
   const queryClient = createQueryClient()
 
-  const searchObject: {
-    page?: number
-    'q[name]'?: string
-    'q[rating]'?: string
-    'q[minPrice]'?: string
-    'q[maxPrice]'?: string
-    'q[categoryId]'?: string
-    'q[brandId]'?: string
-  } = {
-    page: Number(params.page) || 1
+  const searchObject: Record<string, string> = {
+    page: String(Number(params.page) || 1)
   }
 
-  if (params.keyword) searchObject['q[name]'] = params.keyword
-  if (params.rating) searchObject['q[rating]'] = params.rating
-  if (params.minPrice && params.maxPrice) {
-    searchObject['q[minPrice]'] = params.minPrice
-    searchObject['q[maxPrice]'] = params.maxPrice
-  }
-  if (params.categoryId) searchObject['q[categoryId]'] = params.categoryId
-  if (params.brandId) searchObject['q[brandId]'] = params.brandId
+  if (params.keyword) searchObject.search = params.keyword
+  if (params.search) searchObject.search = params.search
+  if (params.rating) searchObject.rating = params.rating
+  if (params.minPrice) searchObject.minPrice = params.minPrice
+  if (params.maxPrice) searchObject.maxPrice = params.maxPrice
+  if (params.categoryId) searchObject.categoryId = params.categoryId
+  if (params.brandId) searchObject.brandId = params.brandId
 
-  const searchPath = Object.entries(searchObject)
-    .map(([key, value]) => `${key}=${value}`)
-    .join('&')
-  const queryString = searchPath ? `?${searchPath}` : ''
+  const queryString = `?${new URLSearchParams(searchObject).toString()}`
 
   await queryClient.prefetchQuery({
     queryKey: productKeys.list(queryString),

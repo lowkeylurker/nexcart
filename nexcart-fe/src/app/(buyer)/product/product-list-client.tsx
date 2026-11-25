@@ -33,33 +33,18 @@ export default function ProductListClient({
   const brandId = searchParams.brandId
 
   const searchPath = useMemo(() => {
-    const searchObject: {
-      page?: number
-      'q[name]'?: string
-      'q[rating]'?: string
-      'q[minPrice]'?: string
-      'q[maxPrice]'?: string
-      'q[categoryId]'?: string
-      'q[brandId]'?: string
-    } = {
-      page: page
+    const searchObject: Record<string, string> = {
+      page: String(page)
     }
 
-    if (keyword) searchObject['q[name]'] = keyword
-    if (rating) searchObject['q[rating]'] = rating
+    if (keyword) searchObject.search = keyword
+    if (rating) searchObject.rating = rating
+    if (minPrice) searchObject.minPrice = minPrice
+    if (maxPrice) searchObject.maxPrice = maxPrice
+    if (categoryId) searchObject.categoryId = categoryId
+    if (brandId) searchObject.brandId = brandId
 
-    if (minPrice && maxPrice) {
-      searchObject['q[minPrice]'] = minPrice
-      searchObject['q[maxPrice]'] = maxPrice
-    }
-    if (categoryId) searchObject['q[categoryId]'] = categoryId
-
-    if (brandId) searchObject['q[brandId]'] = brandId
-
-    const queryString = Object.entries(searchObject)
-      .map(([key, value]) => `${key}=${value}`)
-      .join('&')
-
+    const queryString = new URLSearchParams(searchObject).toString()
     return queryString ? `?${queryString}` : ''
   }, [brandId, categoryId, keyword, maxPrice, minPrice, page, rating])
 

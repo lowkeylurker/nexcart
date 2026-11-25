@@ -12,7 +12,7 @@ import {
 
 import { CreateProductRequestDto } from './application/dtos/create-product.request.dto'
 import { UpdateProductRequestDto } from './application/dtos/update-product.request.dto'
-import { CatalogService } from './catalog.service'
+import { CatalogService, ProductSortOption } from './catalog.service'
 
 import { Role } from '~/common/constants/roles.enum'
 import { Roles } from '~/common/decorators/roles.decorator'
@@ -28,19 +28,52 @@ export class ProductController {
   @Get()
   async listProducts(
     @Query('categoryId') categoryId?: string,
+    @Query('categories') categories?: string,
     @Query('brandId') brandId?: string,
+    @Query('brands') brands?: string,
     @Query('status') status?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
-    @Query('search') search?: string
+    @Query('search') search?: string,
+    @Query('q') q?: string | Record<string, string>,
+    @Query('minPrice') minPrice?: string,
+    @Query('maxPrice') maxPrice?: string,
+    @Query('rating') rating?: string,
+    @Query('sort') sort?: ProductSortOption
   ) {
+    const legacyQ = typeof q === 'object' && q !== null ? q : {}
+    const parseIntOpt = (val?: string): number | undefined => {
+      if (!val) return undefined
+      const parsed = parseInt(val, 10)
+      return Number.isNaN(parsed) ? undefined : parsed
+    }
+    const parseIdList = (val?: string): number[] | undefined => {
+      if (!val) return undefined
+      const ids = val
+        .split(',')
+        .map((item) => parseInt(item.trim(), 10))
+        .filter((num) => !Number.isNaN(num) && num > 0)
+      return ids.length > 0 ? ids : undefined
+    }
+
+    const resolvedSearch =
+      search || (typeof q === 'string' ? q : legacyQ.name || undefined)
+
     return this.catalogService.listProducts({
-      categoryId: categoryId ? parseInt(categoryId, 10) : undefined,
-      brandId: brandId ? parseInt(brandId, 10) : undefined,
+      categoryId: parseIntOpt(
+        categoryId || legacyQ.categoryId || legacyQ.category_id
+      ),
+      categoryIds: parseIdList(categories),
+      brandId: parseIntOpt(brandId || legacyQ.brandId || legacyQ.brand_id),
+      brandIds: parseIdList(brands),
       status,
-      page: page ? parseInt(page, 10) : 1,
-      limit: limit ? parseInt(limit, 10) : 20,
-      search
+      page: parseIntOpt(page) ?? 1,
+      limit: parseIntOpt(limit) ?? 20,
+      search: resolvedSearch,
+      minPrice: parseIntOpt(minPrice || legacyQ.minPrice),
+      maxPrice: parseIntOpt(maxPrice || legacyQ.maxPrice),
+      rating: parseIntOpt(rating || legacyQ.rating),
+      sort
     })
   }
 

@@ -239,4 +239,93 @@ describe('CatalogService', () => {
       expect(details.variants[1].stock).toBe(5)
     })
   })
+
+  describe('listProducts', () => {
+    it('filters by effective price range, sorting, and returns categories and brands', async () => {
+      const prisma = {
+        product: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: 1,
+              sku: 'P1',
+              name: 'Astrox 100ZZ',
+              slug: 'astrox-100zz',
+              thumbnailUrl: 'p1.jpg',
+              rating: 5,
+              sold: 10,
+              categoryId: 1,
+              brandId: 1,
+              createdAt: new Date(),
+              category: { name: 'Vợt cầu lông' },
+              brand: { name: 'Yonex' },
+              productVariants: [
+                {
+                  id: 11,
+                  sku: 'P1-4U',
+                  name: '4U',
+                  price: 4000000,
+                  discount: 0,
+                  shopProductVariants: []
+                }
+              ]
+            },
+            {
+              id: 2,
+              sku: 'P2',
+              name: 'Halbertec 8000',
+              slug: 'halbertec-8000',
+              thumbnailUrl: 'p2.jpg',
+              rating: 4,
+              sold: 25,
+              categoryId: 1,
+              brandId: 2,
+              createdAt: new Date(),
+              category: { name: 'Vợt cầu lông' },
+              brand: { name: 'Li-Ning' },
+              productVariants: [
+                {
+                  id: 22,
+                  sku: 'P2-4U',
+                  name: '4U',
+                  price: 2500000,
+                  discount: 10,
+                  shopProductVariants: []
+                }
+              ]
+            }
+          ]),
+          count: jest.fn().mockResolvedValue(2)
+        },
+        category: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { id: 1, name: 'Vợt cầu lông', slug: 'vot-cau-long' }
+            ])
+        },
+        brand: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 1, name: 'Yonex', slug: 'yonex' }])
+        },
+        inventoryItem: {
+          findMany: jest.fn().mockResolvedValue([])
+        }
+      } as unknown as PrismaService
+
+      const service = new CatalogService(prisma)
+      const res = await service.listProducts({
+        minPrice: 2000000,
+        maxPrice: 3000000,
+        sort: 'price_asc'
+      })
+
+      expect(res.total).toBe(1)
+      expect(res.products).toHaveLength(1)
+      expect(res.products[0].sku).toBe('P2')
+      expect(res.products[0].price).toBe(2250000)
+      expect(res.categories).toHaveLength(1)
+      expect(res.brands).toHaveLength(1)
+    })
+  })
 })

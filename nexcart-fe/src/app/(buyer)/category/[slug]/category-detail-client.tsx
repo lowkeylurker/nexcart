@@ -27,12 +27,14 @@ export default function CategoryDetailClient({
   const { data: category } = useCategoryBySlugQuery(slug)
 
   const searchPath = category
-    ? `?q[category_id]=${category.id}&page=${page}`
+    ? `?categoryId=${category.id}&page=${page}`
     : ''
 
   const { data } = useProductsWithFiltersQuery(searchPath)
   const products = data?.products || []
   const totalProducts = data?.meta?.total || 0
+  const categories = data?.categories || []
+  const brands = data?.brands || []
 
   if (!category) {
     return null
@@ -56,7 +58,7 @@ export default function CategoryDetailClient({
             </div>
 
             <div className='mt-4'>
-              <ProductFilterForm categories={[]} brands={[]} />
+              <ProductFilterForm categories={categories} brands={brands} />
             </div>
           </div>
         )}

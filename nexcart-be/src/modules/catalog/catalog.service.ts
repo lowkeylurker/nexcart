@@ -39,21 +39,41 @@ export interface ProductListDto {
   variants: ProductVariantSummaryDto[]
 }
 
+export interface CatalogFilterOptionDto {
+  id: number
+  name: string
+  slug: string
+}
+
 export interface ListProductsResponse {
   products: ProductListDto[]
+  categories: CatalogFilterOptionDto[]
+  brands: CatalogFilterOptionDto[]
   total: number
   page: number
   limit: number
   totalPages: number
 }
 
+export type ProductSortOption =
+  | 'newest'
+  | 'price_asc'
+  | 'price_desc'
+  | 'best_selling'
+
 export interface ListProductsInput {
   categoryId?: number
+  categoryIds?: number[]
   brandId?: number
+  brandIds?: number[]
   status?: string
   page?: number
   limit?: number
   search?: string
+  minPrice?: number
+  maxPrice?: number
+  rating?: number
+  sort?: ProductSortOption
 }
 
 export interface ProductVariantDto {
@@ -137,120 +157,195 @@ export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
   async listProducts(input: ListProductsInput): Promise<ListProductsResponse> {
-    const page = input.page ?? 1
-    const limit = input.limit ?? 20
+    const page = Math.max(1, input.page ?? 1)
+    const limit = Math.max(1, Math.min(100, input.limit ?? 20))
     const where: Prisma.ProductWhereInput = {
       isDeleted: false
     }
 
-    if (input.categoryId) {
+    if (input.categoryIds && input.categoryIds.length > 0) {
+      where.categoryId = { in: input.categoryIds }
+    } else if (input.categoryId) {
       where.categoryId = input.categoryId
     }
 
-    if (input.brandId) {
+    if (input.brandIds && input.brandIds.length > 0) {
+      where.brandId = { in: input.brandIds }
+    } else if (input.brandId) {
       where.brandId = input.brandId
+    }
+
+    if (input.rating && input.rating > 0) {
+      where.rating = { gte: input.rating }
     }
 
     if (input.search?.trim()) {
       const q = input.search.trim()
       where.OR = [
         { name: { contains: q, mode: 'insensitive' } },
-        { sku: { contains: q, mode: 'insensitive' } }
+        { sku: { contains: q, mode: 'insensitive' } },
+        {
+          specifications: {
+            some: { content: { contains: q, mode: 'insensitive' } }
+          }
+        }
       ]
     }
 
-    const skip = (page - 1) * limit
+    const needsInMemoryPricePass =
+      input.minPrice !== undefined ||
+      input.maxPrice !== undefined ||
+      input.sort === 'price_asc' ||
+      input.sort === 'price_desc'
 
-    const [products, total] = await Promise.all([
-      this.prisma.product.findMany({
-        where,
-        skip,
-        take: limit,
+    const skip = (page - 1) * limit
+    const orderBy: Prisma.ProductOrderByWithRelationInput =
+      input.sort === 'best_selling' ? { sold: 'desc' } : { createdAt: 'desc' }
+
+    const productSelect = {
+      id: true,
+      sku: true,
+      name: true,
+      slug: true,
+      thumbnailUrl: true,
+      rating: true,
+      sold: true,
+      categoryId: true,
+      brandId: true,
+      createdAt: true,
+      category: {
+        select: { name: true }
+      },
+      brand: {
+        select: { name: true }
+      },
+      productVariants: {
         select: {
           id: true,
           sku: true,
           name: true,
-          slug: true,
-          thumbnailUrl: true,
-          rating: true,
-          sold: true,
-          categoryId: true,
-          brandId: true,
-          category: {
-            select: { name: true }
-          },
-          brand: {
-            select: { name: true }
-          },
-          productVariants: {
-            select: {
-              id: true,
-              sku: true,
-              name: true,
-              price: true,
-              discount: true,
-              shopProductVariants: {
-                select: { stockQuantity: true }
-              }
-            }
+          price: true,
+          discount: true,
+          shopProductVariants: {
+            select: { stockQuantity: true }
           }
-        },
-        orderBy: { createdAt: 'desc' }
+        }
+      }
+    } as const
+
+    const [rawProducts, dbTotal, categories, brands] = await Promise.all([
+      this.prisma.product.findMany({
+        where,
+        ...(needsInMemoryPricePass ? {} : { skip, take: limit }),
+        select: productSelect,
+        orderBy
       }),
-      this.prisma.product.count({ where })
+      needsInMemoryPricePass
+        ? Promise.resolve(0)
+        : this.prisma.product.count({ where }),
+      this.prisma.category?.findMany
+        ? this.prisma.category.findMany({
+            where: { isDeleted: false },
+            select: { id: true, name: true, slug: true },
+            orderBy: { name: 'asc' }
+          })
+        : Promise.resolve([]),
+      this.prisma.brand?.findMany
+        ? this.prisma.brand.findMany({
+            where: { isDeleted: false },
+            select: { id: true, name: true, slug: true },
+            orderBy: { name: 'asc' }
+          })
+        : Promise.resolve([])
     ])
 
-    const allSkus = products.flatMap((p) => p.productVariants.map((v) => v.sku))
-    const inventoryMap = await this.buildVariantStockMap(allSkus)
-
-    const productDtos: ProductListDto[] = products.map((p) => {
+    let computedProducts = rawProducts.map((p) => {
       const lowestPriceVariant = p.productVariants.reduce((min, v) => {
-        const effectivePrice = v.price * (1 - v.discount / 100)
+        const effectivePrice = Math.round(v.price * (1 - v.discount / 100))
         return effectivePrice < min ? effectivePrice : min
       }, Infinity)
 
-      const variants: ProductVariantSummaryDto[] = p.productVariants.map(
-        (v) => {
-          const stock = this.resolveVariantStock(
-            v.sku,
-            v.shopProductVariants,
-            inventoryMap
-          )
-          return {
-            id: v.id,
-            sku: v.sku,
-            name: v.name,
-            price: v.price,
-            discount: v.discount,
-            stock
-          }
-        }
-      )
-
-      const totalStock = variants.reduce((sum, v) => sum + v.stock, 0)
-
       return {
-        id: p.id,
-        sku: p.sku,
-        name: p.name,
-        slug: p.slug,
-        price: lowestPriceVariant === Infinity ? 0 : lowestPriceVariant,
-        thumbnailUrl: p.thumbnailUrl,
-        status: 'PUBLISHED',
-        rating: p.rating,
-        sold: p.sold,
-        categoryId: p.categoryId,
-        brandId: p.brandId,
-        categoryName: p.category.name,
-        brandName: p.brand.name,
-        variantCount: variants.length,
-        stock: totalStock,
-        variants
+        raw: p,
+        effectivePrice: lowestPriceVariant === Infinity ? 0 : lowestPriceVariant
       }
     })
 
+    if (input.minPrice !== undefined) {
+      computedProducts = computedProducts.filter(
+        (entry) => entry.effectivePrice >= input.minPrice!
+      )
+    }
+
+    if (input.maxPrice !== undefined) {
+      computedProducts = computedProducts.filter(
+        (entry) => entry.effectivePrice <= input.maxPrice!
+      )
+    }
+
+    if (input.sort === 'price_asc') {
+      computedProducts.sort((a, b) => a.effectivePrice - b.effectivePrice)
+    } else if (input.sort === 'price_desc') {
+      computedProducts.sort((a, b) => b.effectivePrice - a.effectivePrice)
+    }
+
+    const total = needsInMemoryPricePass ? computedProducts.length : dbTotal
+    const pagedEntries = needsInMemoryPricePass
+      ? computedProducts.slice(skip, skip + limit)
+      : computedProducts
+
+    const allSkus = pagedEntries.flatMap((entry) =>
+      entry.raw.productVariants.map((v) => v.sku)
+    )
+    const inventoryMap = await this.buildVariantStockMap(allSkus)
+
+    const productDtos: ProductListDto[] = pagedEntries.map(
+      ({ raw: p, effectivePrice }) => {
+        const variants: ProductVariantSummaryDto[] = p.productVariants.map(
+          (v) => {
+            const stock = this.resolveVariantStock(
+              v.sku,
+              v.shopProductVariants,
+              inventoryMap
+            )
+            return {
+              id: v.id,
+              sku: v.sku,
+              name: v.name,
+              price: v.price,
+              discount: v.discount,
+              stock
+            }
+          }
+        )
+
+        const totalStock = variants.reduce((sum, v) => sum + v.stock, 0)
+
+        return {
+          id: p.id,
+          sku: p.sku,
+          name: p.name,
+          slug: p.slug,
+          price: effectivePrice,
+          thumbnailUrl: p.thumbnailUrl,
+          status: 'PUBLISHED',
+          rating: p.rating,
+          sold: p.sold,
+          categoryId: p.categoryId,
+          brandId: p.brandId,
+          categoryName: p.category.name,
+          brandName: p.brand.name,
+          variantCount: variants.length,
+          stock: totalStock,
+          variants
+        }
+      }
+    )
+
     return {
       products: productDtos,
+      categories,
+      brands,
       total,
       page,
       limit,

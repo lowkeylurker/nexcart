@@ -26,7 +26,7 @@ export default async function CategoryDetailPage({
     queryKey: categoryKeys.detail(slug),
     queryFn: () => getCategoriesBySlugApi(slug)
   })
-  const productSearchPath = `?q[category_id]=${category.id}&page=${page}`
+  const productSearchPath = `?categoryId=${category.id}&page=${page}`
 
   await queryClient.prefetchQuery({
     queryKey: productKeys.list(productSearchPath),
