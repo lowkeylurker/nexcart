@@ -33,11 +33,15 @@ export const useSimilarProductsQuery = (productId?: number, limit = 8) =>
     enabled: !!productId
   })
 
-export const useForYouRecommendationsQuery = (recentIds: number[], limit = 8) =>
+export const useForYouRecommendationsQuery = (
+  recentIds: number[],
+  limit = 8,
+  enabled = true
+) =>
   useQuery({
     queryKey: recommendationKeys.forYou(recentIds, limit),
     queryFn: () => getForYouRecommendationsApi(recentIds, limit),
-    enabled: recentIds.length > 0
+    enabled
   })
 
 export const useBestSellersQuery = (limit = 8) =>

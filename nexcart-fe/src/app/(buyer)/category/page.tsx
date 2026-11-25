@@ -1,7 +1,5 @@
-import React from 'react'
+import { redirect } from 'next/navigation'
 
 export default function CategoryListPage() {
-  return (
-    <div>CategoryListPage</div>
-  )
+  redirect('/product')
 }

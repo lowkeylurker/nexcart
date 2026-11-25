@@ -29,12 +29,10 @@ export function RecommendedForYou({ className }: RecommendedForYouProps) {
     [getProductIds, isLoaded]
   )
   const {
-    data: response,
+    data: products = [],
     isLoading,
     isError
-  } = useForYouRecommendationsQuery(recentIds, 8)
-
-  const products = response?.data || []
+  } = useForYouRecommendationsQuery(recentIds, 8, isLoaded)
 
   // Don't render if no products or error
   if (!isLoading && (products.length === 0 || isError)) {

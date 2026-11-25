@@ -2,7 +2,7 @@
 
 import { PackageSearch } from 'lucide-react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { ProductCard } from '@/components/features/product'
@@ -23,6 +23,7 @@ import { useProductsWithFiltersQuery } from '@/features/product/queries'
 type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'best_selling'
 
 function SearchContent() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const query = searchParams.get('q') || ''
   const sort = (searchParams.get('sort') as SortOption) || 'newest'
@@ -78,8 +79,7 @@ function SearchContent() {
   const handleSortChange = (value: SortOption) => {
     const params = new URLSearchParams(searchParams.toString())
     params.set('sort', value)
-    window.history.pushState(null, '', `/search?${params.toString()}`)
-    window.location.reload()
+    router.push(`/search?${params.toString()}`)
   }
 
   return (

@@ -12,10 +12,12 @@ export default function ReviewRate({ reviews }: { reviews: Review[] }) {
   useEffect(() => {
     const newStats = [0, 0, 0, 0, 0]
     reviews.forEach((review) => {
-      newStats[review.rating - 1]++
+      if (review.rating >= 1 && review.rating <= 5) {
+        newStats[Math.round(review.rating) - 1]++
+      }
     })
     setStats(newStats)
-  }, [reviews.length])
+  }, [reviews])
 
   return (
     <div className='flex flex-col gap-1.5'>

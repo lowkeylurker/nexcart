@@ -92,11 +92,11 @@ export default function AboutUsPage() {
         <Container className='relative z-10'>
           <div className='mx-auto max-w-3xl text-center'>
             <h1 className='mb-6 text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl'>
-              Về NexCart
+              Về NexCart Badminton
             </h1>
             <p className='text-lg text-white/90 md:text-xl'>
-              Nền tảng thương mại điện tử hàng đầu Việt Nam, kết nối hàng triệu
-              người mua và người bán trên một sàn giao dịch đáng tin cậy.
+              Cửa hàng chuyên vợt cầu lông, giày thi đấu và phụ kiện chính hãng
+              với thông số kỹ thuật minh bạch cho mọi người chơi.
             </p>
           </div>
         </Container>
@@ -224,10 +224,10 @@ export default function AboutUsPage() {
             </div>
             <div className='text-center'>
               <div className='text-primary mb-2 text-4xl font-bold md:text-5xl'>
-                <AnimatedCounter end={500} suffix='+' />
+                <AnimatedCounter end={100} suffix='%' />
               </div>
               <p className='text-gray-600 dark:text-gray-300'>
-                Cửa hàng đang hoạt động
+                Sản phẩm chính hãng
               </p>
             </div>
             <div className='text-center'>

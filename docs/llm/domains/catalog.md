@@ -87,6 +87,7 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 1. **List & view products**: `GET /catalog/products` (`CatalogService.listProducts`) queries non-deleted `Product` rows with optional `categoryId` / `categoryIds`, `brandId` / `brandIds`, `minPrice`, `maxPrice`, `rating`, `sort` (`newest` | `price_asc` | `price_desc` | `best_selling`), `status`, `search` (matching product name, SKU, or specification content), and pagination (`page=1`, `limit=20`), returning `defaultSku`, variant `totalStock`, lowest effective variant price `price * (1 - discount / 100)`, and active `categories` / `brands` filter options. `GET /catalog/products/:slug` (`CatalogService.getProductDetails`) returns product details with category, brand, variants (with live `stock` inventory), and specifications.
 2. **Manage & publish products (`@Roles(Role.ADMIN)`)**: `POST /catalog/products` (`CatalogService.createProduct`) checks slug uniqueness (`409`), validates unique variant SKUs (in-payload `400` and DB `409`), `discount` (`0..100`), and `weight > 0`, and persists `Product` + `ProductVariant` rows directly via `PrismaService` (setting variant price to `priceOverride ?? price`). `PUT /catalog/products/:id` (`CatalogService.updateProduct`) updates product fields (`UpdateProductRequestDto`) and optional default variant price/discount; `DELETE /catalog/products/:id` (`CatalogService.deleteProduct`) soft-deletes (`isDeleted: true`). `POST /catalog/products/:id/publish` (`CatalogService.publishProduct`) parses `:id` via `ParseIntPipe`, requires `role === Role.ADMIN` and at least one variant (`400`), and returns `{ ...product, published: true }`.
 3. **Categories & brands**: `GET /categories` (`CategoryService.listCategories`) lists non-deleted categories filtered by `parentId ?? null` with 1-level children; `GET /categories/:slug` (`CategoryService.getCategoryBySlug`) fetches a single active category; `GET /brands` (`BrandService.listBrands`) lists non-deleted brands ordered by `name asc`. `POST/PUT/DELETE /categories` (`CategoryService`) and `POST/PUT/DELETE /brands` (`BrandService`) are guarded by `@Roles(Role.ADMIN)`.
+4. **Product reviews**: `ReviewController` exposes `@Public()` `GET /reviews/:productId` (`ReviewService.listProductReviews`, paginated `reviewList`, `total`, `ratingAverage`) and `@Roles(Role.BUYER, Role.ADMIN)` `POST /reviews/create` (`ReviewService.createReview`), which inserts a `Review` linked to the buyer and product variant and recalculates `products.rating`.
 
 ## State changes
 
@@ -98,7 +99,7 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 
 ## Authorization & constraints
 
-- All `GET` endpoints (`/catalog/products`, `/catalog/products/:slug`, `/categories`, `/categories/:slug`, `/brands`) are marked `@Public()`.
+- All `GET` endpoints (`/catalog/products`, `/catalog/products/:slug`, `/categories`, `/categories/:slug`, `/brands`, `/reviews/:productId`) are marked `@Public()`.
 - `POST/PUT/DELETE /catalog/products`, `POST /catalog/products/:id/publish`, `POST/PUT/DELETE /categories`, and `POST/PUT/DELETE /brands` require global `ClerkAuthGuard` ([IAM-clerk-auth-guard](iam.md#iam-clerk-auth-guard)) and `RolesGuard` with `Role.ADMIN` ([IAM-roles-guard](iam.md#iam-roles-guard)).
 - `CreateProductRequestDto` validates `name` (`MinLength(3)`), non-empty `slug`/`description`/`thumbnailUrl`/`sku`, `price >= 0`, `categoryId`, `brandId`, and nested `variants` (`@IsObject()` `@IsOptional()` `attributes`, `0 <= discount <= 100`, `weight > 0`); `UpdateProductRequestDto` validates optional updates to those fields plus `defaultVariantPrice` / `defaultVariantDiscount`.
 - Observed frontend/admin notes: `nexcart-fe/src/app/seller/**` product management routes were removed during single-shop alignment; `nexcart-admin/src/app/(dashboard)/catalog/products/page.tsx`, `categories/page.tsx`, and `brands/page.tsx` manage products, categories, brands, and inline SKU stock adjustments (`/inventory/:sku/adjust`).
@@ -112,7 +113,7 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 
 ## Tests
 
-- `nexcart-be/src/modules/catalog/catalog.service.spec.ts` (covers `CatalogService.createProduct` duplicate request/DB SKU validation and `priceOverride` default, plus `CatalogService.publishProduct` `404`, `403` non-admin check, `400` zero-variant check, and `ADMIN` publish under Jest 29).
+- `nexcart-be/src/modules/catalog/catalog.service.spec.ts` (covers `CatalogService.createProduct` duplicate request/DB SKU validation and `priceOverride` default, plus `CatalogService.publishProduct` `404`, `403` non-admin check, `400` zero-variant check, and `ADMIN` publish under Jest 29) and `nexcart-be/src/modules/catalog/review.service.spec.ts` (covers `ReviewService.listProductReviews`, `404` missing product, review creation + average rating recalculation, and out-of-range rating validation).
 
 ## Related
 
@@ -134,7 +135,12 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 - `nexcart-be/src/modules/catalog/catalog.service.ts`
 - `nexcart-be/src/modules/catalog/category.controller.ts`
 - `nexcart-be/src/modules/catalog/category.service.ts`
+- `nexcart-be/src/modules/catalog/review.controller.ts`
+- `nexcart-be/src/modules/catalog/review.service.spec.ts`
+- `nexcart-be/src/modules/catalog/review.service.ts`
 - `nexcart-fe/src/app/(buyer)/product/[slug]/page.tsx`
+- `nexcart-fe/src/app/(buyer)/product/[slug]/review-section.tsx`
+- `nexcart-fe/src/features/review/review.service.ts`
 - `nexcart-fe/src/features/product/product.service.ts`
 - `nexcart-admin/src/app/(dashboard)/catalog/brands/page.tsx`
 - `nexcart-admin/src/app/(dashboard)/catalog/categories/page.tsx`

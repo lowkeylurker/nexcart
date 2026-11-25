@@ -61,8 +61,8 @@ export function useNavigation() {
   }, [router])
 
   const navigateToProduct = useCallback(
-    (productId: number) => {
-      router.push(`/product/${productId}`)
+    (productSlug: string) => {
+      router.push(`/product/${productSlug}`)
       closeSearchOverlay()
     },
     [router, closeSearchOverlay]

@@ -1,11 +1,11 @@
 'use client'
 
+import { MapPin } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CiUser } from 'react-icons/ci'
 import { FaArrowRight } from 'react-icons/fa'
-import { IoMdHeartEmpty } from 'react-icons/io'
 import { IoSettingsOutline } from 'react-icons/io5'
 import { LuTruck } from 'react-icons/lu'
 
@@ -31,18 +31,18 @@ export default function UserSidebar() {
       icon: <CiUser />
     },
     {
+      title: 'Sổ địa chỉ',
+      url: '/user/addresses',
+      icon: <MapPin className='h-4 w-4' />
+    },
+    {
       title: 'Đơn hàng',
       url: '/user/orders',
       icon: <LuTruck />
     },
     {
-      title: 'Yêu thích',
-      url: '#',
-      icon: <IoMdHeartEmpty />
-    },
-    {
       title: 'Cài đặt',
-      url: '#',
+      url: '/settings',
       icon: <IoSettingsOutline />
     }
   ]
@@ -95,7 +95,7 @@ export default function UserSidebar() {
             <div className='rounded-full bg-white p-2'>
               <FaArrowRight
                 className='text-mainColor1-600 cursor-pointer'
-                onClick={() => router.push('/buyer/cart')}
+                onClick={() => router.push('/cart')}
               />
             </div>
           </div>

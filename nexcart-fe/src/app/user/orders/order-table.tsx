@@ -31,6 +31,7 @@ import {
   TrashIcon
 } from 'lucide-react'
 import Image from 'next/image'
+import Link from 'next/link'
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -232,6 +233,7 @@ const columns: ColumnDef<Order>[] = [
             row.getValue('status') === OrderStatus.CANCELLED &&
               'bg-muted-foreground/60 text-primary-foreground',
             row.getValue('status') === OrderStatus.PENDING && 'bg-red-500',
+            row.getValue('status') === OrderStatus.CONFIRMED && 'bg-blue-600',
             row.getValue('status') === OrderStatus.SHIPPING && 'bg-amber-400',
             row.getValue('status') === OrderStatus.SUCCESS && 'bg-green-600',
             row.getValue('status') === OrderStatus.FAIL && 'bg-gray-600'
@@ -261,8 +263,8 @@ const columns: ColumnDef<Order>[] = [
   {
     id: 'actions',
     header: () => <div className='text-center'>Thao tác</div>,
-    cell: () => <RowActions />,
-    size: 30,
+    cell: ({ row }) => <RowActions orderCode={row.original.order_code} />,
+    size: 60,
     enableHiding: false
   }
 ]
@@ -444,12 +446,10 @@ export default function OrderTable() {
                   'pe-9'
               )}
               value={
-                (table
-                  .getColumn('order_code')
-                  ?.getFilterValue() as OrderStatus) ?? ''
+                (table.getColumn('orderCode')?.getFilterValue() as string) ?? ''
               }
               onChange={(e) =>
-                table.getColumn('order_code')?.setFilterValue(e.target.value)
+                table.getColumn('orderCode')?.setFilterValue(e.target.value)
               }
               placeholder='Lọc theo mã đơn hàng...'
               type='text'
@@ -458,12 +458,12 @@ export default function OrderTable() {
             <div className='text-muted-foreground/80 pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 peer-disabled:opacity-50'>
               <ListFilterIcon size={16} aria-hidden='true' />
             </div>
-            {Boolean(table.getColumn('order_code')?.getFilterValue()) && (
+            {Boolean(table.getColumn('orderCode')?.getFilterValue()) && (
               <button
                 className='text-muted-foreground/80 hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 absolute inset-y-0 end-0 flex h-full w-9 items-center justify-center rounded-e-md transition-[color,box-shadow] outline-none focus:z-10 focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50'
                 aria-label='Clear filter'
                 onClick={() => {
-                  table.getColumn('order_codeid')?.setFilterValue('')
+                  table.getColumn('orderCode')?.setFilterValue('')
                   if (inputRef.current) {
                     inputRef.current.focus()
                   }
@@ -831,17 +831,22 @@ export default function OrderTable() {
   )
 }
 
-function RowActions() {
+function RowActions({ orderCode }: { orderCode: string }) {
   return (
     <div className='flex justify-center'>
-      <Button
-        size='icon'
-        variant='ghost'
-        className='shadow-none'
-        aria-label='Edit item'
+      <Link
+        href={`/checkout/complete?order=${encodeURIComponent(orderCode)}`}
+        title='Xem chi tiết đơn hàng'
       >
-        <EllipsisIcon size={16} aria-hidden='true' />
-      </Button>
+        <Button
+          size='icon'
+          variant='ghost'
+          className='shadow-none'
+          aria-label='Xem chi tiết đơn hàng'
+        >
+          <EllipsisIcon size={16} aria-hidden='true' />
+        </Button>
+      </Link>
     </div>
   )
 }

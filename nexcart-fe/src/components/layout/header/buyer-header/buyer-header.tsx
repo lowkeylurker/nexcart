@@ -257,8 +257,13 @@ function UserMenu({
 
 interface SearchOverlayProps {
   isSearching: boolean
-  products: Array<{ id: number; name?: string; thumbnail_url?: string | null }>
-  onProductClick: (productId: number) => void
+  products: Array<{
+    id: number
+    slug?: string
+    name?: string
+    thumbnail_url?: string | null
+  }>
+  onProductClick: (slug: string) => void
 }
 
 function SearchOverlay({
@@ -280,7 +285,9 @@ function SearchOverlay({
               <div
                 key={prod.id}
                 className='hover:bg-paper-2 flex cursor-pointer items-center gap-3 rounded-[4px] px-3 py-2 transition-colors'
-                onMouseDown={() => onProductClick(prod.id)}
+                onMouseDown={() =>
+                  onProductClick(prod.slug || String(prod.id))
+                }
               >
                 <Image
                   src={prod.thumbnail_url || DEFAULT_IMAGE_URL}

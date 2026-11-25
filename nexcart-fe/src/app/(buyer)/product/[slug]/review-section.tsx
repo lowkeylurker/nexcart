@@ -2,8 +2,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { FaRegCommentDots, FaRegThumbsUp } from 'react-icons/fa'
-import { IoShareSocialOutline } from 'react-icons/io5'
 import { toast } from 'sonner'
 
 import {
@@ -152,12 +150,6 @@ export default function ReviewSection({ product }: { product: Product }) {
 
                   <div className='mt-1/2 mb-2 block py-2 text-sm break-words'>
                     {review?.content}
-                  </div>
-
-                  <div className='flex cursor-pointer items-center gap-10 text-lg text-gray-500'>
-                    <FaRegThumbsUp />
-                    <FaRegCommentDots />
-                    <IoShareSocialOutline />
                   </div>
                 </div>
               </div>

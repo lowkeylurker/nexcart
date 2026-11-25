@@ -1,5 +1,5 @@
 /**
- * FAQ Data - Grouped by categories
+ * FAQ Data - Grouped by categories (Single-Shop COD Badminton Store)
  */
 
 export interface FAQItem {
@@ -12,106 +12,67 @@ export interface FAQItem {
 export type FAQCategory = 'buying' | 'selling' | 'shipping' | 'returns'
 
 export const FAQ_CATEGORIES: Record<FAQCategory, string> = {
-  buying: 'Mua hàng',
-  selling: 'Bán hàng',
+  buying: 'Mua hàng & Tư vấn vợt',
+  selling: 'Bảo hành chính hãng',
   shipping: 'Vận chuyển',
   returns: 'Đổi trả & Hoàn tiền'
 }
 
 export const FAQ_DATA: FAQItem[] = [
-  // Buying
   {
     id: 'buy-1',
     category: 'buying',
-    question: 'Làm thế nào để đặt hàng trên NexCart?',
+    question: 'Làm thế nào để đặt hàng trên NexCart Badminton?',
     answer:
-      'Để đặt hàng, bạn chỉ cần tìm kiếm sản phẩm, thêm vào giỏ hàng, chọn phương thức thanh toán và địa chỉ giao hàng, sau đó xác nhận đơn hàng. Bạn có thể theo dõi đơn hàng trong mục "Đơn hàng của tôi".'
+      'Bạn chỉ cần chọn vợt hoặc phụ kiện theo thông số mong muốn, chọn phiên bản (3U/4U-G5, size giày...), nhấn "Mua ngay" hoặc thêm vào giỏ hàng, chọn địa chỉ giao hàng và xác nhận đơn COD.'
   },
   {
     id: 'buy-2',
     category: 'buying',
     question: 'Tôi có thể thanh toán bằng những phương thức nào?',
     answer:
-      'NexCart hỗ trợ nhiều phương thức thanh toán: Thanh toán khi nhận hàng (COD), Ví MoMo, ZaloPay, VNPay, Chuyển khoản ngân hàng, và thẻ tín dụng/ghi nợ quốc tế (Visa, Mastercard).'
+      'Hiện tại NexCart Badminton hỗ trợ thanh toán khi nhận hàng (COD) để bạn có thể kiểm tra tình trạng vợt và phụ kiện trước khi thanh toán cho bưu tá.'
   },
   {
     id: 'buy-3',
     category: 'buying',
-    question: 'Làm sao để áp dụng mã giảm giá?',
+    question: 'Làm sao chọn đúng thông số vợt phù hợp lối đánh?',
     answer:
-      'Tại trang thanh toán, bạn sẽ thấy ô "Mã giảm giá". Nhập mã và nhấn "Áp dụng". Hệ thống sẽ tự động tính toán và hiển thị số tiền được giảm. Lưu ý mỗi mã có điều kiện sử dụng riêng.'
+      'Bạn có thể lọc theo trọng lượng, điểm cân bằng, độ cứng thân trên danh mục hoặc hỏi trực tiếp trợ lý NexCart AI và đội ngũ tư vấn cửa hàng qua khung Chat.'
   },
-  {
-    id: 'buy-4',
-    category: 'buying',
-    question: 'Tôi có thể hủy đơn hàng không?',
-    answer:
-      'Bạn có thể hủy đơn hàng khi đơn đang ở trạng thái "Chờ xác nhận" hoặc "Đã xác nhận". Khi đơn hàng đã được giao cho đơn vị vận chuyển, bạn không thể hủy mà phải thực hiện đổi/trả hàng sau khi nhận.'
-  },
-  // Selling
   {
     id: 'sell-1',
     category: 'selling',
-    question: 'Làm thế nào để trở thành người bán trên NexCart?',
+    question: 'Sản phẩm tại NexCart Badminton có bảo hành chính hãng không?',
     answer:
-      'Để trở thành người bán, bạn cần đăng ký tài khoản, vào mục "Kênh người bán", điền thông tin cửa hàng, tải lên giấy tờ xác minh (CMND/CCCD, giấy phép kinh doanh nếu có). Sau khi được duyệt, bạn có thể bắt đầu đăng bán sản phẩm.'
+      'Tất cả vợt cầu lông, giày và phụ kiện Yonex, Victor, Li-Ning, Mizuno tại NexCart Badminton đều là hàng chính hãng có tem kiểm định và phiếu bảo hành từ nhà phân phối.'
   },
   {
     id: 'sell-2',
     category: 'selling',
-    question: 'Phí bán hàng trên NexCart là bao nhiêu?',
+    question: 'Tôi có thể liên hệ trực tiếp với cửa hàng bằng cách nào?',
     answer:
-      'NexCart thu phí hoa hồng từ 1-5% tùy theo ngành hàng. Ngoài ra có phí thanh toán (nếu khách thanh toán online) và phí vận chuyển (nếu bạn chọn NexCart hỗ trợ vận chuyển). Chi tiết phí được hiển thị rõ ràng trong Kênh người bán.'
+      'Bạn có thể sử dụng nút "Chat với cửa hàng" ở góc phải màn hình hoặc trên trang chi tiết sản phẩm để trao đổi trực tiếp với nhân viên tư vấn.'
   },
-  {
-    id: 'sell-3',
-    category: 'selling',
-    question: 'Khi nào tôi nhận được tiền từ đơn hàng?',
-    answer:
-      'Tiền từ đơn hàng sẽ được chuyển vào ví NexCart của bạn sau 7 ngày kể từ khi đơn hàng hoàn tất (người mua xác nhận đã nhận hàng hoặc hết thời gian khiếu nại). Bạn có thể rút tiền từ ví về tài khoản ngân hàng bất cứ lúc nào.'
-  },
-  // Shipping
   {
     id: 'ship-1',
     category: 'shipping',
     question: 'Thời gian giao hàng là bao lâu?',
     answer:
-      'Thời gian giao hàng phụ thuộc vào khoảng cách và đơn vị vận chuyển: Nội thành: 1-2 ngày, Liên tỉnh: 3-5 ngày, Vùng sâu vùng xa: 5-7 ngày. Một số sản phẩm có thể giao nhanh trong 2-4 giờ với phí giao hàng nhanh.'
+      'Nội thành TP.HCM giao trong 1-2 ngày; các tỉnh thành khác qua GHN/GHTK từ 2-4 ngày làm việc. Đơn hàng từ 1.000.000đ được miễn phí vận chuyển.'
   },
   {
     id: 'ship-2',
     category: 'shipping',
     question: 'Làm sao để theo dõi đơn hàng?',
     answer:
-      'Vào mục "Đơn hàng của tôi", chọn đơn hàng cần theo dõi, bạn sẽ thấy trạng thái cập nhật real-time. Khi đơn đã giao cho đơn vị vận chuyển, bạn có thể nhấn "Theo dõi" để xem chi tiết hành trình trên website của đơn vị vận chuyển.'
+      'Vào mục "Đơn hàng" trong tài khoản của bạn để xem trạng thái đơn hàng cập nhật trực tiếp từ hệ thống cửa hàng.'
   },
-  {
-    id: 'ship-3',
-    category: 'shipping',
-    question: 'Phí vận chuyển được tính như thế nào?',
-    answer:
-      'Phí vận chuyển được tính dựa trên khoảng cách, trọng lượng/kích thước kiện hàng và đơn vị vận chuyển bạn chọn. NexCart thường xuyên có chương trình miễn phí vận chuyển hoặc giảm phí ship, bạn có thể kiểm tra voucher miễn phí ship tại trang thanh toán.'
-  },
-  // Returns
   {
     id: 'return-1',
     category: 'returns',
     question: 'Chính sách đổi trả hàng như thế nào?',
     answer:
-      'Bạn có thể yêu cầu đổi/trả hàng trong vòng 7 ngày kể từ khi nhận hàng nếu: Sản phẩm lỗi/hỏng, Sản phẩm không đúng mô tả, Sản phẩm không đúng như đơn đặt hàng. Sản phẩm phải còn nguyên tem mác, chưa qua sử dụng.'
-  },
-  {
-    id: 'return-2',
-    category: 'returns',
-    question: 'Quy trình hoàn tiền diễn ra như thế nào?',
-    answer:
-      'Sau khi yêu cầu đổi/trả được chấp thuận và bạn gửi lại hàng, NexCart sẽ kiểm tra và hoàn tiền trong 3-5 ngày làm việc. Tiền sẽ được hoàn vào ví NexCart hoặc phương thức thanh toán ban đầu tùy theo lựa chọn của bạn.'
-  },
-  {
-    id: 'return-3',
-    category: 'returns',
-    question: 'Tôi phải chịu phí gì khi đổi/trả hàng?',
-    answer:
-      'Nếu lỗi từ phía người bán (hàng lỗi, sai sản phẩm), bạn được hoàn toàn miễn phí ship đổi/trả. Nếu bạn đổi ý (không còn thích, đặt nhầm size...), bạn sẽ chịu phí vận chuyển 2 chiều. Một số người bán có chính sách đổi trả riêng, vui lòng đọc kỹ trước khi mua.'
+      'Bạn có thể yêu cầu đổi/trả hàng trong vòng 7 ngày kể từ khi nhận nếu sản phẩm có lỗi từ nhà sản xuất, sai mẫu/thông số so với đơn đặt hàng và còn nguyên tem mác.'
   }
 ]

@@ -29,12 +29,10 @@ export function SimilarProducts({
   const [scrollPosition, setScrollPosition] = useState(0)
 
   const {
-    data: response,
+    data: products = [],
     isLoading,
     isError
   } = useSimilarProductsQuery(currentProductId, 10)
-
-  const products = response?.data || []
 
   const scroll = (direction: 'left' | 'right') => {
     const container = document.getElementById('similar-products-scroll')

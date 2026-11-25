@@ -28,17 +28,29 @@ export interface RecommendationResponse {
   }
 }
 
+export type RawRecommendationPayload =
+  | RecommendedProduct[]
+  | RecommendationResponse
+
+function unwrapRecommendations(
+  payload: RawRecommendationPayload | undefined
+): RecommendedProduct[] {
+  if (!payload) return []
+  if (Array.isArray(payload)) return payload
+  return Array.isArray(payload.data) ? payload.data : []
+}
+
 /**
  * Get similar products for a given product ID
  */
 export const getSimilarProductsApi = async (
   productId: number,
   limit: number = 8
-): Promise<RecommendationResponse> => {
-  const response = await http.get<RecommendationResponse>(
+): Promise<RecommendedProduct[]> => {
+  const response = await http.get<RawRecommendationPayload>(
     `${RECOMMENDATION_API_PREFIX}/similar/${productId}?limit=${limit}`
   )
-  return response.data
+  return unwrapRecommendations(response.data)
 }
 
 /**
@@ -47,12 +59,12 @@ export const getSimilarProductsApi = async (
 export const getForYouRecommendationsApi = async (
   recentIds: number[],
   limit: number = 8
-): Promise<RecommendationResponse> => {
-  const response = await http.post<RecommendationResponse>(
+): Promise<RecommendedProduct[]> => {
+  const response = await http.post<RawRecommendationPayload>(
     `${RECOMMENDATION_API_PREFIX}/for-you`,
     { recentIds, limit }
   )
-  return response.data
+  return unwrapRecommendations(response.data)
 }
 
 /**
@@ -60,9 +72,9 @@ export const getForYouRecommendationsApi = async (
  */
 export const getBestSellersApi = async (
   limit: number = 8
-): Promise<RecommendationResponse> => {
-  const response = await http.get<RecommendationResponse>(
+): Promise<RecommendedProduct[]> => {
+  const response = await http.get<RawRecommendationPayload>(
     `${RECOMMENDATION_API_PREFIX}/best-sellers?limit=${limit}`
   )
-  return response.data
+  return unwrapRecommendations(response.data)
 }

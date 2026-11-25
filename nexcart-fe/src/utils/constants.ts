@@ -14,8 +14,9 @@ export const COMMENTS = [
   'Cực kì hài lòng'
 ]
 
-export const MAP_ORDER_STATUS = {
+export const MAP_ORDER_STATUS: Record<OrderStatus, string> = {
   [OrderStatus.PENDING]: 'Đang xử lý',
+  [OrderStatus.CONFIRMED]: 'Đã xác nhận',
   [OrderStatus.SHIPPING]: 'Đang vận chuyển',
   [OrderStatus.SUCCESS]: 'Đã giao',
   [OrderStatus.CANCELLED]: 'Đã hủy',

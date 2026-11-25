@@ -1,8 +1,8 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 'use client'
 
-import { useRouter } from 'next/navigation'
-import React, { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import React from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
@@ -50,23 +50,28 @@ export default function ProductFilterForm({
   categories,
   brands
 }: ProductFilterFormPropTypes) {
-  const [filterByRate, setFilterByRate] = useState<string>('')
-  const [filterByPrice, setFilterByPrice] = useState<string>('')
-  const [filterByCategory, setFilterByCategory] = useState<string>('')
-  const [filterByBrand, setFilterByBrand] = useState<string>('')
+  const router = useRouter()
+  const searchParams = useSearchParams()
+
+  const initialPriceFilter = () => {
+    const min = searchParams.get('minPrice')
+    const max = searchParams.get('maxPrice')
+    if (min === '0' && max === '500000') return '1'
+    if (min === '500000' && max === '1000000') return '500'
+    if (min === '1000000' && max === '5000000') return '1000'
+    if (min === '5000000' && max === '10000000') return '5000'
+    if (min === '10000000') return '10000'
+    return 'all'
+  }
+
   const form = useForm<FilterFormData>({
     defaultValues: {
-      filterByRate: 'all',
-      filterByPrice: 'all'
+      filterByRate: searchParams.get('rating') || 'all',
+      filterByPrice: initialPriceFilter(),
+      filterByCategory: searchParams.get('categoryId') || '',
+      filterByBrand: searchParams.get('brandId') || ''
     }
   })
-
-  const handleFilter: SubmitHandler<FilterFormData> = (data) => {
-    setFilterByRate(data.filterByRate)
-    setFilterByPrice(data.filterByPrice)
-    setFilterByCategory(data.filterByCategory)
-    setFilterByBrand(data.filterByBrand)
-  }
 
   const getPriceRange = (rate: string) => {
     let minPrice = 0,
@@ -98,39 +103,33 @@ export default function ProductFilterForm({
     return { minPrice, maxPrice }
   }
 
-  const router = useRouter()
-
-  useEffect(() => {
-    // const { sortKey, sortValue } = defineSort(sortOption)
+  const handleFilter: SubmitHandler<FilterFormData> = (data) => {
     const searchObject: SearchObjectType = {}
-
-    if (filterByRate && filterByRate !== 'all') {
-      searchObject['rating'] = filterByRate
+    const keyword = searchParams.get('keyword')
+    if (keyword) {
+      searchObject.keyword = keyword
     }
-    if (filterByPrice && filterByPrice !== 'all') {
-      const { minPrice, maxPrice } = getPriceRange(filterByPrice)
-      searchObject['minPrice'] = String(minPrice)
-      searchObject['maxPrice'] = String(maxPrice)
+    if (data.filterByRate && data.filterByRate !== 'all') {
+      searchObject.rating = data.filterByRate
     }
-    if (filterByCategory) {
-      searchObject['categoryId'] = filterByCategory
+    if (data.filterByPrice && data.filterByPrice !== 'all') {
+      const { minPrice, maxPrice } = getPriceRange(data.filterByPrice)
+      searchObject.minPrice = String(minPrice)
+      searchObject.maxPrice = String(maxPrice)
     }
-    if (filterByBrand) {
-      searchObject['brandId'] = filterByBrand
+    if (data.filterByCategory) {
+      searchObject.categoryId = data.filterByCategory
+    }
+    if (data.filterByBrand) {
+      searchObject.brandId = data.filterByBrand
     }
 
-    const cleanedSearchObject: Record<string, string> = {}
+    const searchPath = new URLSearchParams(
+      searchObject as Record<string, string>
+    ).toString()
 
-    Object.entries(searchObject).forEach(([key, value]) => {
-      if (value !== null && value !== undefined) {
-        cleanedSearchObject[key] = String(value)
-      }
-    })
-
-    const searchPath = new URLSearchParams(cleanedSearchObject).toString()
-
-    router.push(`?${searchPath}`)
-  }, [filterByRate, filterByPrice, filterByCategory, filterByBrand])
+    router.push(searchPath ? `?${searchPath}` : '?')
+  }
 
   return (
     <Form {...form}>
