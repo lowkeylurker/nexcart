@@ -35,7 +35,7 @@ Evidence: `nexcart-be/src/modules/notification/notification.controller.ts`, `nex
    - Domain events: `OrderCreatedEventHandler` handles `OrderPlacedEvent` (enqueuing `'order-created'`); `PaymentCompletedEventHandler` handles `PaymentCompletedEvent` (enqueuing `'payment-completed'`).
 2. **Background worker (`NotificationProcessor`)**: Starts a BullMQ `Worker` on `'notification-jobs'` in `onModuleInit`. For each job, it persists the `Notification` via `PrismaNotificationRepository.create`, pushes via `SocketPushService` -> `NotificationGateway.emitToUser(userId, persisted)`, and calls `NullEmailService.send(...)` (current no-op stub).
 3. **Read / mark-read / delete**:
-   - `GET /notifications` dispatches `GetUserNotificationsQuery(user.sub)` returning notifications ordered by `createdAt desc`.
+   - `GET /notifications` calls `NotificationService.findAll(requireUserId(user))` (`PrismaNotificationRepository.findByUser`) returning notifications ordered by `createdAt desc`.
    - `PATCH /notifications/:id/read` verifies ownership, transitions `NotificationAggregate.markAsRead()` (`isRead: true`), and updates PostgreSQL.
    - `DELETE /notifications/:id` verifies ownership and hard-deletes the row.
 
@@ -80,7 +80,6 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/common/guards/ws-auth.guard.ts`
 - `nexcart-be/src/modules/notification/application/events/order-created.event-handler.ts`
 - `nexcart-be/src/modules/notification/application/events/payment-completed.event-handler.ts`
-- `nexcart-be/src/modules/notification/application/queries/get-user-notifications.handler.ts`
 - `nexcart-be/src/modules/notification/domain/notification.aggregate.ts`
 - `nexcart-be/src/modules/notification/dtos/requests/create-notification.dto.ts`
 - `nexcart-be/src/modules/notification/infrastructure/email/null-email.service.ts`

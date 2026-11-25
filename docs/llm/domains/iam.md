@@ -20,7 +20,7 @@ The system SHALL mark a buyer's first created address as default and unset exist
 - WHEN `POST /addresses/create` is called with `isDefault: true`
 - THEN all existing addresses for that buyer are updated to `isDefault: false` before the new default address is created
 
-Evidence: `nexcart-be/src/modules/iam/address.controller.ts`, `nexcart-be/src/modules/iam/application/commands/create-address.handler.ts`
+Evidence: `nexcart-be/src/modules/iam/address.controller.ts`, `nexcart-be/src/modules/iam/address.service.ts`
 
 ### IAM-admin-clerk-guard
 
@@ -59,10 +59,10 @@ The system SHALL verify Svix webhook headers against `CLERK_WEBHOOK_SECRET` befo
 #### Scenario: missing or invalid Svix signature rejected
 
 - GIVEN a `POST /webhooks/clerk` request missing `svix-id`, `svix-timestamp`, or `svix-signature`, or failing Svix verification
-- WHEN `WebhookController` handles the request
-- THEN it throws `BadRequestException` without dispatching `SyncUserCommand`
+- WHEN `ClerkWebhookController` handles the request
+- THEN it throws `BadRequestException` without calling `UserSyncService.syncUser`
 
-Evidence: `nexcart-be/src/modules/iam/infrastructure/webhook.controller.ts`
+Evidence: `nexcart-be/src/modules/iam/infrastructure/webhook.controller.ts`, `nexcart-be/src/modules/iam/user-sync.service.ts`
 
 ### IAM-roles-guard
 
@@ -90,16 +90,16 @@ Evidence: `nexcart-fe/src/middleware.ts`
 
 ## Flow
 
-1. **Clerk webhook sync**: Clerk sends `POST /webhooks/clerk` (`@Public()`). `WebhookController` verifies the Svix signature and, for `user.created` or `user.updated`, dispatches `SyncUserCommand` to `SyncUserHandler`, which validates the email (`Email.create`) and persists the `User` record via `UserRepository.save` (upserting by `clerkId` for new Clerk users or updating by `id` for existing ones). `user.deleted` logs a warning without deleting the database row.
+1. **Clerk webhook sync**: Clerk sends `POST /webhooks/clerk` (`@Public()`). `ClerkWebhookController` verifies the Svix signature and, for `user.created` or `user.updated`, calls `UserSyncService.syncUser`, which validates the email (`Email.create`) and persists the `User` record via `UserRepository.save` (upserting by `clerkId` for new Clerk users or updating by `id` for existing ones). `user.deleted` logs without deleting the database row.
 2. **User profile, settings & admin role management**: `UserController` exposes `GET /users/profile`, `PUT /users/profile`, `POST /users/upload-avatar`, and `PATCH /users/profile/settings` (`@Roles(Role.BUYER, Role.ADMIN)`), plus Admin endpoints `GET /users` (paginated customer/staff listing with order counts) and `PATCH /users/:id/role` (`@Roles(Role.ADMIN)`). `UserApplicationService` loads/updates `User`, `Buyer`, and default `Address` records and emits domain events via `EventEmitter2`.
-3. **Buyer addresses**: `POST /addresses/create` dispatches `CreateAddressCommand` with `requireClerkId(user)` to `CreateAddressHandler`, which looks up the `Buyer` by `clerkId`, updates default flags if required, inserts the new `Address`, and returns all addresses ordered by `isDefault desc, createdAt desc`.
+3. **Buyer addresses**: `POST /addresses/create` calls `AddressService.createAddress` with `requireClerkId(user)`, looks up the `Buyer` by `clerkId`, updates default flags if required, inserts the new `Address`, and returns all addresses ordered by `isDefault desc, createdAt desc`.
 4. **HTTP & WebSocket auth**: `ClerkAuthGuard` (registered globally via `APP_GUARD` ahead of `RolesGuard`) and `WsAuthGuard` delegate token verification and PostgreSQL context lookup (`userId`, `buyerId`, `role`) to `ClerkIdentityService`, attaching `AuthenticatedUser` to `request.user` or `client.data.user`. `nexcart-admin/` attaches the Clerk session Bearer JWT via `nexcart-admin/src/lib/api.ts`.
 
 ## State changes
 
-- `users`: created or updated on Clerk sync (`SyncUserHandler`), profile updates (`name`, `avatar`), and `notification_preferences` JSON updates (`PATCH /users/profile/settings`).
+- `users`: created or updated on Clerk sync (`UserSyncService.syncUser`), profile updates (`name`, `avatar`), and `notification_preferences` JSON updates (`PATCH /users/profile/settings`).
 - `addresses`: inserted via `POST /addresses/create`; `isDefault` toggled across a buyer's addresses on new default creation or `PUT /users/profile` with `default_buyer_address_id`.
-- `buyers` and `sellers`: read for buyer/seller profile responses.
+- `buyers`: read for buyer profile responses.
 
 ## Side effects
 
@@ -116,10 +116,10 @@ Evidence: `nexcart-fe/src/middleware.ts`
 
 ## Error paths
 
-- `400 Bad Request`: missing or invalid Svix webhook headers/signature (`WebhookController`), missing `Buyer` record on address creation (`CreateAddressHandler`), invalid user role or empty profile name (`UserApplicationService`), or DTO validation failures (`ValidationPipe`).
+- `400 Bad Request`: missing or invalid Svix webhook headers/signature (`ClerkWebhookController`), missing `Buyer` record on address creation (`AddressService.createAddress`), invalid user role or empty profile name (`UserApplicationService`), or DTO validation failures (`ValidationPipe`).
 - `401 Unauthorized`: missing, invalid, or expired Clerk JWT in `ClerkAuthGuard` or `WsAuthGuard` (or unsynchronized user on WebSocket handshake).
 - `403 Forbidden`: unauthenticated user, unsynchronized internal `userId` (`requireUserId`), or role mismatch in `RolesGuard`.
-- `404 Not Found`: missing `User` (`UserNotFoundException`) or missing `Seller` (`UserApplicationService`).
+- `404 Not Found`: missing `User` (`UserNotFoundException`).
 
 ## Tests
 
@@ -127,7 +127,7 @@ Evidence: `nexcart-fe/src/middleware.ts`
 - `nexcart-be/src/common/guards/roles.guard.spec.ts`
 - `nexcart-be/src/modules/iam/user-infrastructure/repositories/user.repository.spec.ts`
 
-(Note: `npm run test` via Jest 25 currently fails on the pre-existing `jest@25` vs `ts-jest@29` mismatch in `nexcart-be/package.json`; guard and repository behaviors were verified via `tsc` + `ts-node` runtime assertions.)
+(Verified via Jest 29 `npm run test`.)
 
 ## Related
 
@@ -145,14 +145,14 @@ Evidence: `nexcart-fe/src/middleware.ts`
 - `nexcart-be/src/common/interfaces/authenticated-user.interface.ts`
 - `nexcart-be/src/common/utils/auth-context.util.ts`
 - `nexcart-be/src/modules/iam/address.controller.ts`
-- `nexcart-be/src/modules/iam/application/commands/create-address.handler.ts`
-- `nexcart-be/src/modules/iam/application/commands/sync-user.handler.ts`
+- `nexcart-be/src/modules/iam/address.service.ts`
 - `nexcart-be/src/modules/iam/application/dtos/create-address.dto.ts`
 - `nexcart-be/src/modules/iam/infrastructure/decorators/public.decorator.ts`
 - `nexcart-be/src/modules/iam/infrastructure/guards/clerk-auth.guard.spec.ts`
 - `nexcart-be/src/modules/iam/infrastructure/guards/clerk-auth.guard.ts`
 - `nexcart-be/src/modules/iam/infrastructure/services/clerk-identity.service.ts`
 - `nexcart-be/src/modules/iam/infrastructure/webhook.controller.ts`
+- `nexcart-be/src/modules/iam/user-sync.service.ts`
 - `nexcart-be/src/modules/iam/user-application/user-application.service.ts`
 - `nexcart-be/src/modules/iam/user-controller/dtos/requests/update-profile.request.dto.ts`
 - `nexcart-be/src/modules/iam/user-controller/dtos/requests/update-settings.request.dto.ts`

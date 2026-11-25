@@ -1,7 +1,6 @@
 import { Body, Controller, Post } from '@nestjs/common'
-import { CommandBus } from '@nestjs/cqrs'
 
-import { CreateAddressCommand } from './application/commands/create-address.command'
+import { AddressService } from './address.service'
 import { CreateAddressDto } from './application/dtos/create-address.dto'
 
 import { User } from '~/common/decorators/user.decorator'
@@ -10,21 +9,20 @@ import { requireClerkId } from '~/common/utils/auth-context.util'
 
 @Controller('addresses')
 export class AddressController {
-  constructor(private readonly commandBus: CommandBus) {}
+  constructor(private readonly addressService: AddressService) {}
 
   @Post('create')
   async createAddress(
     @Body() dto: CreateAddressDto,
     @User() user: AuthenticatedUser
   ) {
-    const command = new CreateAddressCommand(
-      requireClerkId(user),
-      dto.address,
-      dto.provinceId,
-      dto.districtId,
-      dto.wardCode,
-      dto.isDefault
-    )
-    return this.commandBus.execute(command)
+    return this.addressService.createAddress({
+      userId: requireClerkId(user),
+      address: dto.address,
+      provinceId: dto.provinceId,
+      districtId: dto.districtId,
+      wardCode: dto.wardCode,
+      isDefault: dto.isDefault
+    })
   }
 }

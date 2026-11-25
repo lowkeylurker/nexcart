@@ -13,10 +13,11 @@ The IAM (Identity & Access Management) module handles authentication and authori
   - Added: `clerkId` (unique identifier from Clerk)
   - Factory method: `createFromClerk()` for creating users from webhook data
 
-### Application Layer
+### Application & Service Layer
 
-- **SyncUserCommand** - Synchronizes user data from Clerk webhooks
-- **SyncUserHandler** - Handles user creation/update logic
+- **UserSyncService** (`user-sync.service.ts`) - Synchronizes user creation/update logic from Clerk webhooks
+- **AddressService** (`address.service.ts`) - Creates buyer delivery addresses and manages default flags
+- **UserApplicationService** (`user-application/user-application.service.ts`) - Manages user profiles, settings, avatars, and admin user/role operations
 
 ### Infrastructure Layer
 

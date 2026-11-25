@@ -12,9 +12,9 @@ The system SHALL reject initializing a new payment for an order that already has
 
 - GIVEN an existing `Payment` record for `orderId: "42"` in `PENDING` status
 - WHEN `POST /payments/init` is called again with `orderId: "42"`
-- THEN `InitializePaymentHandler` throws `ConflictException`
+- THEN `PaymentService.initializePayment` throws `ConflictException`
 
-Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/src/modules/payment/application/commands/initialize-payment.handler.ts`
+Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/src/modules/payment/payment.service.ts`
 
 ### PAY-init-owner-and-amount-match
 
@@ -24,15 +24,15 @@ The system SHALL reject `POST /payments/init` when the target order does not exi
 
 - GIVEN an existing `Order` owned by buyer A
 - WHEN buyer B calls `POST /payments/init` with that `orderId`
-- THEN `InitializePaymentHandler` throws `ForbiddenException`
+- THEN `PaymentService.initializePayment` throws `ForbiddenException`
 
 #### Scenario: payment amount mismatch rejected
 
 - GIVEN an existing `Order` owned by buyer A with `finalPrice: 50000`
 - WHEN buyer A calls `POST /payments/init` with `amount: 1000`
-- THEN `InitializePaymentHandler` throws `BadRequestException`
+- THEN `PaymentService.initializePayment` throws `BadRequestException`
 
-Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/src/modules/payment/application/commands/initialize-payment.handler.ts`
+Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/src/modules/payment/payment.service.ts`
 
 ### PAY-status-transitions
 
@@ -48,15 +48,15 @@ Evidence: `nexcart-be/src/modules/payment/domain/aggregates/payment.aggregate.ts
 
 ### PAY-webhook-publishes-domain-events
 
-The system SHALL publish queued `Payment` domain events (`PaymentCompletedEvent`, `PaymentFailedEvent`, `PaymentRefundedEvent`) to `EventBus` after saving payment state in `HandleWebhookHandler`.
+The system SHALL publish queued `Payment` domain events (`PaymentCompletedEvent`, `PaymentFailedEvent`, `PaymentRefundedEvent`) to `EventBus` after saving payment state in `PaymentService.handleWebhook`.
 
 #### Scenario: completed webhook publishes PaymentCompletedEvent
 
 - GIVEN a pending `Payment` linked to an `Order` whose buyer has internal `userId: "u-1"`
 - WHEN `POST /payments/webhook/stripe` delivers a valid `payment_intent.succeeded` event
-- THEN `HandleWebhookHandler` persists the payment as `COMPLETED` and publishes `PaymentCompletedEvent` with `userId: "u-1"` to `EventBus`
+- THEN `PaymentService.handleWebhook` persists the payment as `COMPLETED` and publishes `PaymentCompletedEvent` with `userId: "u-1"` to `EventBus`
 
-Evidence: `nexcart-be/src/modules/payment/application/commands/handle-webhook.handler.ts`, `nexcart-be/src/modules/payment/infrastructure/persistence/prisma-payment.repository.ts`
+Evidence: `nexcart-be/src/modules/payment/payment.service.ts`, `nexcart-be/src/modules/payment/infrastructure/persistence/prisma-payment.repository.ts`
 
 ### PAY-webhook-signature-check
 
@@ -65,15 +65,15 @@ The system SHALL verify the provider webhook signature via the resolved payment 
 #### Scenario: invalid webhook signature rejected
 
 - GIVEN a `POST /payments/webhook/:provider` request whose gateway `verifyWebhookSignature` returns `false`
-- WHEN `HandleWebhookHandler` processes the webhook
+- WHEN `PaymentService.handleWebhook` processes the webhook
 - THEN it throws `BadRequestException('Invalid webhook signature')` without writing `payment_transactions` or updating `payments`
 
-Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/src/modules/payment/application/commands/handle-webhook.handler.ts`
+Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/src/modules/payment/payment.service.ts`
 
 ## Flow
 
-1. **Initialize payment (`POST /payments/init`)**: Guarded by global `ClerkAuthGuard`. `InitializePaymentHandler` verifies the order exists (`404`), belongs to the caller (`403`), and matches `amount === order.finalPrice` (`400`), checks for an existing pending or completed payment for `orderId` (`409`), creates a `Payment` aggregate in `PENDING` status with internal `order.buyer.userId`, and persists it via `PrismaPaymentRepository.save`. For `COD`, it returns `{ paymentId }` directly. Otherwise it resolves the gateway via `PaymentGatewayFactory.getGateway(method)` and calls `createPaymentIntent(...)`; on gateway failure, it marks the payment `FAILED`, saves, and throws.
-2. **Webhook processing (`POST /payments/webhook/:provider`)**: `@Public()` endpoint returning HTTP `200`. `HandleWebhookHandler` resolves the gateway, verifies the signature, extracts `{ eventType, gatewayTransactionId, orderId, status }`, looks up the payment by `orderId` or `gatewayTransactionId`, writes an audit row to `payment_transactions`, applies `complete()`, `fail()`, or `refund()` according to `eventType`, saves `Payment`, and publishes queued domain events via `EventBus.publishAll(...)`.
+1. **Initialize payment (`POST /payments/init`)**: Guarded by global `ClerkAuthGuard`. `PaymentService.initializePayment` verifies the order exists (`404`), belongs to the caller (`403`), and matches `amount === order.finalPrice` (`400`), checks for an existing pending or completed payment for `orderId` (`409`), creates a `Payment` aggregate in `PENDING` status with internal `order.buyer.userId`, and persists it via `PrismaPaymentRepository.save`. For `COD`, it returns `{ paymentId }` directly. Otherwise it resolves the gateway via `PaymentGatewayFactory.getGateway(method)` and calls `createPaymentIntent(...)`; on gateway failure, it marks the payment `FAILED`, saves, and throws.
+2. **Webhook processing (`POST /payments/webhook/:provider`)**: `@Public()` endpoint returning HTTP `200`. `PaymentService.handleWebhook` resolves the gateway, verifies the signature, extracts `{ eventType, gatewayTransactionId, orderId, status }`, looks up the payment by `orderId` or `gatewayTransactionId`, writes an audit row to `payment_transactions`, applies `complete()`, `fail()`, or `refund()` according to `eventType`, saves `Payment`, and publishes queued domain events via `EventBus.publishAll(...)`.
 
 ## State changes
 
@@ -86,7 +86,7 @@ Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/sr
   - `StripePaymentGateway` (`nexcart-be/src/modules/payment/infrastructure/gateways/stripe-payment.gateway.ts`) is currently a mock returning `pi_mock_*` intents and `true` for `verifyWebhookSignature`.
   - `CodPaymentGateway` (`nexcart-be/src/modules/payment/infrastructure/gateways/cod-payment.gateway.ts`) returns a synthetic `cod_*` ID and `true` for signature verification.
   - `MOMO` in `PaymentGatewayFactory` throws `Error('MoMo gateway not implemented yet')`.
-- Domain events published by `HandleWebhookHandler` onto `EventBus`: `PaymentCompletedEvent` (handled by `PaymentCompletedEventHandler` in `NotificationModule` and `PaymentEventsOrderHandler` in `SalesModule`), `PaymentFailedEvent`, and `PaymentRefundedEvent` (handled by `PaymentEventsOrderHandler`).
+- Domain events published by `PaymentService.handleWebhook` onto `EventBus`: `PaymentCompletedEvent` (handled by `PaymentCompletedEventHandler` in `NotificationModule` and `PaymentEventsOrderHandler` in `SalesModule`), `PaymentFailedEvent`, and `PaymentRefundedEvent` (handled by `PaymentEventsOrderHandler`).
 
 ## Authorization & constraints
 
@@ -97,20 +97,19 @@ Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/sr
 
 ## Error paths
 
-- `400 Bad Request`: DTO validation failure (`ValidationPipe`), invalid `orderId` / `amount` mismatch (`InitializePaymentHandler`), or invalid webhook signature (`HandleWebhookHandler`).
+- `400 Bad Request`: DTO validation failure (`ValidationPipe`), invalid `orderId` / `amount` mismatch (`PaymentService.initializePayment`), or invalid webhook signature (`PaymentService.handleWebhook`).
 - `401 Unauthorized`: missing or invalid Clerk JWT on `POST /payments/init`.
-- `403 Forbidden`: caller does not own the target order (`InitializePaymentHandler`).
-- `404 Not Found`: target order does not exist (`InitializePaymentHandler`).
-- `409 Conflict`: existing `PENDING` or `COMPLETED` payment for `orderId` (`InitializePaymentHandler`).
+- `403 Forbidden`: caller does not own the target order (`PaymentService.initializePayment`).
+- `404 Not Found`: target order does not exist (`PaymentService.initializePayment`).
+- `409 Conflict`: existing `PENDING` or `COMPLETED` payment for `orderId` (`PaymentService.initializePayment`).
 - `200 OK` (no-op): webhook referencing an unknown payment or non-numeric payment ID.
 - `500 Internal Server Error`: unimplemented `MOMO` gateway, unsupported provider, or gateway intent failure.
 
 ## Tests
 
-- `nexcart-be/src/modules/payment/application/commands/initialize-payment.handler.spec.ts`
-- `nexcart-be/src/modules/payment/application/commands/handle-webhook.handler.spec.ts`
+- `nexcart-be/src/modules/payment/payment.service.spec.ts`
 
-(Verified via Jest 29.7.0 `npm run test` covering `404`/`403`/`400`/`409` init checks, COD init, invalid webhook signature rejection, duplicate webhook suppression, and `PaymentCompletedEvent` publication.)
+(Verified via Jest 29 `npm run test` covering `404`/`403`/`400`/`409` init checks, COD init, invalid webhook signature rejection, duplicate webhook suppression, and `PaymentCompletedEvent` publication.)
 
 ## Related
 
@@ -122,10 +121,6 @@ Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/sr
 
 - `nexcart-be/prisma/schema.prisma`
 - `nexcart-be/src/modules/notification/application/events/payment-completed.event-handler.ts`
-- `nexcart-be/src/modules/payment/application/commands/handle-webhook.handler.spec.ts`
-- `nexcart-be/src/modules/payment/application/commands/handle-webhook.handler.ts`
-- `nexcart-be/src/modules/payment/application/commands/initialize-payment.handler.spec.ts`
-- `nexcart-be/src/modules/payment/application/commands/initialize-payment.handler.ts`
 - `nexcart-be/src/modules/payment/application/dtos/payment.dto.ts`
 - `nexcart-be/src/modules/payment/domain/aggregates/payment.aggregate.ts`
 - `nexcart-be/src/modules/payment/infrastructure/gateways/cod-payment.gateway.ts`
@@ -134,3 +129,5 @@ Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/sr
 - `nexcart-be/src/modules/payment/infrastructure/persistence/prisma-payment.repository.ts`
 - `nexcart-be/src/modules/payment/payment.controller.ts`
 - `nexcart-be/src/modules/payment/payment.module.ts`
+- `nexcart-be/src/modules/payment/payment.service.spec.ts`
+- `nexcart-be/src/modules/payment/payment.service.ts`

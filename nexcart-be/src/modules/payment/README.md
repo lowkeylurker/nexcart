@@ -34,22 +34,15 @@ The Payment module handles payment processing, gateway integration, and transact
 - **IPaymentRepository** - Persistence abstraction
 - **IPaymentGateway** - Strategy pattern for different payment providers
 
-### Application Layer (`application/`)
+### Service Layer (`payment.service.ts`)
 
-#### Commands
-
-- **InitializePaymentCommand** - Creates payment and generates checkout URL
-  - **Idempotency**: Uses `idempotencyKey` to prevent duplicate payments
-  - **Flow**: Create payment → Call gateway → Return checkout URL
-- **HandleWebhookCommand** - Processes gateway callbacks
+- **PaymentService.initializePayment** - Creates payment (`COD` or external gateway) and generates checkout URL
+  - **Idempotency**: Rejects duplicate `PENDING` / `COMPLETED` payment records for the same order
+  - **Flow**: Verify order owner & amount -> Create payment -> Call gateway -> Return result
+- **PaymentService.handleWebhook** - Processes gateway callbacks
   - **Security**: Verifies webhook signatures
   - **Audit**: Records all webhook payloads in `PaymentTransaction`
-  - **Flow**: Verify signature → Update payment → Emit events
-
-#### Handlers
-
-- **InitializePaymentHandler** - Orchestrates payment creation
-- **HandleWebhookHandler** - Processes webhook events securely
+  - **Flow**: Verify signature -> Update payment -> Publish domain events via `EventBus`
 
 ### Infrastructure Layer (`infrastructure/`)
 
@@ -219,12 +212,11 @@ Body:
 ## Integration with Sales Module
 
 ```typescript
-// Sales module listens to payment events
-@EventsHandler(PaymentCompletedEvent)
-export class PaymentCompletedListener {
-  async handle(event: PaymentCompletedEvent) {
-    // Update order status to PAID
-    // Trigger fulfillment process
+// Sales module listens to payment events via EventBus
+@EventsHandler(PaymentCompletedEvent, PaymentFailedEvent, PaymentRefundedEvent)
+export class PaymentEventsOrderHandler {
+  async handle(event: PaymentCompletedEvent | PaymentFailedEvent | PaymentRefundedEvent) {
+    // Update order status and invoke InventoryServiceAdapter.confirmSale / releaseStock
   }
 }
 ```

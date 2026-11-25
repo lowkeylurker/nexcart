@@ -4,6 +4,8 @@
 
 ## Archived changes
 
+- [Remove Over-Engineered CQRS Command/Query Buses in nexcart-be](changes/archive/2026-11-25-remove-cqrs-command-query-buses/design.md) — [tasks](changes/archive/2026-11-25-remove-cqrs-command-query-buses/tasks.md) · [delta](changes/archive/2026-11-25-remove-cqrs-command-query-buses/delta.md)
+
 - [BE Single-Shop Consolidation & Admin Refactor](changes/archive/2026-11-24-be-single-shop-and-admin-refactor/design.md) — [tasks](changes/archive/2026-11-24-be-single-shop-and-admin-refactor/tasks.md)
 
 - [FE & Admin Sport Redesign + Single-Shop Alignment](changes/archive/2026-11-24-fe-admin-sport-redesign-and-single-shop/design.md)

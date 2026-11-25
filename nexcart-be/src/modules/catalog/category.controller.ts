@@ -3,21 +3,21 @@ import {
   Controller,
   Delete,
   Get,
-  HttpException,
-  HttpStatus,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
   Put,
   Query
 } from '@nestjs/common'
-import { QueryBus } from '@nestjs/cqrs'
-import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator'
-import { PrismaService } from 'prisma/prisma.service'
+import {
+  IsBoolean,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString
+} from 'class-validator'
 
-import { GetCategoryQuery } from './application/queries/get-category.query'
-import { ListCategoriesQuery } from './application/queries/list-categories.query'
+import { CategoryService } from './category.service'
 
 import { Role } from '~/common/constants/roles.enum'
 import { Roles } from '~/common/decorators/roles.decorator'
@@ -51,50 +51,26 @@ class UpsertCategoryDto {
 
 @Controller('categories')
 export class CategoryController {
-  constructor(
-    private readonly queryBus: QueryBus,
-    private readonly prisma: PrismaService
-  ) {}
+  constructor(private readonly categoryService: CategoryService) {}
 
   @Public()
   @Get()
   async listCategories(@Query('parentId') parentId?: string) {
-    const query = new ListCategoriesQuery(
+    return this.categoryService.listCategories(
       parentId ? parseInt(parentId, 10) : undefined
     )
-    return this.queryBus.execute(query)
   }
 
   @Public()
   @Get(':slug')
   async getCategory(@Param('slug') slug: string) {
-    const query = new GetCategoryQuery(slug)
-    return this.queryBus.execute(query)
+    return this.categoryService.getCategoryBySlug(slug)
   }
 
   @Post()
   @Roles(Role.ADMIN)
   async createCategory(@Body() dto: UpsertCategoryDto) {
-    const existing = await this.prisma.category.findFirst({
-      where: { slug: dto.slug }
-    })
-    if (existing) {
-      throw new HttpException(
-        'Category slug already exists',
-        HttpStatus.CONFLICT
-      )
-    }
-
-    return this.prisma.category.create({
-      data: {
-        name: dto.name,
-        slug: dto.slug,
-        description: dto.description,
-        thumbnailUrl: dto.thumbnailUrl,
-        parentId: dto.parentId ?? null,
-        isLeaf: dto.isLeaf ?? true
-      }
-    })
+    return this.categoryService.createCategory(dto)
   }
 
   @Put(':id')
@@ -103,52 +79,12 @@ export class CategoryController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpsertCategoryDto
   ) {
-    const existing = await this.prisma.category.findFirst({
-      where: { id, isDeleted: false }
-    })
-    if (!existing) {
-      throw new NotFoundException('Category not found')
-    }
-
-    if (dto.slug !== existing.slug) {
-      const conflict = await this.prisma.category.findFirst({
-        where: { slug: dto.slug, id: { not: id } }
-      })
-      if (conflict) {
-        throw new HttpException(
-          'Category slug already exists',
-          HttpStatus.CONFLICT
-        )
-      }
-    }
-
-    return this.prisma.category.update({
-      where: { id },
-      data: {
-        name: dto.name,
-        slug: dto.slug,
-        description: dto.description,
-        thumbnailUrl: dto.thumbnailUrl,
-        parentId: dto.parentId ?? null,
-        isLeaf: dto.isLeaf ?? existing.isLeaf
-      }
-    })
+    return this.categoryService.updateCategory(id, dto)
   }
 
   @Delete(':id')
   @Roles(Role.ADMIN)
   async deleteCategory(@Param('id', ParseIntPipe) id: number) {
-    const existing = await this.prisma.category.findFirst({
-      where: { id, isDeleted: false }
-    })
-    if (!existing) {
-      throw new NotFoundException('Category not found')
-    }
-
-    await this.prisma.category.update({
-      where: { id },
-      data: { isDeleted: true }
-    })
-    return { message: 'Category deleted successfully' }
+    return this.categoryService.deleteCategory(id)
   }
 }

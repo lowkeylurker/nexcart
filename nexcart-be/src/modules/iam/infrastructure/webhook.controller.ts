@@ -1,17 +1,16 @@
 import {
-  Controller,
-  Post,
-  Body,
-  Headers,
   BadRequestException,
-  Logger
+  Body,
+  Controller,
+  Headers,
+  Logger,
+  Post
 } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { CommandBus } from '@nestjs/cqrs'
 import { Webhook } from 'svix'
 
+import { UserSyncService } from '../user-sync.service'
 import { Public } from './decorators/public.decorator'
-import { SyncUserCommand } from '../application/commands/sync-user.command'
 
 interface ClerkWebhookEvent {
   type: string
@@ -31,7 +30,7 @@ export class ClerkWebhookController {
   private webhookSecret: string
 
   constructor(
-    private readonly commandBus: CommandBus,
+    private readonly userSyncService: UserSyncService,
     private readonly configService: ConfigService
   ) {
     this.webhookSecret =
@@ -50,7 +49,6 @@ export class ClerkWebhookController {
       throw new BadRequestException('Missing svix headers')
     }
 
-    // Verify webhook signature
     const wh = new Webhook(this.webhookSecret)
     let event: ClerkWebhookEvent
 
@@ -64,7 +62,6 @@ export class ClerkWebhookController {
       throw new BadRequestException('Invalid webhook signature')
     }
 
-    // Handle different event types
     switch (event.type) {
       case 'user.created':
       case 'user.updated':
@@ -87,19 +84,16 @@ export class ClerkWebhookController {
       ? `${data.first_name} ${data.last_name || ''}`.trim()
       : undefined
 
-    await this.commandBus.execute(
-      new SyncUserCommand(
-        data.id,
-        email ?? '',
-        name,
-        data.image_url,
-        data.public_metadata?.role || 'BUYER'
-      )
-    )
+    await this.userSyncService.syncUser({
+      clerkId: data.id,
+      email: email ?? '',
+      name,
+      avatar: data.image_url,
+      role: data.public_metadata?.role || 'BUYER'
+    })
   }
 
   private handleUserDeleted(event: ClerkWebhookEvent) {
-    // TODO: Implement soft delete logic
     this.logger.log(`User deleted: ${event.data.id}`)
   }
 }

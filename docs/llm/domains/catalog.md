@@ -12,9 +12,9 @@ The system SHALL return `404 Not Found` when a requested category slug does not 
 
 - GIVEN no active `Category` record exists with slug `unknown-cat`
 - WHEN `GET /categories/unknown-cat` is called
-- THEN `GetCategoryHandler` throws `NotFoundException`
+- THEN `CategoryService.getCategoryBySlug` throws `NotFoundException`
 
-Evidence: `nexcart-be/src/modules/catalog/category.controller.ts`, `nexcart-be/src/modules/catalog/application/queries/get-category.handler.ts`
+Evidence: `nexcart-be/src/modules/catalog/category.controller.ts`, `nexcart-be/src/modules/catalog/category.service.ts`
 
 ### CAT-product-publish-requires-variant
 
@@ -24,15 +24,15 @@ The system SHALL restrict publishing (`POST /catalog/products/:id/publish`) to `
 
 - GIVEN an active `Product` with an empty `productVariants` list
 - WHEN an `ADMIN` caller invokes `POST /catalog/products/:id/publish`
-- THEN `PublishProductHandler` throws `HttpException` (`400 Bad Request`) without modifying existing `product_variants` rows
+- THEN `CatalogService.publishProduct` throws `HttpException` (`400 Bad Request`) without modifying existing `product_variants` rows
 
 #### Scenario: non-admin caller rejected on publish
 
 - GIVEN an authenticated `BUYER` caller without `Role.ADMIN`
 - WHEN `POST /catalog/products/:id/publish` is invoked
-- THEN `RolesGuard` / `PublishProductHandler` rejects the request with `403 Forbidden`
+- THEN `RolesGuard` / `CatalogService.publishProduct` rejects the request with `403 Forbidden`
 
-Evidence: `nexcart-be/src/modules/catalog/catalog.controller.ts`, `nexcart-be/src/modules/catalog/application/commands/publish-product.handler.ts`
+Evidence: `nexcart-be/src/modules/catalog/catalog.controller.ts`, `nexcart-be/src/modules/catalog/catalog.service.ts`
 
 ### CAT-product-unique-slug
 
@@ -42,9 +42,9 @@ The system SHALL reject creating a product when another product already uses the
 
 - GIVEN an existing product with slug `iphone-16`
 - WHEN `POST /catalog/products` is called with `slug: "iphone-16"`
-- THEN `CreateProductHandler` throws `HttpException` with HTTP `409 Conflict`
+- THEN `CatalogService.createProduct` throws `HttpException` with HTTP `409 Conflict`
 
-Evidence: `nexcart-be/src/modules/catalog/catalog.controller.ts`, `nexcart-be/src/modules/catalog/application/commands/create-product.handler.ts`
+Evidence: `nexcart-be/src/modules/catalog/catalog.controller.ts`, `nexcart-be/src/modules/catalog/catalog.service.ts`
 
 ### CAT-product-write-role
 
@@ -65,20 +65,20 @@ The system SHALL enforce unique variant SKUs, discount percentages between `0` a
 #### Scenario: duplicate variant SKU rejected
 
 - GIVEN a `POST /catalog/products` payload containing duplicate variant SKUs or a SKU already present in `product_variants`
-- WHEN `CreateProductHandler` validates the command
-- THEN the handler rejects the request with `400 Bad Request` or `409 Conflict` before persisting rows
+- WHEN `CatalogService.createProduct` validates the payload
+- THEN the service rejects the request with `400 Bad Request` or `409 Conflict` before persisting rows
 
-Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.request.dto.ts`, `nexcart-be/src/modules/catalog/application/commands/create-product.handler.ts`
+Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.request.dto.ts`, `nexcart-be/src/modules/catalog/catalog.service.ts`
 
 ## Flow
 
-1. **List & view products**: `GET /catalog/products` (`ListProductsHandler`) queries non-deleted `Product` rows with optional `categoryId`, `brandId`, `status`, `search`, and pagination (`page=1`, `limit=20`), returning `defaultSku`, variant `totalStock`, and lowest effective variant price `price * (1 - discount / 100)`. `GET /catalog/products/:slug` (`GetProductDetailsHandler`) returns product details with category, brand, variants (with inventory), and specifications.
-2. **Manage & publish products (`@Roles(Role.ADMIN)`)**: `POST /catalog/products` (`CreateProductHandler`) checks slug uniqueness (`409`), validates unique variant SKUs (in-payload `400` and DB `409`), `discount` (`0..100`), and `weight > 0`, and persists `Product` + `ProductVariant` rows directly via `PrismaService` (setting variant price to `priceOverride ?? price`). `PUT /catalog/products/:id` updates product fields (`UpdateProductRequestDto`) and optional default variant price/discount; `DELETE /catalog/products/:id` soft-deletes (`isDeleted: true`). `POST /catalog/products/:id/publish` (`PublishProductHandler`) parses `:id` via `ParseIntPipe`, requires `role === Role.ADMIN` and at least one variant (`400`), and returns `{ ...product, published: true }`.
-3. **Categories & brands**: `GET /categories` (`ListCategoriesHandler`) lists non-deleted categories filtered by `parentId ?? null` with 1-level children; `GET /categories/:slug` (`GetCategoryHandler`) fetches a single active category; `GET /brands` (`ListBrandsHandler`) lists non-deleted brands ordered by `name asc`. `POST/PUT/DELETE /categories` and `POST/PUT/DELETE /brands` are guarded by `@Roles(Role.ADMIN)`.
+1. **List & view products**: `GET /catalog/products` (`CatalogService.listProducts`) queries non-deleted `Product` rows with optional `categoryId`, `brandId`, `status`, `search`, and pagination (`page=1`, `limit=20`), returning `defaultSku`, variant `totalStock`, and lowest effective variant price `price * (1 - discount / 100)`. `GET /catalog/products/:slug` (`CatalogService.getProductDetails`) returns product details with category, brand, variants (with inventory), and specifications.
+2. **Manage & publish products (`@Roles(Role.ADMIN)`)**: `POST /catalog/products` (`CatalogService.createProduct`) checks slug uniqueness (`409`), validates unique variant SKUs (in-payload `400` and DB `409`), `discount` (`0..100`), and `weight > 0`, and persists `Product` + `ProductVariant` rows directly via `PrismaService` (setting variant price to `priceOverride ?? price`). `PUT /catalog/products/:id` (`CatalogService.updateProduct`) updates product fields (`UpdateProductRequestDto`) and optional default variant price/discount; `DELETE /catalog/products/:id` (`CatalogService.deleteProduct`) soft-deletes (`isDeleted: true`). `POST /catalog/products/:id/publish` (`CatalogService.publishProduct`) parses `:id` via `ParseIntPipe`, requires `role === Role.ADMIN` and at least one variant (`400`), and returns `{ ...product, published: true }`.
+3. **Categories & brands**: `GET /categories` (`CategoryService.listCategories`) lists non-deleted categories filtered by `parentId ?? null` with 1-level children; `GET /categories/:slug` (`CategoryService.getCategoryBySlug`) fetches a single active category; `GET /brands` (`BrandService.listBrands`) lists non-deleted brands ordered by `name asc`. `POST/PUT/DELETE /categories` (`CategoryService`) and `POST/PUT/DELETE /brands` (`BrandService`) are guarded by `@Roles(Role.ADMIN)`.
 
 ## State changes
 
-- `products` and `product_variants`: inserted atomically via `prisma.product.create` in `CreateProductHandler` (`rating: 0`, `sold: 0`). `PublishProductHandler` performs read-only ownership/variant validation and leaves existing `product_variants` rows and IDs untouched.
+- `products` and `product_variants`: inserted atomically via `prisma.product.create` in `CatalogService.createProduct` (`rating: 0`, `sold: 0`). `CatalogService.publishProduct` performs read-only role/variant validation and leaves existing `product_variants` rows and IDs untouched.
 
 ## Side effects
 
@@ -93,14 +93,14 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 
 ## Error paths
 
-- `400 Bad Request`: DTO validation failures (`ValidationPipe`), duplicate SKU within request or invalid variant invariants (`CreateProductHandler`), invalid integer `:id` (`ParseIntPipe`), or publishing a product with zero variants (`PublishProductHandler`).
+- `400 Bad Request`: DTO validation failures (`ValidationPipe`), duplicate SKU within request or invalid variant invariants (`CatalogService.createProduct`), invalid integer `:id` (`ParseIntPipe`), or publishing a product with zero variants (`CatalogService.publishProduct`).
 - `401 Unauthorized` / `403 Forbidden`: missing/invalid token or caller without `Role.ADMIN` on catalog write endpoints.
-- `404 Not Found`: unknown product (`GetProductDetailsHandler`, `PublishProductHandler`, update/delete) or category/brand (`GetCategoryHandler`, update/delete).
+- `404 Not Found`: unknown product (`CatalogService.getProductDetails`, `CatalogService.publishProduct`, update/delete) or category/brand (`CategoryService.getCategoryBySlug`, update/delete).
 - `409 Conflict`: duplicate product, category, or brand slug, or duplicate database variant SKU.
 
 ## Tests
 
-- `nexcart-be/src/modules/catalog/application/commands/catalog-commands.spec.ts` (covers `CreateProductHandler` duplicate request/DB SKU validation and `priceOverride` default, plus `PublishProductHandler` `404`, `403` non-admin check, `400` zero-variant check, and `ADMIN` publish under Jest 29).
+- `nexcart-be/src/modules/catalog/catalog.service.spec.ts` (covers `CatalogService.createProduct` duplicate request/DB SKU validation and `priceOverride` default, plus `CatalogService.publishProduct` `404`, `403` non-admin check, `400` zero-variant check, and `ADMIN` publish under Jest 29).
 
 ## Related
 
@@ -112,21 +112,16 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 ## Sources
 
 - `nexcart-be/prisma/schema.prisma`
-- `nexcart-be/src/modules/catalog/application/commands/catalog-commands.spec.ts`
-- `nexcart-be/src/modules/catalog/application/commands/create-product.handler.ts`
-- `nexcart-be/src/modules/catalog/application/commands/publish-product.command.ts`
-- `nexcart-be/src/modules/catalog/application/commands/publish-product.handler.ts`
 - `nexcart-be/src/modules/catalog/application/dtos/create-product.request.dto.ts`
 - `nexcart-be/src/modules/catalog/application/dtos/update-product.request.dto.ts`
-- `nexcart-be/src/modules/catalog/application/queries/get-category.handler.ts`
-- `nexcart-be/src/modules/catalog/application/queries/get-product-details.handler.ts`
-- `nexcart-be/src/modules/catalog/application/queries/list-brands.handler.ts`
-- `nexcart-be/src/modules/catalog/application/queries/list-categories.handler.ts`
-- `nexcart-be/src/modules/catalog/application/queries/list-products.handler.ts`
 - `nexcart-be/src/modules/catalog/brand.controller.ts`
+- `nexcart-be/src/modules/catalog/brand.service.ts`
 - `nexcart-be/src/modules/catalog/catalog.controller.ts`
 - `nexcart-be/src/modules/catalog/catalog.module.ts`
+- `nexcart-be/src/modules/catalog/catalog.service.spec.ts`
+- `nexcart-be/src/modules/catalog/catalog.service.ts`
 - `nexcart-be/src/modules/catalog/category.controller.ts`
+- `nexcart-be/src/modules/catalog/category.service.ts`
 - `nexcart-fe/src/app/(buyer)/product/[slug]/page.tsx`
 - `nexcart-fe/src/features/product/product.service.ts`
 - `nexcart-admin/src/app/(dashboard)/catalog/brands/page.tsx`

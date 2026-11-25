@@ -7,10 +7,8 @@ import {
   Patch,
   Post
 } from '@nestjs/common'
-import { QueryBus } from '@nestjs/cqrs'
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
 
-import { GetUserNotificationsQuery } from './application/queries/get-user-notifications.query'
 import { CreateNotificationDto } from './dtos/requests/create-notification.dto'
 import { NotificationService } from './notification.service'
 
@@ -22,16 +20,13 @@ import { requireUserId } from '~/common/utils/auth-context.util'
 @ApiBearerAuth('BearerAuth')
 @Controller('notifications')
 export class NotificationController {
-  constructor(
-    private readonly notificationService: NotificationService,
-    private readonly queryBus: QueryBus
-  ) {}
+  constructor(private readonly notificationService: NotificationService) {}
 
   @Get()
   @ApiOperation({ summary: 'Get all notifications for current user' })
   async findAll(@User() user: AuthenticatedUser) {
-    const notifications = await this.queryBus.execute(
-      new GetUserNotificationsQuery(requireUserId(user))
+    const notifications = await this.notificationService.findAll(
+      requireUserId(user)
     )
     return { message: 'success', data: notifications }
   }

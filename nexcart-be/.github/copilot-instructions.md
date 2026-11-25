@@ -1,29 +1,14 @@
-**Copilot Guide**
+# Nexcart Backend Copilot Guide
 
-- **Stack/shape** NestJS 11 monolith with Prisma; modules registered in AppModule and ConfigModule is global with zod env validation and scheduler hooks [src/app.module.ts](src/app.module.ts#L28-L76) [src/config/env.config.ts](src/config/env.config.ts#L1-L41).
-- **Bootstrap** Helmet, CORS, cookie parsing, global ValidationPipe, Swagger at `/api/doc`, logs enabled; app listens on `PORT` fallback 3000 [src/main.ts](src/main.ts#L11-L34).
-- **CORS** Dev mode allows all; otherwise only origins in `WHITELIST_DOMAINS` are allowed and errors return 403 [src/config/cors.config.ts](src/config/cors.config.ts#L1-L33).
-- **Global plumbing** Custom exception filter, auth + role guards, logging + response interceptors registered globally; parse-query middleware attached to every route [src/app.module.ts](src/app.module.ts#L50-L75).
-- **Error envelope** AllExceptionsFilter returns `{status,message,timestamp,path,stack?}` and includes stack only outside production [src/common/filters/all-exceptions.filter.ts](src/common/filters/all-exceptions.filter.ts#L13-L61).
-- **Response envelope** Controllers should return `{message,data}` (optionally `success`); ResponseInterceptor wraps into `{status,message,data,timestamp,path}` [src/common/interceptors/response.interceptor.ts](src/common/interceptors/response.interceptor.ts#L11-L33).
-- **Request logging** LoggingInterceptor logs entry/exit with latency per request [src/common/interceptors/logging.interceptor.ts](src/common/interceptors/logging.interceptor.ts#L1-L27).
-- **Auth flow** AuthGuard requires Bearer token (`Authorization: Bearer ...`) plus `x-session-id`; validates sessions via Prisma, maps `sub` to numeric user id, and sets `request.user`; expired tokens emit 410, missing/invalid emit 401 [src/common/guards/auth.guard.ts](src/common/guards/auth.guard.ts#L17-L91).
-- **Public routes** Skip auth by adding `@PublicRoute()` metadata [src/common/decorators/public-route.decorator.ts](src/common/decorators/public-route.decorator.ts#L1-L4).
-- **Role gating** Use `@Roles([Role.SELLER])` etc.; RolesGuard checks handler metadata and user role from DB [src/common/decorators/roles.decorator.ts](src/common/decorators/roles.decorator.ts#L1-L3) [src/common/guards/roles.guard.ts](src/common/guards/roles.guard.ts#L1-L29).
-- **Current user** Inject authenticated payload with `@User()` (set by AuthGuard) [src/common/decorators/user.decorator.ts](src/common/decorators/user.decorator.ts#L1-L9) and shared request shape in [src/types/custom-request.ts](src/types/custom-request.ts#L1-L10).
-- **Query parsing** Middleware parses `?` via `qs` into `req.customQuery`; `@CustomQuery(Dto)` transforms/validates it with class-validator (whitelist + forbidNonWhitelisted) and strips undefined entries [src/common/middlewares/parse-query.middleware.ts](src/common/middlewares/parse-query.middleware.ts#L7-L16) [src/common/decorators/custom-query.decorator.ts](src/common/decorators/custom-query.decorator.ts#L1-L34).
-- **Query DTO example** Product queries accept nested filter object plus pagination in [src/modules/product/dtos/requests/query-filters.dto.ts](src/modules/product/dtos/requests/query-filters.dto.ts#L1-L40).
-- **Controller pattern** Product controller shows standard response contract, use of PublicRoute, CustomQuery, Roles, and @User for contextual data [src/modules/product/product.controller.ts](src/modules/product/product.controller.ts#L26-L102).
-- **Data layer** PrismaService is global, extends PrismaClient, connects on init, logs info/warn/error and per-query timing middleware [prisma/prisma.service.ts](prisma/prisma.service.ts#L8-L44) [prisma/prisma.module.ts](prisma/prisma.module.ts#L1-L8).
-- **Repositories** Each module encapsulates DB access (e.g., product repository builds queries with selects, pagination helpers, and transactions for create operations) [src/modules/product/repositories/product.repository.ts](src/modules/product/repositories/product.repository.ts#L15-L157).
-- **Select projections** Common public selects live under `prisma/selects` to avoid leaking sensitive fields; reuse them when expanding queries (e.g., [prisma/selects/user.select.ts](prisma/selects/user.select.ts#L1-L8)).
-- **Schema validation** Data written to Prisma is often parsed with zod schemas in `src/schemas` (e.g., user schema enforces email pattern and role defaults) [src/schemas/user.schema.ts](src/schemas/user.schema.ts#L1-L17).
-- **Business services** Services orchestrate repositories and apply domain rules (e.g., ProductService builds slugs with `unidecode`, validates seller existence, and composes variant/spec data before repository call) [src/modules/product/product.service.ts](src/modules/product/product.service.ts#L27-L119).
-- **Response DTO hints** `DtoResponse` metadata exists for controllers; where present, expect corresponding DTO shapes for consumers [src/common/decorators/dto-response.decorator.ts](src/common/decorators/dto-response.decorator.ts#L1-L4).
-- **Scheduling/events** `ScheduleModule.forRoot()` is enabled; place cron/interval jobs in feature modules when needed [src/app.module.ts](src/app.module.ts#L28-L48).
-- **Security defaults** Helmet is enabled; ValidationPipe runs globally with `whitelist` + `transform`; keep DTOs tight to prevent unexpected payloads [src/main.ts](src/main.ts#L17-L23).
-- **API docs/testing** Swagger UI served at `/api/doc`; run dev with `yarn start:dev` (prisma generate + nest watch), migrations via `yarn start:migrate`, seeding via `yarn seed`, lint via `yarn lint`, tests via `yarn test` [package.json](package.json).
-- **Data seeding** Seed script pulls structured JSON under `prisma/data` and inserts via `prisma/seed.ts`; update datasets there when changing fixtures.
-- **Conventions** Controller methods return plain objects (not `res.json`), rely on interceptors for consistent envelopes; prefer repositories over direct Prisma in controllers/services to maintain selection and transaction patterns.
-- **Directory cues** Domain modules live under `src/modules`, shared utilities/guards/decorators under `src/common`, Prisma selects + migrations under `prisma/`, and data shape schemas under `src/schemas`.
-- **Auth testing tip** When calling protected endpoints, include both `Authorization: Bearer <access>` and `x-session-id` headers or use `@PublicRoute()` for open handlers.
+For repository conventions, verified architecture, and module contracts, read:
+
+- Root guidelines: `../AGENTS.md`
+- Verified codebase wiki: `../docs/llm/INDEX.md`
+- Architecture guide: `../docs/llm/architecture/backend-ddd-cqrs.md`
+
+Key current runtime rules:
+
+- **Stack:** NestJS 11 + Prisma (PostgreSQL + `pgvector`) + Redis/BullMQ + Socket.IO + Clerk Auth + MinIO/S3 (`src/app.module.ts`, `src/main.ts`).
+- **Module architecture:** Controllers are transport-only and call typed `@Injectable()` services directly (`StoreService`, `CatalogService`, `InventoryService`, `CartService`, `OrderService`, `PaymentService`, `NotificationService`, `ChatDomainService`); no `CommandBus` or `QueryBus` is used. Cross-module async events (`OrderPlacedEvent`, `PaymentCompletedEvent`, `PaymentFailedEvent`, `PaymentRefundedEvent`) use `@nestjs/cqrs` `EventBus` + `@EventsHandler`.
+- **Auth & Roles:** Global `ClerkAuthGuard` (`src/modules/iam/infrastructure/guards/clerk-auth.guard.ts`) + global `RolesGuard` (`Role.BUYER`, `Role.ADMIN`; `Role.SELLER` removed in single-shop alignment). Use `@Public()` to opt out.
+- **DTO & Response envelopes:** Decorate DTOs with `class-validator`, return plain objects (without `@Res()`), and let `ResponseInterceptor` wrap `{ status, message, data, timestamp, path }`.

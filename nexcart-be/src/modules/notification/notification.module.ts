@@ -6,7 +6,6 @@ import { PrismaModule } from 'prisma/prisma.module'
 import { IamModule } from '../iam/iam.module'
 import { OrderCreatedEventHandler } from './application/events/order-created.event-handler'
 import { PaymentCompletedEventHandler } from './application/events/payment-completed.event-handler'
-import { GetUserNotificationsHandler } from './application/queries/get-user-notifications.handler'
 import { EMAIL_SERVICE_TOKEN } from './domain/interfaces/email-service.interface'
 import { PUSH_SERVICE_TOKEN } from './domain/interfaces/push-service.interface'
 import { NullEmailService } from './infrastructure/email/null-email.service'
@@ -20,7 +19,6 @@ import { NotificationService } from './notification.service'
 
 import { CommonModule } from '~/common/common.module'
 
-const QueryHandlers = [GetUserNotificationsHandler]
 const EventHandlers = [OrderCreatedEventHandler, PaymentCompletedEventHandler]
 
 @Module({
@@ -34,7 +32,6 @@ const EventHandlers = [OrderCreatedEventHandler, PaymentCompletedEventHandler]
     PrismaNotificationRepository,
     SocketPushService,
     NullEmailService,
-    ...QueryHandlers,
     ...EventHandlers,
     {
       provide: EMAIL_SERVICE_TOKEN,

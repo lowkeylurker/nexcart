@@ -23,10 +23,10 @@ The system SHALL use version-checked optimistic locking on stock mutations, retr
 #### Scenario: concurrent updates exhaust retries
 
 - GIVEN two concurrent updates targeting the same SKU and `version`
-- WHEN `PrismaInventoryRepository.save` observes `updateMany.count === 0` for 3 consecutive retries in `ReserveStockHandler`
-- THEN the handler throws `HttpException` with HTTP `409 Conflict`
+- WHEN `PrismaInventoryRepository.save` observes `updateMany.count === 0` for 3 consecutive retries in `InventoryService`
+- THEN `InventoryService` throws `HttpException` with HTTP `409 Conflict`
 
-Evidence: `nexcart-be/src/modules/inventory/infrastructure/persistence/prisma-inventory.repository.ts`, `nexcart-be/src/modules/inventory/application/commands/reserve-stock.handler.ts`, `nexcart-be/src/modules/inventory/application/commands/adjust-stock.handler.ts`
+Evidence: `nexcart-be/src/modules/inventory/infrastructure/persistence/prisma-inventory.repository.ts`, `nexcart-be/src/modules/inventory/inventory.service.ts`
 
 ### INV-reserve-checks-available
 
@@ -35,10 +35,10 @@ The system SHALL reject reserving more stock than the currently available amount
 #### Scenario: insufficient available stock rejected
 
 - GIVEN an `InventoryItem` for `SKU-1` with `quantity: 5` and `reserved: 3` (available `2`)
-- WHEN `ReserveStockCommand` requests `amount: 4`
-- THEN `InventoryItem.reserveStock` throws `InsufficientStockDomainError` and `ReserveStockHandler` responds with HTTP `400 Bad Request`
+- WHEN `InventoryService.reserveStock` is called with `amount: 4`
+- THEN `InventoryItem.reserveStock` throws `InsufficientStockDomainError` and `InventoryService` responds with HTTP `400 Bad Request`
 
-Evidence: `nexcart-be/src/modules/inventory/domain/aggregates/inventory-item.aggregate.ts`, `nexcart-be/src/modules/inventory/application/commands/reserve-stock.handler.ts`
+Evidence: `nexcart-be/src/modules/inventory/domain/aggregates/inventory-item.aggregate.ts`, `nexcart-be/src/modules/inventory/inventory.service.ts`
 
 ### INV-unique-sku-creation
 
@@ -48,16 +48,16 @@ The system SHALL reject creating a duplicate inventory item for an already regis
 
 - GIVEN an existing `InventoryItem` for `SKU-1`
 - WHEN `POST /inventory` is called with `sku: "SKU-1"`
-- THEN `CreateInventoryItemHandler` throws `HttpException` with HTTP `409 Conflict`
+- THEN `InventoryService.createInventoryItem` throws `HttpException` with HTTP `409 Conflict`
 
-Evidence: `nexcart-be/src/modules/inventory/inventory.controller.ts`, `nexcart-be/src/modules/inventory/application/commands/create-inventory-item.handler.ts`
+Evidence: `nexcart-be/src/modules/inventory/inventory.controller.ts`, `nexcart-be/src/modules/inventory/inventory.service.ts`
 
 ## Flow
 
-1. **Query stock (`GET /inventory/:sku`)**: Public endpoint returning `{ id, productId, sku, quantity, reserved, available: quantity - reserved, location }` via `GetInventoryHandler`.
-2. **Create item (`POST /inventory`)**: `CreateInventoryItemHandler` verifies SKU uniqueness, initializes `InventoryItem` (`quantity=0, reserved=0, version=0`), optionally calls `addStock(initialQuantity, 'Initial stock')`, and inserts the item plus initial `INBOUND` `StockTransaction`.
-3. **Stock mutations (`PUT /inventory/:sku/adjust`, `POST /inventory/reserve`, `POST /inventory/release`, `POST /inventory/confirm-sale`)**: Each handler executes a retry loop (`MAX_RETRIES = 3`, linear backoff `50 * retries` ms) that loads the item by SKU, mutates the aggregate, increments `version`, appends a `StockTransaction`, and persists via `PrismaInventoryRepository.save`.
-4. **Cross-module caller**: `SalesModule`'s `InventoryServiceAdapter` dispatches `ReserveStockCommand`, `ReleaseStockCommand`, and `ConfirmSaleCommand` over `CommandBus`.
+1. **Query stock (`GET /inventory/:sku`)**: Public endpoint returning `{ id, productId, sku, quantity, reserved, available: quantity - reserved, location }` via `InventoryService.getInventory`.
+2. **Create item (`POST /inventory`)**: `InventoryService.createInventoryItem` verifies SKU uniqueness, initializes `InventoryItem` (`quantity=0, reserved=0, version=0`), optionally calls `addStock(initialQuantity, 'Initial stock')`, and inserts the item plus initial `INBOUND` `StockTransaction`.
+3. **Stock mutations (`PUT /inventory/:sku/adjust`, `POST /inventory/reserve`, `POST /inventory/release`, `POST /inventory/confirm-sale`)**: `InventoryService` delegates mutations through a shared `executeWithRetry` helper (`MAX_RETRIES = 3`, linear backoff `50 * retries` ms) that loads the item by SKU, mutates the aggregate, increments `version`, appends a `StockTransaction`, and persists via `PrismaInventoryRepository.save`.
+4. **Cross-module caller**: `SalesModule`'s `InventoryServiceAdapter` injects and calls `InventoryService` (`reserveStock`, `releaseStock`, `confirmSale`) directly.
 
 ## State changes
 
@@ -83,15 +83,15 @@ Evidence: `nexcart-be/src/modules/inventory/inventory.controller.ts`, `nexcart-b
 
 ## Error paths
 
-- `400 Bad Request`: DTO validation failure, or `InsufficientStockDomainError` in `ReserveStockHandler`.
+- `400 Bad Request`: DTO validation failure, or `InsufficientStockDomainError` in `InventoryService.reserveStock`.
 - `401 Unauthorized` / `403 Forbidden`: guard rejection on protected routes.
-- `404 Not Found`: SKU does not exist (`GetInventoryHandler`, `AdjustStockHandler`, `ReserveStockHandler`, `ReleaseStockHandler`, `ConfirmSaleHandler`).
-- `409 Conflict`: duplicate SKU on creation (`CreateInventoryItemHandler`) or optimistic-lock retry exhaustion (`ConcurrencyError` after 3 retries).
+- `404 Not Found`: SKU does not exist (`InventoryService` queries/mutations).
+- `409 Conflict`: duplicate SKU on creation (`InventoryService.createInventoryItem`) or optimistic-lock retry exhaustion (`ConcurrencyError` after 3 retries).
 - `500 Internal Server Error`: unhandled aggregate `Error` (e.g., `delta === 0` or releasing more than `reserved`) caught by `AllExceptionsFilter`.
 
 ## Tests
 
-Tests: none found (verified via repository-wide search across `nexcart-be/`, `nexcart-fe/`, and `nexcart-admin/` for `*.spec.*`, `*.test.*`, and `*.e2e-spec.*`).
+- `nexcart-be/src/modules/inventory/inventory.service.spec.ts` (covers `reserveStock` `400` insufficient stock, `409` 3-retry `ConcurrencyError` exhaustion, and `adjustStock` below `reserved` guard under Jest 29).
 
 ## Related
 
@@ -102,14 +102,10 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 ## Sources
 
 - `nexcart-be/prisma/schema.prisma`
-- `nexcart-be/src/modules/inventory/application/commands/adjust-stock.handler.ts`
-- `nexcart-be/src/modules/inventory/application/commands/confirm-sale.handler.ts`
-- `nexcart-be/src/modules/inventory/application/commands/create-inventory-item.handler.ts`
-- `nexcart-be/src/modules/inventory/application/commands/release-stock.handler.ts`
-- `nexcart-be/src/modules/inventory/application/commands/reserve-stock.handler.ts`
 - `nexcart-be/src/modules/inventory/application/dtos/inventory.dto.ts`
-- `nexcart-be/src/modules/inventory/application/queries/get-inventory.handler.ts`
 - `nexcart-be/src/modules/inventory/domain/aggregates/inventory-item.aggregate.ts`
 - `nexcart-be/src/modules/inventory/infrastructure/persistence/prisma-inventory.repository.ts`
 - `nexcart-be/src/modules/inventory/inventory.controller.ts`
+- `nexcart-be/src/modules/inventory/inventory.service.spec.ts`
+- `nexcart-be/src/modules/inventory/inventory.service.ts`
 - `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`

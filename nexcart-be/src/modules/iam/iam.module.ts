@@ -1,12 +1,10 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
-import { CqrsModule } from '@nestjs/cqrs'
 import { EventEmitterModule } from '@nestjs/event-emitter'
 import { PrismaModule } from 'prisma/prisma.module'
 
 import { AddressController } from './address.controller'
-import { CreateAddressHandler } from './application/commands/create-address.handler'
-import { SyncUserHandler } from './application/commands/sync-user.handler'
+import { AddressService } from './address.service'
 import { ClerkAuthGuard } from './infrastructure/guards/clerk-auth.guard'
 import { ClerkIdentityService } from './infrastructure/services/clerk-identity.service'
 import { ClerkWebhookController } from './infrastructure/webhook.controller'
@@ -18,21 +16,16 @@ import { UserDomainService } from './user-domain/services/user-domain.service'
 import { BuyerAddressRepository } from './user-infrastructure/repositories/buyer-address.repository'
 import { BuyerRepository } from './user-infrastructure/repositories/buyer.repository'
 import { UserRepository } from './user-infrastructure/repositories/user.repository'
-
-const CommandHandlers = [SyncUserHandler, CreateAddressHandler]
+import { UserSyncService } from './user-sync.service'
 
 @Module({
-  imports: [
-    CqrsModule,
-    ConfigModule,
-    PrismaModule,
-    EventEmitterModule.forRoot()
-  ],
+  imports: [ConfigModule, PrismaModule, EventEmitterModule.forRoot()],
   controllers: [ClerkWebhookController, UserController, AddressController],
   providers: [
     ClerkIdentityService,
     ClerkAuthGuard,
-    ...CommandHandlers,
+    AddressService,
+    UserSyncService,
     UserDomainService,
     UserApplicationService,
     UserEntityToReadModelMapper,

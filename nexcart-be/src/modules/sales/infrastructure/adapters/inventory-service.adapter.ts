@@ -1,9 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common'
-import { CommandBus } from '@nestjs/cqrs'
 
-import { ConfirmSaleCommand } from '../../../inventory/application/commands/confirm-sale.command'
-import { ReleaseStockCommand } from '../../../inventory/application/commands/release-stock.command'
-import { ReserveStockCommand } from '../../../inventory/application/commands/reserve-stock.command'
+import { InventoryService } from '../../../inventory/inventory.service'
 import {
   IInventoryServiceAdapter,
   ReserveStockRequest
@@ -13,19 +10,18 @@ import {
 export class InventoryServiceAdapter implements IInventoryServiceAdapter {
   private readonly logger = new Logger(InventoryServiceAdapter.name)
 
-  constructor(private readonly commandBus: CommandBus) {}
+  constructor(private readonly inventoryService: InventoryService) {}
 
   async reserveStock(requests: ReserveStockRequest[]): Promise<void> {
     const reserved: ReserveStockRequest[] = []
 
     try {
       for (const request of requests) {
-        const command = new ReserveStockCommand(
+        await this.inventoryService.reserveStock(
           request.sku,
           request.amount,
           request.reason
         )
-        await this.commandBus.execute(command)
         reserved.push(request)
       }
     } catch (error) {
@@ -50,23 +46,21 @@ export class InventoryServiceAdapter implements IInventoryServiceAdapter {
 
   async releaseStock(requests: ReserveStockRequest[]): Promise<void> {
     for (const request of requests) {
-      const command = new ReleaseStockCommand(
+      await this.inventoryService.releaseStock(
         request.sku,
         request.amount,
         request.reason
       )
-      await this.commandBus.execute(command)
     }
   }
 
   async confirmSale(requests: ReserveStockRequest[]): Promise<void> {
     for (const request of requests) {
-      const command = new ConfirmSaleCommand(
+      await this.inventoryService.confirmSale(
         request.sku,
         request.amount,
         request.reason
       )
-      await this.commandBus.execute(command)
     }
   }
 }

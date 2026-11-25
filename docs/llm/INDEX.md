@@ -5,7 +5,7 @@ Entry point for verified codebase documentation. Read [AGENTS.md](AGENTS.md) for
 ## Architecture
 
 - [Architecture Overview](architecture/overview.md) — baseline map of applications, entry points, discovered domains, and module dependencies
-- [Backend DDD + CQRS Architecture Guide](architecture/backend-ddd-cqrs.md) — practical explanation of the hybrid DDD/CQRS layers, request pipeline, and cross-module communication in `nexcart-be/`
+- [Backend Domain & Service Architecture Guide](architecture/backend-ddd-cqrs.md) — practical explanation of the Modular Monolith Domain/Service layers, request pipeline, and `EventBus` cross-module communication in `nexcart-be/`
 
 ## Domains
 

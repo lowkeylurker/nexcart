@@ -6,11 +6,9 @@ import {
   Param,
   Post
 } from '@nestjs/common'
-import { CommandBus } from '@nestjs/cqrs'
 
-import { HandleWebhookCommand } from './application/commands/handle-webhook.command'
-import { InitializePaymentCommand } from './application/commands/initialize-payment.command'
 import { InitializePaymentDto } from './application/dtos/payment.dto'
+import { PaymentService } from './payment.service'
 
 import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
 import { requireClerkId } from '~/common/utils/auth-context.util'
@@ -19,7 +17,7 @@ import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator
 
 @Controller('payments')
 export class PaymentController {
-  constructor(private readonly commandBus: CommandBus) {}
+  constructor(private readonly paymentService: PaymentService) {}
 
   @Post('init')
   async initializePayment(
@@ -27,20 +25,18 @@ export class PaymentController {
     @Body() dto: InitializePaymentDto,
     @Headers('x-idempotency-key') idempotencyKey: string
   ) {
-    const command = new InitializePaymentCommand(
-      dto.orderId,
-      requireClerkId(user),
-      dto.amount,
-      dto.currency || 'VND',
-      dto.method,
-      idempotencyKey || `${dto.orderId}_${Date.now()}`
-    )
-
-    const result: unknown = await this.commandBus.execute(command)
+    const result = await this.paymentService.initializePayment({
+      orderId: dto.orderId,
+      userId: requireClerkId(user),
+      amount: dto.amount,
+      currency: dto.currency || 'VND',
+      method: dto.method,
+      idempotencyKey: idempotencyKey || `${dto.orderId}_${Date.now()}`
+    })
 
     return {
       success: true,
-      data: result as Record<string, unknown>
+      data: result
     }
   }
 
@@ -52,9 +48,7 @@ export class PaymentController {
     @Body() payload: unknown,
     @Headers() headers: Record<string, string | string[] | undefined>
   ) {
-    const command = new HandleWebhookCommand(provider, payload, headers)
-
-    await this.commandBus.execute(command)
+    await this.paymentService.handleWebhook(provider, payload, headers)
 
     return {
       success: true,

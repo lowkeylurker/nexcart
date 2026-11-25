@@ -3,24 +3,16 @@ import {
   Controller,
   Delete,
   Get,
-  HttpException,
-  HttpStatus,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
   Put,
   Query
 } from '@nestjs/common'
-import { CommandBus, QueryBus } from '@nestjs/cqrs'
-import { PrismaService } from 'prisma/prisma.service'
 
-import { CreateProductCommand } from './application/commands/create-product.command'
-import { PublishProductCommand } from './application/commands/publish-product.command'
 import { CreateProductRequestDto } from './application/dtos/create-product.request.dto'
 import { UpdateProductRequestDto } from './application/dtos/update-product.request.dto'
-import { GetProductDetailsQuery } from './application/queries/get-product-details.query'
-import { ListProductsQuery } from './application/queries/list-products.query'
+import { CatalogService } from './catalog.service'
 
 import { Role } from '~/common/constants/roles.enum'
 import { Roles } from '~/common/decorators/roles.decorator'
@@ -30,11 +22,7 @@ import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator
 
 @Controller('catalog/products')
 export class ProductController {
-  constructor(
-    private readonly commandBus: CommandBus,
-    private readonly queryBus: QueryBus,
-    private readonly prisma: PrismaService
-  ) {}
+  constructor(private readonly catalogService: CatalogService) {}
 
   @Public()
   @Get()
@@ -46,45 +34,40 @@ export class ProductController {
     @Query('limit') limit?: string,
     @Query('search') search?: string
   ) {
-    const query = new ListProductsQuery(
-      categoryId ? parseInt(categoryId, 10) : undefined,
-      brandId ? parseInt(brandId, 10) : undefined,
+    return this.catalogService.listProducts({
+      categoryId: categoryId ? parseInt(categoryId, 10) : undefined,
+      brandId: brandId ? parseInt(brandId, 10) : undefined,
       status,
-      page ? parseInt(page, 10) : 1,
-      limit ? parseInt(limit, 10) : 20,
+      page: page ? parseInt(page, 10) : 1,
+      limit: limit ? parseInt(limit, 10) : 20,
       search
-    )
-
-    return this.queryBus.execute(query)
+    })
   }
 
   @Public()
   @Get(':slug')
   async getProductDetails(@Param('slug') slug: string) {
-    const query = new GetProductDetailsQuery(undefined, slug)
-    return this.queryBus.execute(query)
+    return this.catalogService.getProductDetails(undefined, slug)
   }
 
   @Post()
   @Roles(Role.ADMIN)
   async createProduct(@Body() dto: CreateProductRequestDto) {
-    const command = new CreateProductCommand(
-      dto.name,
-      dto.slug,
-      dto.description,
-      dto.price,
-      dto.images,
-      dto.categoryId,
-      dto.brandId,
-      dto.thumbnailUrl,
-      dto.sku,
-      dto.variants.map((variant) => ({
+    return this.catalogService.createProduct({
+      name: dto.name,
+      slug: dto.slug,
+      description: dto.description,
+      price: dto.price,
+      images: dto.images,
+      categoryId: dto.categoryId,
+      brandId: dto.brandId,
+      thumbnailUrl: dto.thumbnailUrl,
+      sku: dto.sku,
+      variants: dto.variants.map((variant) => ({
         ...variant,
         attributes: variant.attributes ?? {}
       }))
-    )
-
-    return this.commandBus.execute(command)
+    })
   }
 
   @Put(':id')
@@ -93,82 +76,13 @@ export class ProductController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateProductRequestDto
   ) {
-    const existing = await this.prisma.product.findFirst({
-      where: { id, isDeleted: false },
-      include: { productVariants: { orderBy: { id: 'asc' }, take: 1 } }
-    })
-    if (!existing) {
-      throw new NotFoundException('Product not found')
-    }
-
-    if (dto.slug && dto.slug !== existing.slug) {
-      const slugConflict = await this.prisma.product.findFirst({
-        where: { slug: dto.slug, id: { not: id } },
-        select: { id: true }
-      })
-      if (slugConflict) {
-        throw new HttpException(
-          'Product with this slug already exists',
-          HttpStatus.CONFLICT
-        )
-      }
-    }
-
-    const updated = await this.prisma.product.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
-        ...(dto.description !== undefined
-          ? { description: dto.description }
-          : {}),
-        ...(dto.thumbnailUrl !== undefined
-          ? { thumbnailUrl: dto.thumbnailUrl }
-          : {}),
-        ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
-        ...(dto.brandId !== undefined ? { brandId: dto.brandId } : {})
-      },
-      include: { productVariants: true }
-    })
-
-    if (
-      updated.productVariants[0] &&
-      (dto.defaultVariantPrice !== undefined ||
-        dto.defaultVariantDiscount !== undefined)
-    ) {
-      await this.prisma.productVariant.update({
-        where: { id: updated.productVariants[0].id },
-        data: {
-          ...(dto.defaultVariantPrice !== undefined
-            ? { price: dto.defaultVariantPrice }
-            : {}),
-          ...(dto.defaultVariantDiscount !== undefined
-            ? { discount: dto.defaultVariantDiscount }
-            : {})
-        }
-      })
-    }
-
-    return updated
+    return this.catalogService.updateProduct(id, dto)
   }
 
   @Delete(':id')
   @Roles(Role.ADMIN)
   async deleteProduct(@Param('id', ParseIntPipe) id: number) {
-    const existing = await this.prisma.product.findFirst({
-      where: { id, isDeleted: false },
-      select: { id: true }
-    })
-    if (!existing) {
-      throw new NotFoundException('Product not found')
-    }
-
-    await this.prisma.product.update({
-      where: { id },
-      data: { isDeleted: true }
-    })
-
-    return { message: 'Product deleted successfully' }
+    return this.catalogService.deleteProduct(id)
   }
 
   @Post(':id/publish')
@@ -177,7 +91,6 @@ export class ProductController {
     @Param('id', ParseIntPipe) id: number,
     @User() user: AuthenticatedUser
   ) {
-    const command = new PublishProductCommand(id, user.role)
-    return this.commandBus.execute(command)
+    return this.catalogService.publishProduct(id, user.role)
   }
 }

@@ -18,14 +18,14 @@ The system SHALL expose the single store profile publicly at `GET /store` (auto-
 
 - GIVEN `nexcart-be` has a `StoreModule` connected to PostgreSQL
 - WHEN `GET /store` is called without an auth token
-- THEN `GetStoreHandler` returns the active `Shop`, nested warehouse `Address`, and active `productCount`
+- THEN `StoreService.getStore` returns the active `Shop`, nested warehouse `Address`, and active `productCount`
 
-Evidence: `nexcart-be/src/modules/store/store.controller.ts`, `nexcart-be/src/modules/store/application/queries/get-store.handler.ts`, `nexcart-be/src/modules/store/application/commands/update-store.handler.ts`
+Evidence: `nexcart-be/src/modules/store/store.controller.ts`, `nexcart-be/src/modules/store/store.service.ts`
 
 ## Flow
 
-1. **Read store (`GET /store`)**: Public endpoint dispatching `GetStoreQuery`. `GetStoreHandler` fetches the first non-deleted `Shop` with its `Address`, creating a default `NexCart Badminton Official` record if the table is empty, and counts active products.
-2. **Update store (`PUT /store`)**: Guarded by `ClerkAuthGuard` + `RolesGuard` (`Role.ADMIN`). `UpdateStoreHandler` updates the store name, description, logo URL, hotline phone, and nested warehouse `Address` (`provinceId`, `districtId`, `wardCode`), wired to `nexcart-admin/src/app/(dashboard)/system/settings/page.tsx`.
+1. **Read store (`GET /store`)**: Public endpoint calling `StoreService.getStore`, which fetches the first non-deleted `Shop` with its `Address`, creates a default `NexCart Badminton Official` record if empty, and counts active products.
+2. **Update store (`PUT /store`)**: Guarded by `ClerkAuthGuard` + `RolesGuard` (`Role.ADMIN`). `StoreService.updateStore` updates the store name, description, logo URL, hotline phone, and nested warehouse `Address` (`provinceId`, `districtId`, `wardCode`), wired to `nexcart-admin/src/app/(dashboard)/system/settings/page.tsx`.
 
 ## State changes
 
@@ -49,7 +49,7 @@ Evidence: `nexcart-be/src/modules/store/store.controller.ts`, `nexcart-be/src/mo
 
 ## Tests
 
-Tests: none found for `StoreModule` handlers (verified via Jest run across `nexcart-be/src/`).
+Tests: none found for `StoreModule` services (verified via Jest run across `nexcart-be/src/`).
 
 ## Related
 
@@ -60,8 +60,7 @@ Tests: none found for `StoreModule` handlers (verified via Jest run across `nexc
 ## Sources
 
 - `nexcart-be/prisma/schema.prisma`
-- `nexcart-be/src/modules/store/application/commands/update-store.handler.ts`
 - `nexcart-be/src/modules/store/application/dtos/update-store.dto.ts`
-- `nexcart-be/src/modules/store/application/queries/get-store.handler.ts`
 - `nexcart-be/src/modules/store/store.controller.ts`
+- `nexcart-be/src/modules/store/store.service.ts`
 - `nexcart-admin/src/app/(dashboard)/system/settings/page.tsx`
