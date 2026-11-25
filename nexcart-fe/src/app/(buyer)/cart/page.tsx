@@ -49,7 +49,7 @@ import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 export default function CartPage() {
   const router = useRouter()
   const { isSignedIn } = useAuth()
-  const { setOrderItems } = useOrder()
+  const { setOrderItems, setCheckoutDraft } = useOrder()
   const {
     cart,
     setCart,
@@ -261,7 +261,11 @@ export default function CartPage() {
     if (!cart) return 0
     return table.getRowModel().rows.reduce((sum, row) => {
       if (!row.getIsSelected()) return sum
-      return sum + Number(row.getValue('price')) * Number(row.getValue('quantity'))
+      return (
+        sum +
+        Number(row.original.product_variant.price) *
+          Number(row.original.quantity)
+      )
     }, 0)
   }
 
@@ -271,7 +275,7 @@ export default function CartPage() {
       .rows.filter((row) => row.getIsSelected())
       .map((row) => ({
         product_variant: row.original.product_variant,
-        quantity: Number(row.getValue('quantity'))
+        quantity: row.original.quantity
       }))
 
     if (!selectedRows.length) {
@@ -283,6 +287,7 @@ export default function CartPage() {
       toast.error('Bạn phải đăng nhập để có thể thực hiện thanh toán!', {
         position: 'top-right'
       })
+      router.push('/sign-in?redirect_url=/cart')
       return
     }
 
@@ -293,7 +298,28 @@ export default function CartPage() {
     }))
 
     setOrderItems(order_items)
-    router.push('/checkout/1')
+    setCheckoutDraft({
+      mode: 'cart',
+      cartId: cart?.serverId || String(cart?.id || ''),
+      selectedSkus: selectedRows.map((i) => i.product_variant.sku),
+      items: selectedRows.map((item) => ({
+        productId: String(item.product_variant.product?.id ?? 0),
+        productVariantId: item.product_variant.id,
+        sku: item.product_variant.sku,
+        productName:
+          item.product_variant.product?.name || item.product_variant.name,
+        variantName: item.product_variant.name,
+        productSlug: item.product_variant.product?.slug || '',
+        imageUrl: item.product_variant.image_url || DEFAULT_IMAGE_URL,
+        unitPrice: item.product_variant.price,
+        quantity: item.quantity,
+        stock:
+          item.product_variant.stock ??
+          item.product_variant.shop_product_variants?.[0]?.stock_quantity ??
+          999
+      }))
+    })
+    router.push('/checkout')
   }
 
   return (

@@ -34,6 +34,18 @@ The system SHALL protect all non-public `nexcart-admin/` routes with Clerk middl
 
 Evidence: `nexcart-admin/src/middleware.ts`, `nexcart-admin/src/components/layout/AdminLayout.tsx`, `nexcart-admin/src/app/login/page.tsx`
 
+### IAM-buyer-address-list
+
+The system SHALL expose `GET /addresses` for authenticated users (`BUYER`, `ADMIN`) returning the caller's delivery addresses ordered with default address first and newest first.
+
+#### Scenario: authenticated buyer lists saved delivery addresses
+
+- GIVEN an authenticated buyer with saved rows in `addresses`
+- WHEN `GET /addresses` is called
+- THEN `AddressController.listAddresses` delegates to `AddressService.listAddresses` and returns the buyer's addresses ordered by `isDefault desc, createdAt desc`
+
+Evidence: `nexcart-be/src/modules/iam/address.controller.ts`, `nexcart-be/src/modules/iam/address.service.ts`
+
 ### IAM-clerk-auth-guard
 
 The system SHALL enforce `ClerkAuthGuard` globally on all HTTP routes without `@Public()`, rejecting missing, invalid, or expired Bearer JWTs with `401 Unauthorized` while resolving `clerkId`, internal `userId`, `buyerId`, and `role` onto `request.user`.
@@ -63,6 +75,18 @@ The system SHALL verify Svix webhook headers against `CLERK_WEBHOOK_SECRET` befo
 - THEN it throws `BadRequestException` without calling `UserSyncService.syncUser`
 
 Evidence: `nexcart-be/src/modules/iam/infrastructure/webhook.controller.ts`, `nexcart-be/src/modules/iam/user-sync.service.ts`
+
+### IAM-lazy-buyer-provision
+
+The system SHALL lazily provision a PostgreSQL `User` (`Role.BUYER`) and linked 1:1 `Buyer` profile when `ClerkIdentityService.verifyAndResolveUser` verifies a valid Clerk JWT for a `clerkId` that does not yet exist in PostgreSQL.
+
+#### Scenario: first authenticated API request auto-provisions buyer record
+
+- GIVEN a valid Clerk Bearer JWT whose `clerkId` has no matching `User` row in PostgreSQL
+- WHEN `ClerkAuthGuard` invokes `ClerkIdentityService.verifyAndResolveUser`
+- THEN `ClerkIdentityService` creates the `User` (`role: Role.BUYER`) and linked `Buyer` profile inside a transaction (handling unique races idempotently) and returns `AuthenticatedUser` with non-null `userId`, `buyerId`, and `role`
+
+Evidence: `nexcart-be/src/modules/iam/infrastructure/services/clerk-identity.service.ts`
 
 ### IAM-roles-guard
 

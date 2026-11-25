@@ -17,11 +17,13 @@ export const addCartItemApi = async (data: AddCartItemPayload) => {
   return response.data
 }
 
-export const updateCartItemQuantityApi = async (
-  data: AddCartItemPayload & { cartId: string }
-) => {
+export const updateCartItemQuantityApi = async (data: {
+  cartId: string
+  sku: string
+  quantity: number
+}) => {
   const response = await http.put<ApiCart>(
-    `${CART_API_PREFIX}/${data.cartId}/items/${data.product_variant_id}`,
+    `${CART_API_PREFIX}/${data.cartId}/items/${encodeURIComponent(data.sku)}`,
     { quantity: data.quantity },
     { credentials: 'include' }
   )
@@ -33,7 +35,7 @@ export const deleteCartItemApi = async (data: {
   sku: string
 }) => {
   const response = await http.delete(
-    `${CART_API_PREFIX}/${data.cartId}/items/${data.sku}`,
+    `${CART_API_PREFIX}/${data.cartId}/items/${encodeURIComponent(data.sku)}`,
     { credentials: 'include' }
   )
   return response.data

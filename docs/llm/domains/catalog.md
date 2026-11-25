@@ -16,6 +16,18 @@ The system SHALL return `404 Not Found` when a requested category slug does not 
 
 Evidence: `nexcart-be/src/modules/catalog/category.controller.ts`, `nexcart-be/src/modules/catalog/category.service.ts`
 
+### CAT-product-detail-stock
+
+The system SHALL include per-variant available inventory stock (`stock = Math.max(0, quantity - reserved)`) on each variant returned by `GET /catalog/products/:slug`.
+
+#### Scenario: product details return live variant stock
+
+- GIVEN a product slug with variants linked to `inventory_items` rows (`quantity: 10`, `reserved: 2`)
+- WHEN `GET /catalog/products/:slug` is called
+- THEN `CatalogService.getProductDetails` includes `stock: 8` on the corresponding variant entry (defaulting to `0` if no `inventory_items` row exists)
+
+Evidence: `nexcart-be/src/modules/catalog/catalog.service.ts`
+
 ### CAT-product-publish-requires-variant
 
 The system SHALL restrict publishing (`POST /catalog/products/:id/publish`) to `Role.ADMIN` (`403`) while rejecting a non-existent product (`404`) or a product with zero variants (`400`).

@@ -173,4 +173,70 @@ describe('CatalogService', () => {
       )
     })
   })
+
+  describe('getProductDetails', () => {
+    it('hydrates variant stock from inventory items (quantity - reserved)', async () => {
+      const prisma = {
+        product: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 1,
+            name: 'Yonex Astrox 100ZZ',
+            slug: 'yonex-astrox-100zz',
+            description: 'Pro racket',
+            thumbnailUrl: 'thumb.jpg',
+            sku: 'YNX-100ZZ',
+            rating: 5,
+            sold: 10,
+            category: { id: 1, name: 'Vot', slug: 'vot' },
+            brand: { id: 1, name: 'Yonex', slug: 'yonex' },
+            specifications: [],
+            productVariants: [
+              {
+                id: 11,
+                sku: 'YNX-100ZZ-4U',
+                name: '4U',
+                price: 4500000,
+                discount: 10,
+                imageUrl: 'v1.jpg',
+                weight: 83,
+                length: 68,
+                width: 24,
+                height: 4,
+                shopProductVariants: [{ stockQuantity: 2 }]
+              },
+              {
+                id: 12,
+                sku: 'YNX-100ZZ-3U',
+                name: '3U',
+                price: 4600000,
+                discount: 0,
+                imageUrl: 'v2.jpg',
+                weight: 88,
+                length: 68,
+                width: 24,
+                height: 4,
+                shopProductVariants: [{ stockQuantity: 5 }]
+              }
+            ]
+          })
+        },
+        inventoryItem: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { sku: 'YNX-100ZZ-4U', quantity: 10, reserved: 3 }
+            ])
+        }
+      } as unknown as PrismaService
+
+      const service = new CatalogService(prisma)
+      const details = await service.getProductDetails(
+        undefined,
+        'yonex-astrox-100zz'
+      )
+
+      expect(details.variants[0].stock).toBe(7)
+      expect(details.variants[1].stock).toBe(5)
+    })
+  })
 })

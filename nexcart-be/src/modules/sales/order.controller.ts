@@ -39,6 +39,8 @@ export class OrderController {
     return this.orderService.placeOrder({
       userId: requireClerkId(user),
       cartId: dto.cartId,
+      selectedSkus: dto.selectedSkus,
+      directItems: dto.directItems,
       idempotencyKey: idempotencyKey || dto.idempotencyKey,
       buyerAddressId: dto.buyerAddressId,
       shippingMethod: dto.shippingMethod,

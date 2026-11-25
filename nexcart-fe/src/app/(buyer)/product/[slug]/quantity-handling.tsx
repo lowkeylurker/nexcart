@@ -11,11 +11,13 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Ratings } from '@/components/ui/ratings'
 import { Separator } from '@/components/ui/separator'
+import { useOrder } from '@/contexts/order-context'
 import { useReview } from '@/contexts/review-context'
 import { useVariantHandling } from '@/contexts/variant-handling-context'
 import { useCart } from '@/hooks/useCart'
 import { useAuth } from '@/providers/AuthProvider'
 import { Product } from '@/types/entities/product'
+import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 
 import ReviewRate from './_components/review-rate'
 
@@ -23,144 +25,216 @@ export default function QuantityHandling({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1)
   const { productVariantId, productEndPrice, discount } = useVariantHandling()
   const { isSignedIn } = useAuth()
-  const { addProductToCart } = useCart()
+  const { addProductToCart, isUpdating } = useCart()
+  const { setCheckoutDraft } = useOrder()
 
   const router = useRouter()
 
   const { ratingAverage, setRatingAverage, totalReviews, reviews } = useReview()
 
   useEffect(() => {
-    if (product && product.rating) setRatingAverage(product.rating)
+    if (product?.rating) setRatingAverage(product.rating)
   }, [product, setRatingAverage])
 
-  const calculateTotalStock = useMemo(() => {
-    return product.product_variants
-      .find((pv) => pv.id === productVariantId)
-      ?.shop_product_variants.reduce((sum, item) => sum + item.stock_quantity, 0)
+  const selectedVariant = useMemo(() => {
+    return (
+      product.product_variants.find((pv) => pv.id === productVariantId) ||
+      product.product_variants[0]
+    )
   }, [product, productVariantId])
 
-  const handleAddToCart = () => {
-    if (!productVariantId) {
-      toast.error('Bạn chưa chọn loại sản phẩm!', { position: 'top-right' })
-      return
+  const availableStock = useMemo(() => {
+    if (!selectedVariant) return 0
+    return (
+      selectedVariant.stock ??
+      selectedVariant.shop_product_variants?.reduce(
+        (sum, item) => sum + item.stock_quantity,
+        0
+      ) ??
+      0
+    )
+  }, [selectedVariant])
+
+  useEffect(() => {
+    if (availableStock > 0 && quantity > availableStock) {
+      setQuantity(availableStock)
+    } else if (quantity < 1) {
+      setQuantity(1)
     }
+  }, [availableStock, quantity])
 
-    addProductToCart(product, productVariantId, quantity)
-  }
+  const unitEffectivePrice = Math.max(
+    0,
+    Math.round(productEndPrice * (1 - discount / 100))
+  )
 
-  const handleCheckout = () => {
-    if (!isSignedIn) {
-      toast.error('Bạn phải đăng nhập để có thể thực hiện thanh toán!', {
+  const handleAddToCart = () => {
+    if (!selectedVariant) {
+      toast.error('Bạn chưa chọn phiên bản sản phẩm!', {
         position: 'top-right'
       })
       return
     }
 
-    if (!productVariantId) {
-      toast.error('Bạn chưa chọn loại sản phẩm!', { position: 'top-right' })
+    if (availableStock <= 0) {
+      toast.error('Sản phẩm hiện đã hết hàng!')
       return
     }
 
-    sessionStorage.setItem(
-      'itemList',
-      JSON.stringify([
+    addProductToCart(product, selectedVariant.id, quantity)
+  }
+
+  const handleBuyNow = () => {
+    if (!isSignedIn) {
+      toast.info('Vui lòng đăng nhập để tiến hành đặt hàng!')
+      router.push(`/sign-in?redirect_url=/product/${product.slug}`)
+      return
+    }
+
+    if (!selectedVariant) {
+      toast.error('Bạn chưa chọn phiên bản sản phẩm!')
+      return
+    }
+
+    if (availableStock <= 0) {
+      toast.error('Sản phẩm hiện đã hết hàng!')
+      return
+    }
+
+    setCheckoutDraft({
+      mode: 'direct',
+      items: [
         {
-          product_variant_id: productVariantId,
-          quantity: quantity,
-          price_at_purchase: productEndPrice
+          productId: String(product.id),
+          productVariantId: selectedVariant.id,
+          sku: selectedVariant.sku,
+          productName: product.name,
+          variantName: selectedVariant.name,
+          productSlug: product.slug,
+          imageUrl:
+            selectedVariant.image_url ||
+            product.thumbnail_url ||
+            DEFAULT_IMAGE_URL,
+          unitPrice: unitEffectivePrice,
+          quantity,
+          stock: availableStock
         }
-      ])
-    )
-    sessionStorage.setItem('buyNow', JSON.stringify(true))
+      ]
+    })
+
     router.push('/checkout')
   }
 
+  const isOutOfStock = availableStock <= 0
+
   return (
-    <div className='sticky top-36 left-0 h-fit'>
-      <div className='dark:bg-section mb-6 rounded-lg bg-white p-4'>
-        <div className='text-mainColor1-600 mb-2 text-xl font-semibold'>
-          Tóm tắt
+    <div className='sticky top-28 left-0 h-fit space-y-6'>
+      <div className='border-ink bg-paper-2 rounded-[4px] border p-5'>
+        <div className='font-display-sport text-ink border-ink mb-3 border-b-2 pb-2 text-xl'>
+          Đặt mua sản phẩm
         </div>
 
-        <div className='mb-2 flex items-center justify-between text-sm'>
-          <span className='w-[35%] text-gray-500'>Tên hàng:</span>
-          <span className='flex-1 text-right'>{product?.name}</span>
+        <div className='mb-2 flex items-center justify-between gap-2 text-sm'>
+          <span className='text-muted-ink'>Sản phẩm:</span>
+          <span className='text-ink line-clamp-1 text-right font-medium'>
+            {product?.name}
+          </span>
         </div>
+
+        {selectedVariant && (
+          <div className='mb-2 flex items-center justify-between gap-2 text-sm'>
+            <span className='text-muted-ink'>Phiên bản:</span>
+            <span className='font-mono-spec text-ink text-right'>
+              {selectedVariant.name}
+            </span>
+          </div>
+        )}
 
         <div className='flex items-center justify-between text-sm'>
-          <span className='text-gray-500'>Số lượng còn lại:</span>
-          <span>{calculateTotalStock}</span>
+          <span className='text-muted-ink'>Tồn kho khả dụng:</span>
+          <span
+            className={`font-mono-spec font-medium ${
+              isOutOfStock ? 'text-destructive' : 'text-ink'
+            }`}
+          >
+            {isOutOfStock ? 'Hết hàng' : `${availableStock} sản phẩm`}
+          </span>
         </div>
 
-        <Separator className='my-4' />
+        <Separator className='bg-rule my-4' />
 
-        <div className='flex items-center gap-3'>
-          <div className='text-mainColor1-800 font-semibold'>Số lượng:</div>
-          <div className='border-mainColor1-100 flex items-center justify-between rounded-lg border p-1'>
-            <RiSubtractFill
-              className='text-mainColor1-800 hover:bg-mainColor1-800/40 cursor-pointer rounded-md text-xl'
-              onClick={() => setQuantity(quantity > 1 ? quantity - 1 : 1)}
-            />
+        <div className='flex items-center justify-between gap-3'>
+          <span className='text-ink text-sm font-semibold'>Số lượng</span>
+          <div className='border-rule bg-paper flex items-center rounded-[4px] border p-0.5'>
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              className='h-8 w-8'
+              disabled={quantity <= 1 || isOutOfStock}
+              onClick={() => setQuantity((q) => (q > 1 ? q - 1 : 1))}
+            >
+              <RiSubtractFill className='h-4 w-4' />
+            </Button>
             <input
               value={quantity}
-              onChange={(e) => {
-                setQuantity(parseInt(e.target.value))
-              }}
               readOnly
-              className='text-md text-mainColor1-800 mx-1.5 w-[50px] border-none text-center font-semibold outline-none'
+              className='font-mono-spec text-ink w-12 border-none bg-transparent text-center text-sm font-semibold outline-none'
             />
-            <IoMdAdd
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              className='h-8 w-8'
+              disabled={isOutOfStock || quantity >= availableStock}
               onClick={() =>
-                setQuantity(
-                  quantity < (calculateTotalStock || 1000)
-                    ? quantity + 1
-                    : calculateTotalStock || 1000
-                )
+                setQuantity((q) => (q < availableStock ? q + 1 : availableStock))
               }
-              className='text-mainColor1-800 hover:bg-mainColor2-800/40 cursor-pointer rounded-md text-xl'
-            />
+            >
+              <IoMdAdd className='h-4 w-4' />
+            </Button>
           </div>
         </div>
 
-        <div className='my-5'>
-          <div className='text-mainColor1-800/90 mb-1'>Tạm tính</div>
-          <div className='dark:text-foreground text-2xl font-bold tracking-normal text-gray-700'>
-            {(productEndPrice * (1 - discount / 100)).toLocaleString()}
-            <sup>đ</sup>
-          </div>
+        <div className='my-5 flex items-baseline justify-between'>
+          <span className='text-muted-ink text-sm'>Tạm tính</span>
+          <span className='font-mono-spec text-ink text-2xl font-semibold'>
+            {(unitEffectivePrice * quantity).toLocaleString('vi-VN')}đ
+          </span>
         </div>
 
-        <div className='mt-4 mb-2 flex flex-col gap-2'>
+        <div className='mt-4 flex flex-col gap-2.5'>
           <Button
-            className='bg-mainColor1-800 hover:bg-mainColor1-600 w-full py-5 text-lg hover:drop-shadow-xl'
-            onClick={handleCheckout}
+            className='font-display-sport w-full py-5 text-base'
+            disabled={isOutOfStock || !selectedVariant}
+            onClick={handleBuyNow}
           >
-            {' '}
-            <IoBagCheckOutline /> Mua ngay
+            <IoBagCheckOutline className='mr-2 h-5 w-5' /> Mua ngay
           </Button>
           <Button
-            className='border-mainColor2-800 text-mainColor2-800 hover:bg-mainColor2-800/90 w-full border bg-white hover:text-white'
+            className='border-ink text-ink hover:bg-ink hover:text-paper w-full border'
+            disabled={isOutOfStock || !selectedVariant || isUpdating}
             onClick={handleAddToCart}
             variant='outline'
           >
-            <MdAddShoppingCart />
+            <MdAddShoppingCart className='mr-2 h-5 w-5' />
             Thêm vào giỏ hàng
           </Button>
         </div>
       </div>
 
-      <div className='dark:bg-section mb-6 rounded-lg bg-white p-4'>
-        <div className='text-mainColor1-600 mb-2 text-xl font-semibold'>
-          Đánh giá
-        </div>
-        <span className='font-semibold'>Tổng quan</span>
-
+      <div className='border-rule bg-paper rounded-[4px] border p-5'>
+        <div className='font-display-sport text-ink mb-2 text-lg'>Đánh giá</div>
         <div className='my-3'>
-          <div className='mt-3 flex items-center gap-4'>
-            <span className='text-3xl font-semibold'>{ratingAverage || 0}</span>
-            <Ratings rating={ratingAverage || 0} variant='yellow' size={35} />
+          <div className='mt-2 flex items-center gap-4'>
+            <span className='font-mono-spec text-3xl font-semibold'>
+              {ratingAverage || 0}
+            </span>
+            <Ratings rating={ratingAverage || 0} variant='yellow' size={28} />
           </div>
-          <span className='text-sm text-gray-400'>{totalReviews} đánh giá</span>
+          <span className='text-muted-ink text-xs'>
+            {totalReviews} đánh giá
+          </span>
         </div>
 
         <ReviewRate reviews={reviews} />

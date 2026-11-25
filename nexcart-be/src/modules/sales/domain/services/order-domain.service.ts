@@ -1,5 +1,5 @@
-import { Order, OrderPersistenceMetadata } from '../aggregates/order.aggregate'
 import { Cart } from '../aggregates/cart.aggregate'
+import { Order, OrderPersistenceMetadata } from '../aggregates/order.aggregate'
 import { Money } from '../value-objects/money.vo'
 
 export interface ProductPriceInfo {
@@ -11,20 +11,25 @@ export interface ProductPriceInfo {
   price: number
 }
 
+export interface CheckoutLineItem {
+  sku: string
+  quantity: number
+}
+
 export class OrderDomainService {
-  static async convertCartToOrder(
-    cart: Cart,
+  static convertItemsToOrder(
+    userId: string,
+    items: CheckoutLineItem[],
     orderNumber: string,
     productPrices: Map<string, ProductPriceInfo>,
     metadata?: OrderPersistenceMetadata
-  ): Promise<Order> {
-    if (cart.isEmpty()) {
-      throw new Error('Cannot create order from empty cart')
+  ): Order {
+    if (items.length === 0) {
+      throw new Error('Cannot create order from empty items')
     }
 
-    const userId = cart.getUserId()
     if (!userId) {
-      throw new Error('Cannot create order for guest cart')
+      throw new Error('Cannot create order for guest user')
     }
 
     const order = Order.create(userId, orderNumber)
@@ -32,10 +37,10 @@ export class OrderDomainService {
       order.setOrderMetadata(metadata)
     }
 
-    for (const cartItem of cart.getItems()) {
-      const priceInfo = productPrices.get(cartItem.getSku())
+    for (const item of items) {
+      const priceInfo = productPrices.get(item.sku)
       if (!priceInfo) {
-        throw new Error(`Price info not found for SKU: ${cartItem.getSku()}`)
+        throw new Error(`Price info not found for SKU: ${item.sku}`)
       }
 
       order.addItem(
@@ -43,7 +48,7 @@ export class OrderDomainService {
         priceInfo.sku,
         priceInfo.name,
         new Money(priceInfo.price),
-        cartItem.getQuantity(),
+        item.quantity,
         priceInfo.variantId
       )
     }
@@ -51,5 +56,28 @@ export class OrderDomainService {
     order.calculateTotal()
 
     return order
+  }
+
+  static convertCartToOrder(
+    cart: Cart,
+    orderNumber: string,
+    productPrices: Map<string, ProductPriceInfo>,
+    metadata?: OrderPersistenceMetadata
+  ): Order {
+    const userId = cart.getUserId()
+    if (!userId) {
+      throw new Error('Cannot create order for guest cart')
+    }
+
+    return this.convertItemsToOrder(
+      userId,
+      cart.getItems().map((item) => ({
+        sku: item.getSku(),
+        quantity: item.getQuantity()
+      })),
+      orderNumber,
+      productPrices,
+      metadata
+    )
   }
 }

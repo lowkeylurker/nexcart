@@ -1,14 +1,70 @@
-import { AddAddressFormSchemaType } from '@/app/user/_components/add-address'
 import http from '@/lib/http'
-import { Address } from '@/types/entities/address'
+import { Address, ApiAddress } from '@/types/entities/address'
 
 export const ADDRESS_API_PREFIX = '/addresses'
 
-export const createAddressApi = async (data: AddAddressFormSchemaType) => {
-  const response = await http.post<Address[]>(
+export interface CreateAddressPayload {
+  address: string
+  provinceId?: number
+  districtId?: number
+  wardCode?: string
+  province_id?: number
+  district_id?: number
+  ward_code?: string
+  isDefault?: boolean
+}
+
+function normalizeAddress(raw: ApiAddress | Address): Address {
+  const provinceId =
+    'provinceId' in raw && raw.provinceId !== undefined
+      ? raw.provinceId
+      : (raw as Address).province_id
+  const districtId =
+    'districtId' in raw && raw.districtId !== undefined
+      ? raw.districtId
+      : (raw as Address).district_id
+  const wardCode =
+    'wardCode' in raw && raw.wardCode !== undefined
+      ? raw.wardCode
+      : (raw as Address).ward_code
+  const isDefault =
+    'isDefault' in raw && raw.isDefault !== undefined
+      ? raw.isDefault
+      : (raw as Address).is_default
+
+  return {
+    id: raw.id,
+    address: raw.address,
+    provinceId,
+    districtId,
+    wardCode,
+    isDefault,
+    province_id: provinceId ?? 0,
+    district_id: districtId ?? 0,
+    ward_code: wardCode ?? '',
+    is_default: Boolean(isDefault)
+  }
+}
+
+export const getAddressesApi = async (): Promise<Address[]> => {
+  const response = await http.get<ApiAddress[]>(ADDRESS_API_PREFIX, {
+    credentials: 'include'
+  })
+  return (response.data || []).map(normalizeAddress)
+}
+
+export const createAddressApi = async (data: CreateAddressPayload) => {
+  const payload = {
+    address: data.address,
+    provinceId: data.provinceId ?? data.province_id ?? 202,
+    districtId: data.districtId ?? data.district_id ?? 1442,
+    wardCode: data.wardCode ?? data.ward_code ?? '20101',
+    isDefault: data.isDefault
+  }
+  const response = await http.post<ApiAddress[]>(
     `${ADDRESS_API_PREFIX}/create`,
-    data,
+    payload,
     { credentials: 'include' }
   )
-  return response.data
+  return (response.data || []).map(normalizeAddress)
 }

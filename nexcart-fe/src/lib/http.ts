@@ -8,6 +8,13 @@ type CustomOptions = RequestInit & {
 
 type RequestBodyType = Record<string, unknown> | FormData | unknown[]
 
+type ClerkTokenGetter = () => Promise<string | null>
+let clerkTokenGetter: ClerkTokenGetter | null = null
+
+export function registerBuyerTokenGetter(getter: ClerkTokenGetter) {
+  clerkTokenGetter = getter
+}
+
 export class HttpError extends Error {
   status: number
   message: string
@@ -43,17 +50,29 @@ const request = async <T>(
     baseHeaders['Content-Type'] = 'application/json'
   }
 
-  // Only access cookies in the browser (js-cookie relies on document)
-  const accessToken =
+  // Resolve Clerk token via registered getter when sending requests to our API
+  const isExternalUrl =
+    options?.baseUrl !== undefined &&
+    options.baseUrl !== envConfig.NEXT_PUBLIC_API_ENDPOINT
+
+  let accessToken =
     typeof window !== 'undefined' ? Cookies.get('access_token') : undefined
+  if (!accessToken && !isExternalUrl && clerkTokenGetter) {
+    try {
+      accessToken = (await clerkTokenGetter()) ?? undefined
+    } catch {
+      accessToken = undefined
+    }
+  }
+
   const sessionId =
     typeof window !== 'undefined' ? Cookies.get('session_id') : undefined
 
-  if (accessToken) {
+  if (accessToken && !isExternalUrl) {
     baseHeaders['Authorization'] = `Bearer ${accessToken}`
   }
 
-  if (sessionId) {
+  if (sessionId && !isExternalUrl) {
     baseHeaders['X-Session-ID'] = sessionId
   }
 

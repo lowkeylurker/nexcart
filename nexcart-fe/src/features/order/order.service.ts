@@ -1,13 +1,15 @@
 import { ClusterOrderListItem } from '@/contexts/order-context'
 import http from '@/lib/http'
-import { Order } from '@/types/entities/order'
+import { ApiOrder, Order } from '@/types/entities/order'
 import { ShippingMethod } from '@/types/enums/checkout'
 import { OrderStatus } from '@/types/enums/order-status'
 
 export const ORDER_API_PREFIX = '/orders'
 
 export type PlaceOrderPayload = {
-  cartId: string
+  cartId?: string
+  selectedSkus?: string[]
+  directItems?: { sku: string; quantity: number }[]
   idempotencyKey?: string
   buyerAddressId?: number
   shippingMethod?: ShippingMethod
@@ -40,27 +42,29 @@ export type ClusterOrderPayload = {
 }
 
 export const getOrdersApi = async () => {
-  const response = await http.get<Order[]>(`${ORDER_API_PREFIX}/user/me`, {
+  const response = await http.get<ApiOrder[]>(`${ORDER_API_PREFIX}/user/me`, {
     credentials: 'include'
   })
   return response.data
 }
 
 export const getOrderByNumberApi = async (orderNumber: string) => {
-  const response = await http.get<Order>(`${ORDER_API_PREFIX}/${orderNumber}`, {
+  const response = await http.get<ApiOrder>(
+    `${ORDER_API_PREFIX}/${encodeURIComponent(orderNumber)}`,
+    {
+      credentials: 'include'
+    }
+  )
+  return response.data
+}
+
+export const placeOrderApi = async (data: PlaceOrderPayload) => {
+  const response = await http.post<ApiOrder>(`${ORDER_API_PREFIX}/place`, data, {
     credentials: 'include'
   })
   return response.data
 }
 
-export const placeOrderApi = async (data: PlaceOrderPayload) => {
-  const response = await http.post<Order>(`${ORDER_API_PREFIX}/place`, data, {
-    credentials: 'include'
-  })
-  return response.data!
-}
-
-// Legacy functions - these endpoints need to be implemented in backend
 export const clusterOrdersApi = async (data: ClusterOrderPayload) => {
   const response = await http.post<ClusterOrderListItem[]>(
     `${ORDER_API_PREFIX}/cluster`,

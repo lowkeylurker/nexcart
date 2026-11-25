@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/drawer'
 import { Ratings } from '@/components/ui/ratings'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useOrder } from '@/contexts/order-context'
 import { useVariantHandling } from '@/contexts/variant-handling-context'
 import { useCart } from '@/hooks/useCart'
 import { cn } from '@/lib/utils'
@@ -51,6 +52,7 @@ export default function ClientProductCard({
   const router = useRouter()
   const { isSignedIn } = useAuth()
   const { addProductToCart } = useCart()
+  const { setCheckoutDraft } = useOrder()
 
   const { productVariantId } = useVariantHandling()
   const [quantity, setQuantity] = useState<number>(1)
@@ -74,24 +76,54 @@ export default function ClientProductCard({
       toast.error('Bạn phải đăng nhập để có thể thực hiện thanh toán!', {
         position: 'top-right'
       })
+      router.push(`/sign-in?redirect_url=/product/${product?.slug || ''}`)
       return
     }
 
-    if (!productVariantId) {
+    if (!product || !productVariantId) {
       toast.error('Bạn chưa chọn loại sản phẩm!', { position: 'top-right' })
       return
     }
 
-    sessionStorage.setItem(
-      'order_items',
-      JSON.stringify([
-        {
-          product_variant_id: productVariantId,
-          quantity
-        }
-      ])
+    const selectedVariant =
+      product.product_variants.find((pv) => pv.id === productVariantId) ||
+      product.product_variants[0]
+    if (!selectedVariant) return
+
+    const unitPrice = Math.max(
+      0,
+      Math.round(
+        selectedVariant.price * (1 - (selectedVariant.discount || 0) / 100)
+      )
     )
-    sessionStorage.setItem('buy_now', JSON.stringify(true))
+    const stock =
+      selectedVariant.stock ??
+      selectedVariant.shop_product_variants?.reduce(
+        (sum, s) => sum + s.stock_quantity,
+        0
+      ) ??
+      0
+
+    setCheckoutDraft({
+      mode: 'direct',
+      items: [
+        {
+          productId: String(product.id),
+          productVariantId: selectedVariant.id,
+          sku: selectedVariant.sku,
+          productName: product.name,
+          variantName: selectedVariant.name,
+          productSlug: product.slug,
+          imageUrl:
+            selectedVariant.image_url ||
+            product.thumbnail_url ||
+            DEFAULT_IMAGE_URL,
+          unitPrice,
+          quantity,
+          stock
+        }
+      ]
+    })
     router.push('/checkout')
   }
 

@@ -6,8 +6,11 @@ import {
   useContext,
   ReactNode,
   useMemo,
-  useCallback
+  useCallback,
+  useEffect
 } from 'react'
+
+import { registerBuyerTokenGetter } from '@/lib/http'
 
 export interface AuthUser {
   id: string
@@ -48,6 +51,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const { user: clerkUser, isSignedIn, isLoaded } = useUser()
   const { getToken } = useClerkAuth()
   const clerk = useClerk()
+
+  useEffect(() => {
+    registerBuyerTokenGetter(getToken)
+  }, [getToken])
 
   // Map Clerk user to our AuthUser type
   const user = useMemo<AuthUser | null>(() => {

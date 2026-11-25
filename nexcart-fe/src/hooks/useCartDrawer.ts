@@ -16,17 +16,14 @@ import { useUIStore, useCartStore, mapApiCartToStore } from '@/stores'
 import type { CartProductVariant } from '@/types/entities/product'
 
 /**
- * Hook for Cart Drawer logic
- * Handles both server cart (authenticated) and local cart (guest)
+ * Hook for Cart Drawer logic synced with BE SKU cart endpoints.
  */
 export function useCartDrawer() {
   const queryClient = useQueryClient()
   const { isSignedIn } = useAuth()
 
-  // UI Store - drawer visibility
   const { isCartDrawerOpen, openCartDrawer, closeCartDrawer } = useUIStore()
 
-  // Cart Store - local cart for guests
   const {
     localCart,
     serverCart,
@@ -40,33 +37,28 @@ export function useCartDrawer() {
     setUpdating
   } = useCartStore()
 
-  // Fetch cart from server (only for authenticated users)
   const cartQuery = useCartQuery(!!isSignedIn)
 
-  // Sync server cart to store
   useEffect(() => {
     if (cartQuery.data && isSignedIn) {
       setServerCart(mapApiCartToStore(cartQuery.data))
     }
   }, [cartQuery.data, isSignedIn, setServerCart])
 
-  // Mutations
   const addItemMutation = useAddCartItemMutation()
   const updateQuantityMutation = useUpdateCartItemQuantityMutation()
   const removeItemMutation = useDeleteCartItemMutation()
 
-  // Get current cart based on auth status
   const currentCart = getCart(!!isSignedIn)
 
-  // Actions
   const addItem = useCallback(
     (productVariant: CartProductVariant, quantity: number) => {
-      if (isSignedIn && currentCart) {
+      if (isSignedIn) {
         setUpdating(true)
         addItemMutation.mutate(
           {
-            cart_id: currentCart.id,
-            product_variant_id: productVariant.id,
+            productId: String(productVariant.product?.id ?? 0),
+            sku: productVariant.sku,
             quantity
           },
           {
@@ -76,8 +68,8 @@ export function useCartDrawer() {
               }
               toast.success('Đã thêm vào giỏ hàng!')
             },
-            onError: () => {
-              toast.error('Không thể thêm vào giỏ hàng')
+            onError: (err) => {
+              toast.error(err?.message || 'Không thể thêm vào giỏ hàng')
             },
             onSettled: () => setUpdating(false)
           }
@@ -93,7 +85,6 @@ export function useCartDrawer() {
     [
       addItemMutation,
       addToLocalCart,
-      currentCart,
       isSignedIn,
       setServerCart,
       setUpdating
@@ -103,12 +94,16 @@ export function useCartDrawer() {
   const updateQuantity = useCallback(
     (productVariantId: number, quantity: number) => {
       if (isSignedIn && currentCart) {
+        const target = currentCart.cart_items.find(
+          (item) => item.product_variant.id === productVariantId
+        )
+        if (!target) return
+
         setUpdating(true)
         updateQuantityMutation.mutate(
           {
-            cart_id: currentCart.id,
-            cartId: String(currentCart.id),
-            product_variant_id: productVariantId,
+            cartId: currentCart.serverId || String(currentCart.id),
+            sku: target.product_variant.sku,
             quantity
           },
           {
@@ -145,7 +140,7 @@ export function useCartDrawer() {
         }
         removeItemMutation.mutate(
           {
-            cartId: String(currentCart.id),
+            cartId: currentCart.serverId || String(currentCart.id),
             sku
           },
           {
@@ -172,13 +167,12 @@ export function useCartDrawer() {
     ]
   )
 
-  // Sync local cart to server on login
   const syncLocalCartToServer = useCallback(async () => {
     if (isSignedIn && localCart.cart_items.length > 0 && serverCart) {
       for (const item of localCart.cart_items) {
         await addItemMutation.mutateAsync({
-          cart_id: serverCart.id,
-          product_variant_id: item.product_variant.id,
+          productId: String(item.product_variant.product?.id ?? 0),
+          sku: item.product_variant.sku,
           quantity: item.quantity
         })
       }
@@ -194,7 +188,6 @@ export function useCartDrawer() {
     serverCart
   ])
 
-  // Auto-sync on login
   useEffect(() => {
     if (isSignedIn && localCart.cart_items.length > 0 && serverCart?.id) {
       syncLocalCartToServer()
@@ -203,7 +196,6 @@ export function useCartDrawer() {
   }, [isSignedIn, serverCart?.id])
 
   return {
-    // State
     isOpen: isCartDrawerOpen,
     cart: currentCart,
     cartItems: currentCart.cart_items,
@@ -214,7 +206,6 @@ export function useCartDrawer() {
       addItemMutation.isPending ||
       updateQuantityMutation.isPending ||
       removeItemMutation.isPending,
-    // Actions
     open: openCartDrawer,
     close: closeCartDrawer,
     addItem,

@@ -13,40 +13,52 @@ export const getAddressString = async (
   addr: Address,
   queryClient?: QueryClient
 ) => {
-  const { province_id, district_id, ward_code, address } = addr
+  const province_id = addr.province_id || addr.provinceId || 0
+  const district_id = addr.district_id || addr.districtId || 0
+  const ward_code = addr.ward_code || addr.wardCode || ''
+  const { address } = addr
 
-  const listProvinces = queryClient
-    ? await queryClient.fetchQuery({
-        queryKey: ghnKeys.provinces(),
-        queryFn: () => getListProvincesApi()
-      })
-    : await getListProvincesApi()
+  if (!province_id || !district_id || !ward_code) {
+    return address
+  }
 
-  const listDistrictsByProvinceId = queryClient
-    ? await queryClient.fetchQuery({
-        queryKey: ghnKeys.districts(province_id),
-        queryFn: () => getListDistrictsByProvinceIdApi(province_id)
-      })
-    : await getListDistrictsByProvinceIdApi(province_id)
+  try {
+    const listProvinces = queryClient
+      ? await queryClient.fetchQuery({
+          queryKey: ghnKeys.provinces(),
+          queryFn: () => getListProvincesApi()
+        })
+      : await getListProvincesApi()
 
-  const listWardsByDistrictId = queryClient
-    ? await queryClient.fetchQuery({
-        queryKey: ghnKeys.wards(district_id),
-        queryFn: () => getListWardsByDistrictIdApi(district_id)
-      })
-    : await getListWardsByDistrictIdApi(district_id)
+    const listDistrictsByProvinceId = queryClient
+      ? await queryClient.fetchQuery({
+          queryKey: ghnKeys.districts(province_id),
+          queryFn: () => getListDistrictsByProvinceIdApi(province_id)
+        })
+      : await getListDistrictsByProvinceIdApi(province_id)
 
-  const provinceName = listProvinces?.find(
-    (p) => p.ProvinceID === province_id
-  )?.ProvinceName
-  const districtName = listDistrictsByProvinceId?.find(
-    (d) => d.DistrictID === district_id
-  )?.DistrictName
-  const wardName = listWardsByDistrictId?.find(
-    (w) => w.WardCode === ward_code
-  )?.WardName
+    const listWardsByDistrictId = queryClient
+      ? await queryClient.fetchQuery({
+          queryKey: ghnKeys.wards(district_id),
+          queryFn: () => getListWardsByDistrictIdApi(district_id)
+        })
+      : await getListWardsByDistrictIdApi(district_id)
 
-  return `${address}, ${wardName}, ${districtName}, ${provinceName}`
+    const provinceName = listProvinces?.find(
+      (p) => p.ProvinceID === province_id
+    )?.ProvinceName
+    const districtName = listDistrictsByProvinceId?.find(
+      (d) => d.DistrictID === district_id
+    )?.DistrictName
+    const wardName = listWardsByDistrictId?.find(
+      (w) => w.WardCode === ward_code
+    )?.WardName
+
+    const parts = [address, wardName, districtName, provinceName].filter(Boolean)
+    return parts.length > 0 ? parts.join(', ') : address
+  } catch {
+    return address
+  }
 }
 
 export const mapNotificationTypeToToastInfo = (type: NotificationType) => {

@@ -34,6 +34,13 @@ export interface IUserRepository {
   findByEmail(email: string): Promise<User | null>
   findByClerkId(clerkId: string): Promise<User | null>
   findAuthContextByClerkId(clerkId: string): Promise<AuthUserContext | null>
+  ensureBuyerAccount(params: {
+    clerkId: string
+    email: string
+    name: string
+    avatar: string | null
+    role: Role
+  }): Promise<AuthUserContext>
   findManyPaginated(
     params: ListUsersParams
   ): Promise<{ users: AdminUserSummary[]; total: number }>

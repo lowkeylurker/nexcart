@@ -118,6 +118,56 @@ export class UserRepository implements IUserRepository {
     }
   }
 
+  async ensureBuyerAccount(params: {
+    clerkId: string
+    email: string
+    name: string
+    avatar: string | null
+    role: Role
+  }): Promise<AuthUserContext> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.upsert({
+          where: { clerkId: params.clerkId },
+          update: {},
+          create: {
+            clerkId: params.clerkId,
+            email: params.email,
+            name: params.name,
+            avatar: params.avatar,
+            role: params.role
+          },
+          select: {
+            id: true,
+            role: true,
+            buyer: { select: { id: true } }
+          }
+        })
+
+        let buyerId = user.buyer?.id ?? null
+        if (!buyerId && user.role === Role.BUYER) {
+          const buyer = await tx.buyer.create({
+            data: { userId: user.id },
+            select: { id: true }
+          })
+          buyerId = buyer.id
+        }
+
+        return {
+          userId: user.id,
+          role: user.role,
+          buyerId
+        }
+      })
+    } catch (error) {
+      const existing = await this.findAuthContextByClerkId(params.clerkId)
+      if (existing) {
+        return existing
+      }
+      throw error
+    }
+  }
+
   async findManyPaginated(
     params: ListUsersParams
   ): Promise<{ users: AdminUserSummary[]; total: number }> {
@@ -246,7 +296,11 @@ export class UserRepository implements IUserRepository {
     await this.prisma.user.update({
       where: { id: userId },
       data: {
-        notificationPreferences: preferences as unknown as object
+        notificationPreferences: {
+          email: preferences.email,
+          push: preferences.push,
+          promotional: preferences.promotional
+        }
       }
     })
   }

@@ -4,6 +4,7 @@ import { Address } from './address'
 
 export interface Shop {
   id: number
+  name?: string
   phone: string
   address: Address
   short_address: string

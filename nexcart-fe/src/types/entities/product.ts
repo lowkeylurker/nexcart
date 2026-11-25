@@ -10,6 +10,7 @@ export interface ProductVariantMinimal {
   sku: string
   price: number
   discount: number
+  stock?: number
   weight: number
   length: number
   width: number

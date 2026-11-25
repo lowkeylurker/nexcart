@@ -148,7 +148,7 @@ describe('OrderService', () => {
       idempotencyKey: 'idem-key-1'
     })
 
-    expect(result.getOrderNumber()).toBe('ORD-IDEMP-1')
+    expect(result.orderNumber).toBe('ORD-IDEMP-1')
     expect(reserveStockMock).not.toHaveBeenCalled()
     expect(createOrderMock).not.toHaveBeenCalled()
   })
@@ -203,9 +203,53 @@ describe('OrderService', () => {
       cartId: 'cart-1'
     })
 
-    expect(result.getOrderNumber()).toMatch(/^ORD-/)
+    expect(result.orderNumber).toMatch(/^ORD-/)
+    expect(result.orderCode).toBe(result.orderNumber)
+    expect(result.shippingFee).toBe(30000)
+    expect(result.finalPrice).toBe(130000)
     expect(createOrderMock).toHaveBeenCalledTimes(1)
     expect(saveCartMock).toHaveBeenCalledTimes(1)
     expect(publishEventMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('supports partial cart checkout (selectedSkus) while preserving unselected items', async () => {
+    const cart = makeCart(['SKU-1', 'SKU-2'])
+    const { service, saveCartMock } = setup({
+      cart,
+      prices: makePriceMap(['SKU-1', 'SKU-2'])
+    })
+
+    const result = await service.placeOrder({
+      userId: 'clerk_1',
+      cartId: 'cart-1',
+      selectedSkus: ['SKU-1']
+    })
+
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].sku).toBe('SKU-1')
+    expect(saveCartMock).toHaveBeenCalledTimes(1)
+    expect(cart.getItems().map((i) => i.getSku())).toEqual(['SKU-2'])
+    expect(cart.getStatus()).toBe(CartStatus.ACTIVE)
+  })
+
+  it('supports direct buy-now checkout (directItems) without touching active cart', async () => {
+    const { service, saveCartMock, reserveStockMock } = setup({
+      prices: makePriceMap(['SKU-DIRECT'])
+    })
+
+    const result = await service.placeOrder({
+      userId: 'clerk_1',
+      directItems: [{ sku: 'SKU-DIRECT', quantity: 2 }],
+      shippingMethod: ShippingMethod.GHTK
+    })
+
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].sku).toBe('SKU-DIRECT')
+    expect(result.items[0].quantity).toBe(2)
+    expect(result.shippingFee).toBe(25000)
+    expect(reserveStockMock).toHaveBeenCalledWith([
+      expect.objectContaining({ sku: 'SKU-DIRECT', amount: 2 })
+    ])
+    expect(saveCartMock).not.toHaveBeenCalled()
   })
 })

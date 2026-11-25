@@ -4,6 +4,8 @@
 
 ## Archived changes
 
+- [Complete Real Buyer Purchase Flow](changes/archive/2026-11-25-complete-buyer-purchase-flow/design.md) — [tasks](changes/archive/2026-11-25-complete-buyer-purchase-flow/tasks.md) · [delta](changes/archive/2026-11-25-complete-buyer-purchase-flow/delta.md)
+
 - [Remove Over-Engineered CQRS Command/Query Buses in nexcart-be](changes/archive/2026-11-25-remove-cqrs-command-query-buses/design.md) — [tasks](changes/archive/2026-11-25-remove-cqrs-command-query-buses/tasks.md) · [delta](changes/archive/2026-11-25-remove-cqrs-command-query-buses/delta.md)
 
 - [BE Single-Shop Consolidation & Admin Refactor](changes/archive/2026-11-24-be-single-shop-and-admin-refactor/design.md) — [tasks](changes/archive/2026-11-24-be-single-shop-and-admin-refactor/tasks.md)

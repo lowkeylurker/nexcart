@@ -34,6 +34,8 @@ export const useOrderByNumberQuery = (orderNumber?: string) =>
     enabled: !!orderNumber
   })
 
+import { cartKeys } from '@/features/cart/queries'
+
 export const usePlaceOrderMutation = () => {
   const queryClient = useQueryClient()
 
@@ -41,6 +43,7 @@ export const usePlaceOrderMutation = () => {
     mutationFn: (data: PlaceOrderPayload) => placeOrderApi(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: orderKeys.list() })
+      queryClient.invalidateQueries({ queryKey: cartKeys.all })
     }
   })
 }

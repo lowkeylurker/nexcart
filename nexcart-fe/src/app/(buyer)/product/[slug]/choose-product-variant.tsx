@@ -5,7 +5,18 @@ import { useEffect, useRef, useState } from 'react'
 
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useVariantHandling } from '@/contexts/variant-handling-context'
-import { Product, ProductListItem } from '@/types/entities/product'
+import { Product, ProductListItem, ProductVariant } from '@/types/entities/product'
+
+function getVariantStock(variant: ProductVariant): number {
+  return (
+    variant.stock ??
+    variant.shop_product_variants?.reduce(
+      (sum, item) => sum + item.stock_quantity,
+      0
+    ) ??
+    0
+  )
+}
 
 export default function ChooseProductVariant({
   product
@@ -21,6 +32,11 @@ export default function ChooseProductVariant({
     setDiscount
   } = useVariantHandling()
 
+  const variants = product?.product_variants || []
+  const hasOptionMatrix = variants.some(
+    (v) => (v.product_variant_option_values || []).length > 0
+  )
+
   const mapOptionWithOptionValue = useRef<Map<number, Set<number>>>(new Map())
   const mapProductVariantWithOptionAndOptionValue = useRef<
     Map<number, number[][]>
@@ -28,13 +44,26 @@ export default function ChooseProductVariant({
   const mapIdOption = useRef<Map<number, string>>(new Map())
   const mapIdOptionValue = useRef<Map<number, string>>(new Map())
   const chosenOptionsMap = useRef<Map<number, number>>(new Map())
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [_, forceUpdate] = useState(0)
 
   useEffect(() => {
-    if (!product || !('productVariants' in product)) return
+    if (!variants.length) return
 
-    ;(product as Product).product_variants.forEach((pv) => {
+    mapOptionWithOptionValue.current.clear()
+    mapProductVariantWithOptionAndOptionValue.current.clear()
+    mapIdOption.current.clear()
+    mapIdOptionValue.current.clear()
+
+    if (!hasOptionMatrix) {
+      const preferred =
+        variants.find((v) => getVariantStock(v) > 0) || variants[0]
+      if (preferred) {
+        setProductVariantId(preferred.id)
+      }
+      return
+    }
+
+    variants.forEach((pv) => {
       const options: number[][] = []
       pv.product_variant_option_values.forEach((pvov) => {
         const optionValue = pvov.option_value
@@ -59,31 +88,29 @@ export default function ChooseProductVariant({
     mapProductVariantWithOptionAndOptionValue.current.forEach((value, key) => {
       if (deepEqual2D(value, [...chosenOptionsMap.current])) {
         setProductVariantId(key)
-        return
       }
     })
     forceUpdate((x) => x + 1)
   }, [product])
 
   useEffect(() => {
-    if (productVariantId && product && 'productVariants' in product) {
-      const pv = (product as Product).product_variants.find(
-        (pv) => pv.id === productVariantId
-      )
-      setProductEndPrice(Number(pv?.price))
-      setDiscount(Number(pv?.discount))
+    if (!variants.length) return
+    const pv = variants.find((v) => v.id === productVariantId) || variants[0]
+    if (pv) {
+      if (pv.id !== productVariantId) {
+        setProductVariantId(pv.id)
+      }
+      setProductEndPrice(Number(pv.price) || 0)
+      setDiscount(Number(pv.discount) || 0)
     }
   }, [product, productVariantId])
 
   const deepEqual2D = (arr1: number[][], arr2: number[][]) => {
     if (arr1.length !== arr2.length) return false
-
     for (let i = 0; i < arr1.length; i++) {
       const row1 = arr1[i]
       const row2 = arr2[i]
-
       if (row1.length !== row2.length) return false
-
       for (let j = 0; j < row1.length; j++) {
         if (row1[j] !== row2[j]) return false
       }
@@ -93,62 +120,107 @@ export default function ChooseProductVariant({
 
   const handleChooseOptions = (key: number, value: number) => {
     chosenOptionsMap.current.set(key, value)
-    mapProductVariantWithOptionAndOptionValue.current.forEach((value, key) => {
-      if (deepEqual2D(value, [...chosenOptionsMap.current])) {
-        setProductVariantId(key)
-        return
+    mapProductVariantWithOptionAndOptionValue.current.forEach(
+      (variantOptions, id) => {
+        if (deepEqual2D(variantOptions, [...chosenOptionsMap.current])) {
+          setProductVariantId(id)
+        }
       }
-    })
+    )
   }
+
+  const finalPrice = Math.max(
+    0,
+    Math.round(productEndPrice * (1 - discount / 100))
+  )
 
   return (
     <>
-      <div className='mt-2 flex items-center gap-2'>
-        <div className='text-2xl font-bold tracking-wide text-[#f90606]'>
-          {(productEndPrice * (1 - discount / 100)).toLocaleString()}
-          <sup>đ</sup>
+      <div className='mt-4 flex flex-wrap items-baseline gap-3'>
+        <div className='font-mono-spec text-ink text-2xl font-semibold sm:text-3xl'>
+          {finalPrice.toLocaleString('vi-VN')}đ
         </div>
 
-        <div className='dark:bg-muted/50 rounded-xl bg-[#ddd] px-1 text-xs'>
-          {`-${discount}%`}
-        </div>
-
-        <div className='text-sm text-gray-500 line-through'>
-          {productEndPrice?.toLocaleString()}
-          <sup>đ</sup>
-        </div>
+        {discount > 0 && (
+          <>
+            <span className='bg-signal text-ink font-mono-spec rounded-[4px] px-2 py-0.5 text-xs font-semibold'>
+              -{discount}%
+            </span>
+            <div className='font-mono-spec text-muted-ink text-sm line-through'>
+              {productEndPrice.toLocaleString('vi-VN')}đ
+            </div>
+          </>
+        )}
       </div>
 
-      <div className='mt-6 space-y-6'>
-        {Array.from(mapOptionWithOptionValue.current).map(([key, value]) => (
-          <fieldset className='space-y-4' key={key}>
-            <legend className='text-md text-mainColor1-600 leading-none font-medium'>
-              {mapIdOption.current.get(key)}
-            </legend>
-            <RadioGroup
-              className='grid grid-cols-3 gap-2'
-              defaultValue={Array.from(value)[0].toString()}
-              onValueChange={(value) => handleChooseOptions(key, Number(value))}
-            >
-              {Array.from(value).map((item) => (
-                <label
-                  key={item}
-                  className='border-input has-data-[state=checked]:border-primary/80 has-focus-visible:border-ring has-focus-visible:ring-ring/50 relative flex cursor-pointer flex-col items-center gap-3 rounded-md border px-2 py-3 text-center shadow-xs transition-[color,box-shadow] outline-none has-focus-visible:ring-[3px] has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50 has-data-[state=checked]:border-2'
-                >
-                  <RadioGroupItem
-                    id={String(item)}
-                    value={String(item)}
-                    className='sr-only after:absolute after:inset-0'
-                  />
-                  <p className='text-foreground text-sm leading-none font-medium'>
-                    {mapIdOptionValue.current.get(item)}
-                  </p>
-                </label>
-              ))}
-            </RadioGroup>
-          </fieldset>
-        ))}
-      </div>
+      {hasOptionMatrix ? (
+        <div className='mt-6 space-y-6'>
+          {Array.from(mapOptionWithOptionValue.current).map(([key, value]) => (
+            <fieldset className='space-y-3' key={key}>
+              <legend className='text-ink text-sm font-semibold'>
+                {mapIdOption.current.get(key)}
+              </legend>
+              <RadioGroup
+                className='grid grid-cols-3 gap-2'
+                defaultValue={Array.from(value)[0].toString()}
+                onValueChange={(val) => handleChooseOptions(key, Number(val))}
+              >
+                {Array.from(value).map((item) => (
+                  <label
+                    key={item}
+                    className='border-rule has-data-[state=checked]:border-ink has-data-[state=checked]:bg-paper-2 relative flex cursor-pointer flex-col items-center gap-2 rounded-[4px] border px-3 py-2.5 text-center transition-colors has-data-[state=checked]:border-2'
+                  >
+                    <RadioGroupItem
+                      id={String(item)}
+                      value={String(item)}
+                      className='sr-only after:absolute after:inset-0'
+                    />
+                    <span className='text-ink text-sm font-medium'>
+                      {mapIdOptionValue.current.get(item)}
+                    </span>
+                  </label>
+                ))}
+              </RadioGroup>
+            </fieldset>
+          ))}
+        </div>
+      ) : (
+        variants.length > 0 && (
+          <div className='mt-6 space-y-2.5'>
+            <div className='text-ink text-sm font-semibold'>
+              Phân loại sản phẩm
+            </div>
+            <div className='flex flex-wrap gap-2'>
+              {variants.map((variant) => {
+                const stock = getVariantStock(variant)
+                const isSelected = variant.id === productVariantId
+                const isOutOfStock = stock <= 0
+                return (
+                  <button
+                    key={variant.id}
+                    type='button'
+                    onClick={() => setProductVariantId(variant.id)}
+                    className={`rounded-[4px] border px-3.5 py-2 text-left transition-colors ${
+                      isSelected
+                        ? 'border-ink bg-ink text-paper'
+                        : 'border-rule bg-paper text-ink hover:border-ink'
+                    } ${isOutOfStock ? 'opacity-50' : ''}`}
+                  >
+                    <div className='text-sm font-medium'>{variant.name}</div>
+                    <div
+                      className={`font-mono-spec text-[11px] ${
+                        isSelected ? 'text-signal' : 'text-muted-ink'
+                      }`}
+                    >
+                      {isOutOfStock ? 'Hết hàng' : `Còn ${stock} · ${variant.sku}`}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
+      )}
     </>
   )
 }

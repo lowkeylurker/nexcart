@@ -17,6 +17,24 @@ export interface CreateAddressInput {
 export class AddressService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listAddresses(userId: string) {
+    const buyer = await this.prisma.buyer.findFirst({
+      where: {
+        user: { clerkId: userId }
+      },
+      select: { id: true }
+    })
+
+    if (!buyer) {
+      return []
+    }
+
+    return this.prisma.address.findMany({
+      where: { buyerId: buyer.id },
+      orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }]
+    })
+  }
+
   async createAddress(input: CreateAddressInput) {
     const buyer = await this.prisma.buyer.findFirst({
       where: {

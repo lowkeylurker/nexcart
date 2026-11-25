@@ -63,6 +63,7 @@ export interface ProductVariantDto {
   attributes: Record<string, string>
   price: number
   discount: number
+  stock: number
   imageUrl: string
   weight: number
   dimensions: {
@@ -200,16 +201,7 @@ export class CatalogService {
     ])
 
     const allSkus = products.flatMap((p) => p.productVariants.map((v) => v.sku))
-    const inventoryRows =
-      allSkus.length > 0
-        ? await this.prisma.inventoryItem.findMany({
-            where: { sku: { in: allSkus } },
-            select: { sku: true, quantity: true, reserved: true }
-          })
-        : []
-    const inventoryMap = new Map(
-      inventoryRows.map((i) => [i.sku, Math.max(0, i.quantity - i.reserved)])
-    )
+    const inventoryMap = await this.buildVariantStockMap(allSkus)
 
     const productDtos: ProductListDto[] = products.map((p) => {
       const lowestPriceVariant = p.productVariants.reduce((min, v) => {
@@ -219,13 +211,11 @@ export class CatalogService {
 
       const variants: ProductVariantSummaryDto[] = p.productVariants.map(
         (v) => {
-          const fallbackStock = v.shopProductVariants.reduce(
-            (sum, spv) => sum + spv.stockQuantity,
-            0
+          const stock = this.resolveVariantStock(
+            v.sku,
+            v.shopProductVariants,
+            inventoryMap
           )
-          const stock = inventoryMap.has(v.sku)
-            ? (inventoryMap.get(v.sku) ?? 0)
-            : fallbackStock
           return {
             id: v.id,
             sku: v.sku,
@@ -302,7 +292,10 @@ export class CatalogService {
             weight: true,
             length: true,
             width: true,
-            height: true
+            height: true,
+            shopProductVariants: {
+              select: { stockQuantity: true }
+            }
           }
         },
         specifications: {
@@ -314,6 +307,9 @@ export class CatalogService {
     if (!product) {
       throw new HttpException('Product not found', HttpStatus.NOT_FOUND)
     }
+
+    const skus = product.productVariants.map((v) => v.sku)
+    const inventoryMap = await this.buildVariantStockMap(skus)
 
     return {
       id: product.id,
@@ -336,6 +332,11 @@ export class CatalogService {
         attributes: {},
         price: v.price,
         discount: v.discount,
+        stock: this.resolveVariantStock(
+          v.sku,
+          v.shopProductVariants ?? [],
+          inventoryMap
+        ),
         imageUrl: v.imageUrl,
         weight: v.weight,
         dimensions: {
@@ -579,5 +580,34 @@ export class CatalogService {
       ...product,
       published: true
     }
+  }
+
+  private async buildVariantStockMap(
+    skus: string[]
+  ): Promise<Map<string, number>> {
+    if (skus.length === 0 || !this.prisma.inventoryItem?.findMany) {
+      return new Map()
+    }
+
+    const inventoryRows = await this.prisma.inventoryItem.findMany({
+      where: { sku: { in: skus } },
+      select: { sku: true, quantity: true, reserved: true }
+    })
+
+    return new Map(
+      inventoryRows.map((i) => [i.sku, Math.max(0, i.quantity - i.reserved)])
+    )
+  }
+
+  private resolveVariantStock(
+    sku: string,
+    shopProductVariants: Array<{ stockQuantity: number }>,
+    inventoryMap: Map<string, number>
+  ): number {
+    if (inventoryMap.has(sku)) {
+      return inventoryMap.get(sku) ?? 0
+    }
+
+    return shopProductVariants.reduce((sum, spv) => sum + spv.stockQuantity, 0)
   }
 }

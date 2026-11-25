@@ -11,6 +11,59 @@ export interface OrderItem {
   price_at_purchase: number
 }
 
+export interface ApiOrderItem {
+  id: string | number
+  productId?: string
+  sku?: string
+  productName?: string
+  unitPrice?: number
+  quantity: number
+  subtotal?: number
+  priceAtPurchase?: number
+  productVariant?: {
+    id: number
+    sku: string
+    name: string
+    imageUrl?: string | null
+    product?: {
+      id: number
+      name: string
+      slug: string
+      thumbnailUrl?: string | null
+    }
+  }
+}
+
+export interface ApiOrder {
+  id: string | number
+  orderNumber?: string
+  orderCode: string
+  status: string
+  paymentStatus?: string
+  finalPrice: number
+  totalAmount?: number
+  shippingFee: number
+  shippingMethod: string
+  note?: string | null
+  createdAt?: string | Date
+  updatedAt?: string | Date
+  buyerAddress?: {
+    id?: number
+    address: string
+    provinceId?: number
+    districtId?: number
+    wardCode?: string
+  } | null
+  items?: ApiOrderItem[]
+  orderItems?: ApiOrderItem[]
+  shop?: {
+    id: number
+    name: string
+    phone?: string
+    address?: string
+  }
+}
+
 export interface Order {
   id: number
   order_code: string

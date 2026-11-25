@@ -27,9 +27,113 @@ export type CreateProductFormSchemaType = {
 import http from '@/lib/http'
 import { Brand } from '@/types/entities/brand'
 import { Category } from '@/types/entities/category'
-import { Product, ProductListItem } from '@/types/entities/product'
+import { Product, ProductListItem, ProductVariant } from '@/types/entities/product'
+import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 
 export const PRODUCT_API_PREFIX = '/catalog/products'
+
+interface ApiProductVariant {
+  id: number
+  sku: string
+  name: string
+  price: number
+  discount: number
+  stock?: number
+  imageUrl?: string | null
+  image_url?: string | null
+  weight?: number
+  dimensions?: { length?: number; width?: number; height?: number }
+  shop_product_variants?: ProductVariant['shop_product_variants']
+  product_variant_option_values?: ProductVariant['product_variant_option_values']
+}
+
+interface ApiProductRaw {
+  id: number
+  name: string
+  sku: string
+  slug: string
+  description?: string
+  thumbnailUrl?: string | null
+  thumbnail_url?: string | null
+  rating?: number
+  sold?: number
+  createdAt?: string | Date
+  updatedAt?: string | Date
+  created_at?: Date
+  updated_at?: Date
+  categoryId?: number
+  categoryName?: string
+  category?: Category
+  brandId?: number
+  brandName?: string
+  brand?: Brand
+  variants?: ApiProductVariant[]
+  product_variants?: ApiProductVariant[]
+  specifications?: Product['specifications']
+  reviews?: Product['reviews']
+}
+
+function normalizeVariant(
+  raw: ApiProductVariant,
+  fallbackThumb: string
+): ProductVariant {
+  const stock = raw.stock ?? raw.shop_product_variants?.[0]?.stock_quantity ?? 0
+  return {
+    id: raw.id,
+    sku: raw.sku,
+    name: raw.name,
+    price: Number(raw.price) || 0,
+    discount: Number(raw.discount) || 0,
+    stock,
+    weight: raw.weight ?? 100,
+    length: raw.dimensions?.length ?? 68,
+    width: raw.dimensions?.width ?? 24,
+    height: raw.dimensions?.height ?? 4,
+    image_url: raw.imageUrl || raw.image_url || fallbackThumb || DEFAULT_IMAGE_URL,
+    shop_product_variants: raw.shop_product_variants ?? [
+      {
+        id: raw.id,
+        shop: {
+          id: 1,
+          name: 'NexCart Badminton Official'
+        } as unknown as ProductVariant['shop_product_variants'][number]['shop'],
+        stock_quantity: stock,
+        sold_quantity: 0
+      }
+    ],
+    product_variant_option_values: raw.product_variant_option_values ?? []
+  }
+}
+
+export function normalizeProduct(raw: ApiProductRaw): Product {
+  const thumb = raw.thumbnailUrl || raw.thumbnail_url || DEFAULT_IMAGE_URL
+  const rawVariants = raw.variants || raw.product_variants || []
+  return {
+    id: raw.id,
+    name: raw.name,
+    sku: raw.sku,
+    slug: raw.slug,
+    description: raw.description ?? '',
+    thumbnail_url: thumb,
+    rating: Number(raw.rating) || 0,
+    sold: Number(raw.sold) || 0,
+    created_at: new Date(raw.createdAt || raw.created_at || Date.now()),
+    updated_at: new Date(raw.updatedAt || raw.updated_at || Date.now()),
+    category: raw.category ?? {
+      id: raw.categoryId ?? 0,
+      name: raw.categoryName ?? '',
+      slug: ''
+    } as Category,
+    brand: raw.brand ?? {
+      id: raw.brandId ?? 0,
+      name: raw.brandName ?? '',
+      slug: ''
+    } as Brand,
+    product_variants: rawVariants.map((v) => normalizeVariant(v, thumb)),
+    specifications: raw.specifications ?? [],
+    reviews: raw.reviews ?? []
+  }
+}
 
 export type GetProductsWithFiltersResponseType = {
   products: ProductListItem[]
@@ -46,30 +150,50 @@ export type GetProductsResponseType = {
   totalPages: number
 }
 
-export const getProductsApi = async () => {
-  const response = await http.get<GetProductsResponseType>(
-    `${PRODUCT_API_PREFIX}`
-  )
-  return response.data
+export const getProductsApi = async (): Promise<GetProductsResponseType> => {
+  const response = await http.get<{
+    products: ApiProductRaw[]
+    total: number
+    page: number
+    limit: number
+    totalPages: number
+  }>(`${PRODUCT_API_PREFIX}`)
+  return {
+    ...response.data,
+    products: (response.data?.products || []).map(normalizeProduct)
+  }
 }
 
 export const getSellerProductsApi = async (_sellerId: string) => {
-  const response = await http.get<GetProductsResponseType>(
-    `${PRODUCT_API_PREFIX}`
-  )
-  return response.data
+  return getProductsApi()
 }
 
 export const getProductsWithFiltersApi = async (searchPath = '') => {
-  const response = await http.get<GetProductsWithFiltersResponseType>(
-    `${PRODUCT_API_PREFIX}${searchPath}`
-  )
-  return response.data
+  const response = await http.get<{
+    products: ApiProductRaw[]
+    categories?: Category[]
+    brands?: Brand[]
+    total?: number
+    page?: number
+    limit?: number
+    meta?: { total: number; page: number; limit: number }
+  }>(`${PRODUCT_API_PREFIX}${searchPath}`)
+  const payload = response.data
+  return {
+    products: (payload?.products || []).map(normalizeProduct),
+    categories: payload?.categories || [],
+    brands: payload?.brands || [],
+    meta: payload?.meta ?? {
+      total: payload?.total ?? 0,
+      page: payload?.page ?? 1,
+      limit: payload?.limit ?? 20
+    }
+  }
 }
 
 export const getProductDetailsApi = async (slug: string | undefined) => {
-  const response = await http.get<Product>(`${PRODUCT_API_PREFIX}/${slug}`)
-  return response.data
+  const response = await http.get<ApiProductRaw>(`${PRODUCT_API_PREFIX}/${slug}`)
+  return normalizeProduct(response.data)
 }
 
 export const createProductApi = async (data: CreateProductFormSchemaType) => {

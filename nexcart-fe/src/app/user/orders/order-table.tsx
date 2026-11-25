@@ -84,20 +84,20 @@ import {
   TableRow
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { Order, OrderItem } from '@/types/entities/order'
+import { ApiOrder, Order, OrderItem } from '@/types/entities/order'
 import { ShippingMethod } from '@/types/enums/checkout'
 import { OrderStatus } from '@/types/enums/order-status'
-import { MAP_ORDER_STATUS } from '@/utils/constants'
+import { DEFAULT_IMAGE_URL, MAP_ORDER_STATUS } from '@/utils/constants'
 import { getAddressString } from '@/utils/helpers'
 
 // Custom filter function for multi-column searching
 const multiColumnFilterFn = (
   row: Row<Order>,
-  columnId: string,
+  _columnId: string,
   filterValue: string
 ) => {
   const searchableRowContent =
-    `${row.original.order_code} ${row.original.seller.id}`.toLowerCase()
+    `${row.original.order_code} ${row.original.shop?.name || ''}`.toLowerCase()
   const searchTerm = (filterValue ?? '').toLowerCase()
   return searchableRowContent.includes(searchTerm)
 }
@@ -139,26 +139,26 @@ const columns: ColumnDef<Order>[] = [
   {
     id: 'orderCode',
     header: 'Mã đơn hàng',
-    accessorKey: 'orderCode',
+    accessorKey: 'order_code',
     cell: ({ row }) => (
-      <div className='overflow-x-hidden font-medium text-ellipsis'>
-        {row.getValue('orderCode')}
+      <div className='font-mono-spec overflow-x-hidden font-medium text-ellipsis'>
+        {row.original.order_code}
       </div>
     ),
     filterFn: multiColumnFilterFn,
     enableHiding: false,
-    size: 80
+    size: 130
   },
   {
-    id: 'sellerId',
-    header: 'Người bán',
-    accessorFn: (row) => row.seller.id,
+    id: 'shopName',
+    header: 'Cửa hàng',
+    accessorFn: (row) => row.shop?.name || 'NexCart Badminton Official',
     cell: ({ row }) => (
       <div className='overflow-x-hidden font-medium text-ellipsis'>
-        {row.original.seller.name || 'Ẩn danh'}
+        {row.original.shop?.name || 'NexCart Badminton Official'}
       </div>
     ),
-    size: 80
+    size: 120
   },
   {
     id: 'order_items',
@@ -172,7 +172,7 @@ const columns: ColumnDef<Order>[] = [
           .slice(0, 2)
           .map((item, index) => (
             <div
-              key={item.product_variant.id}
+              key={`${item.product_variant.id}-${index}`}
               className={`flex items-center gap-2 ${
                 index != row.getValue<OrderItem[]>('order_items').length - 1 &&
                 'mb-2'
@@ -180,11 +180,11 @@ const columns: ColumnDef<Order>[] = [
             >
               <div>
                 <Image
-                  src={item.product_variant.image_url}
-                  alt=''
+                  src={item.product_variant.image_url || DEFAULT_IMAGE_URL}
+                  alt={item.product_variant.name || ''}
                   width={40}
                   height={40}
-                  className='size-10 rounded-md border border-gray-300 p-0.5'
+                  className='size-10 rounded-md border border-gray-300 object-cover p-0.5'
                 />
               </div>
               <div className='flex-1'>
@@ -285,20 +285,72 @@ export default function OrderTable() {
     }
   ])
 
-  const { data: orders = [] } = useOrdersQuery()
+  const { data: rawOrders = [] } = useOrdersQuery()
   const [data, setData] = useState<Order[]>([])
 
   useEffect(() => {
     Promise.all(
-      orders.map(async (order) => ({
-        ...order,
-        buyerAddressString: await getAddressString(
-          order.buyer_address,
-          queryClient
-        )
-      }))
+      (rawOrders as ApiOrder[]).map(async (raw) => {
+        const buyerAddress = {
+          id: raw.buyerAddress?.id,
+          address: raw.buyerAddress?.address || '',
+          province_id: raw.buyerAddress?.provinceId ?? 0,
+          district_id: raw.buyerAddress?.districtId ?? 0,
+          ward_code: raw.buyerAddress?.wardCode ?? ''
+        }
+        const buyerAddressString = buyerAddress.address
+          ? await getAddressString(buyerAddress, queryClient)
+          : ''
+
+        return {
+          id: Number(raw.id) || 0,
+          order_code: raw.orderCode || raw.orderNumber || '',
+          final_price: raw.finalPrice ?? raw.totalAmount ?? 0,
+          status: raw.status as OrderStatus,
+          note: raw.note ?? undefined,
+          shipping_fee: raw.shippingFee ?? 0,
+          shipping_method: raw.shippingMethod || ShippingMethod.GHN,
+          created_at: raw.createdAt ? new Date(raw.createdAt) : undefined,
+          updated_at: raw.updatedAt ? new Date(raw.updatedAt) : undefined,
+          buyer_address: buyerAddress,
+          buyer_address_string: buyerAddressString,
+          buyer: { id: '', name: '', addresses: [] } as unknown as Order['buyer'],
+          seller: {
+            id: '',
+            name: raw.shop?.name || 'NexCart Badminton Official'
+          } as unknown as Order['seller'],
+          shop: {
+            id: raw.shop?.id ?? 1,
+            name: raw.shop?.name || 'NexCart Badminton Official'
+          } as unknown as Order['shop'],
+          order_items: (raw.orderItems || raw.items || []).map((item, idx) => ({
+            quantity: item.quantity,
+            price_at_purchase: item.priceAtPurchase ?? item.unitPrice ?? 0,
+            product_variant: {
+              id: item.productVariant?.id ?? idx + 1,
+              sku: item.productVariant?.sku ?? item.sku ?? '',
+              name:
+                item.productVariant?.product?.name
+                  ? `${item.productVariant.product.name} (${item.productVariant.name})`
+                  : item.productName || item.productVariant?.name || 'Sản phẩm',
+              price: item.priceAtPurchase ?? item.unitPrice ?? 0,
+              discount: 0,
+              weight: 100,
+              length: 68,
+              width: 24,
+              height: 4,
+              image_url:
+                item.productVariant?.imageUrl ||
+                item.productVariant?.product?.thumbnailUrl ||
+                DEFAULT_IMAGE_URL,
+              shop_product_variants: [],
+              product_variant_option_values: []
+            }
+          }))
+        } as unknown as Order
+      })
     ).then((res) => setData(res))
-  }, [orders, queryClient])
+  }, [rawOrders, queryClient])
 
   const handleDeleteRows = () => {
     const selectedRows = table.getSelectedRowModel().rows

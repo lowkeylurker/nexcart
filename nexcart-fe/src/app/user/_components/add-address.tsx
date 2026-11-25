@@ -55,9 +55,9 @@ export default function AddAddress({
   const addAddressForm = useForm<AddAddressFormSchemaType>({
     resolver: zodResolver(addAddressFormSchema),
     defaultValues: {
-      province_id: 0,
-      district_id: 0,
-      ward_code: '',
+      province_id: 202,
+      district_id: 1442,
+      ward_code: '20101',
       address: ''
     }
   })
@@ -78,17 +78,8 @@ export default function AddAddress({
       addAddressForm.setValue('province_id', province_id)
       addAddressForm.setValue('district_id', district_id)
       addAddressForm.setValue('ward_code', ward_code)
-      addAddressForm.setValue('address', addAddressForm.watch('address'))
     }
-  }, [
-    province_id,
-    district_id,
-    ward_code,
-    addAddressForm,
-    listProvinces,
-    listDistricts,
-    listWards
-  ])
+  }, [province_id, district_id, ward_code, addAddressForm])
 
   const getDetails = (data: { type: string; id: number | string }) => {
     if (data.type === 'province') setProvince_id(data.id as number)
@@ -97,14 +88,21 @@ export default function AddAddress({
   }
 
   const onSubmit = (data: AddAddressFormSchemaType) => {
-    toast.promise(createAddressMutation.mutateAsync(data), {
+    toast.promise(
+      createAddressMutation.mutateAsync({
+        address: data.address,
+        provinceId: data.province_id || 202,
+        districtId: data.district_id || 1442,
+        wardCode: data.ward_code || '20101'
+      }),
+      {
       loading: 'Đang xử lý...',
       success: () => {
         setOpen(false)
         triggerParentRender()
         return 'Thêm địa chỉ thành công!'
       },
-      error: (error) => error.message
+      error: (error) => error.message || 'Không thể lưu địa chỉ'
     })
   }
   return (
