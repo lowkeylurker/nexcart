@@ -65,7 +65,7 @@ export interface UseChatReturn {
 }
 
 export function useChat(): UseChatReturn {
-  const { isSignedIn } = useAuth()
+  const { isSignedIn, getToken } = useAuth()
   const queryClient = useQueryClient()
   const socketRef = useRef<Socket | null>(null)
   const isConnectedRef = useRef(false)
@@ -114,73 +114,77 @@ export function useChat(): UseChatReturn {
       return
     }
 
-    const socket = getChatSocket()
-    socketRef.current = socket
+    let cancelled = false
+    let socket: Socket | null = null
 
-    socket.on('connect', () => {
-      isConnectedRef.current = true
-      console.log('[Chat] Socket connected')
-    })
+    getToken()
+      .then((token) => {
+        if (cancelled || !token) return
 
-    socket.on('disconnect', () => {
-      isConnectedRef.current = false
-      console.log('[Chat] Socket disconnected')
-    })
+        socket = getChatSocket(token)
+        socketRef.current = socket
 
-    // Handle new messages
-    socket.on('new_message', (message: Message) => {
-      addMessage(message)
-    })
+        socket.on('connect', () => {
+          isConnectedRef.current = true
+        })
 
-    // Handle user online/offline
-    socket.on('user_online', ({ userId }: { userId: string }) => {
-      setUserOnline(userId)
-    })
+        socket.on('disconnect', () => {
+          isConnectedRef.current = false
+        })
 
-    socket.on('user_offline', ({ userId }: { userId: string }) => {
-      setUserOffline(userId)
-    })
+        socket.on('new_message', (message: Message) => {
+          addMessage(message)
+        })
 
-    // Handle typing status
-    socket.on(
-      'typing_status',
-      ({
-        conversationId,
-        userId,
-        isTyping
-      }: {
-        conversationId: string
-        userId: string
-        isTyping: boolean
-      }) => {
-        setTypingStatus(conversationId, userId, isTyping)
-      }
-    )
+        socket.on('user_online', ({ userId }: { userId: string }) => {
+          setUserOnline(userId)
+        })
 
-    // Handle messages read
-    socket.on(
-      'messages_read',
-      ({ conversationId }: { conversationId: string; readBy: string }) => {
-        // Could update UI to show read receipts
-        console.log(`Messages read in ${conversationId}`)
-      }
-    )
+        socket.on('user_offline', ({ userId }: { userId: string }) => {
+          setUserOffline(userId)
+        })
 
-    // Load initial data
-    loadConversations()
-    loadUnreadCount()
+        socket.on(
+          'typing_status',
+          ({
+            conversationId,
+            userId,
+            isTyping
+          }: {
+            conversationId: string
+            userId: string
+            isTyping: boolean
+          }) => {
+            setTypingStatus(conversationId, userId, isTyping)
+          }
+        )
+
+        socket.on('messages_read', () => {
+          // Read status update acknowledged
+        })
+
+        loadConversations()
+        loadUnreadCount()
+      })
+      .catch(() => {
+        // Ignore transient token errors
+      })
 
     return () => {
-      socket.off('connect')
-      socket.off('disconnect')
-      socket.off('new_message')
-      socket.off('user_online')
-      socket.off('user_offline')
-      socket.off('typing_status')
-      socket.off('messages_read')
+      cancelled = true
+      if (socket) {
+        socket.off('connect')
+        socket.off('disconnect')
+        socket.off('new_message')
+        socket.off('user_online')
+        socket.off('user_offline')
+        socket.off('typing_status')
+        socket.off('messages_read')
+      }
+      socketRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSignedIn])
+  }, [isSignedIn, getToken])
 
   // Subscribe to active conversation room
   useEffect(() => {

@@ -14,7 +14,10 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { useNotifications } from '@/hooks/useNotifications'
+import {
+  useMarkNotificationRead,
+  useNotifications
+} from '@/hooks/useNotifications'
 import { Notification as NotificationEntity } from '@/types/entities/notification'
 import { NotificationType } from '@/types/enums/notification-type'
 import {
@@ -24,7 +27,9 @@ import {
 } from '@/utils/helpers'
 
 export type SocketPayload = {
-  content: string
+  message?: string
+  content?: string
+  title?: string
   userId: string
   type: NotificationType
 }
@@ -32,6 +37,7 @@ export type SocketPayload = {
 export default function Notification() {
   const [hasNewNotification, setHasNewNotification] = useState(false)
   const { data: currentNotificationList, refetch } = useNotifications()
+  const markNotificationRead = useMarkNotificationRead()
   const { notificationSocket } = useSocketContext()
 
   const MAP_DATE_TYPE = ['Hôm nay', 'Hôm qua', 'Trước đó']
@@ -43,10 +49,16 @@ export default function Notification() {
         (payload: SocketPayload) => {
           setHasNewNotification(true)
           refetch()
-          toast.info(mapNotificationTypeToToastInfo(payload.type), {
-            position: 'top-center',
-            richColors: true
-          })
+          toast.info(
+            payload.title ||
+              payload.message ||
+              mapNotificationTypeToToastInfo(payload.type) ||
+              'Bạn có thông báo mới',
+            {
+              position: 'top-center',
+              richColors: true
+            }
+          )
         }
       )
 
@@ -63,8 +75,11 @@ export default function Notification() {
 
   const filterNotificationsByDate = (dateType = 0) => {
     return currentNotificationList?.filter(
-      (notification: NotificationEntity) =>
-        categorizeDate(notification.created_at) === dateType
+      (notification: NotificationEntity) => {
+        const rawDate = notification.createdAt ?? notification.created_at
+        if (!rawDate) return dateType === 0
+        return categorizeDate(new Date(rawDate)) === dateType
+      }
     )
   }
 
@@ -109,29 +124,52 @@ export default function Notification() {
                       </p>
                     ) : (
                       filterNotificationsByDate(index)?.map(
-                        (notification: NotificationEntity) => (
-                          <div
-                            key={notification.id}
-                            className='hover:bg-mainColor1-100/50 bg-mainColor1-100/20 flex cursor-pointer items-center gap-6 rounded-lg p-3 transition'
-                          >
-                            {!notification.read_at && (
-                              <div className='bg-mainColor1-800 relative -top-10 size-2.5 rounded-full'></div>
-                            )}
-                            <div className='flex-1'>
-                              <h4 className='mb-2 text-base font-semibold'>
-                                {mapNotificationTypeToTitle(notification.type)}
-                              </h4>
+                        (notification: NotificationEntity) => {
+                          const isUnread =
+                            notification.isRead === false ||
+                            (notification.isRead === undefined &&
+                              !notification.read_at)
+                          const createdRaw =
+                            notification.createdAt ?? notification.created_at
+                          const displayBody =
+                            notification.message || notification.content || ''
+                          const displayTitle =
+                            notification.title ||
+                            mapNotificationTypeToTitle(notification.type)
 
-                              <p className='text-sm'>{notification.content}</p>
-                              <p className='text-right text-xs text-gray-500 italic'>
-                                {format(
-                                  notification.created_at,
-                                  "'Lúc' k:m:ss 'ngày' dd/MM/yyyy"
+                          return (
+                            <div
+                              key={notification.id}
+                              onClick={() => {
+                                if (isUnread) {
+                                  markNotificationRead.mutate(
+                                    String(notification.id)
+                                  )
+                                }
+                              }}
+                              className='hover:bg-mainColor1-100/50 bg-mainColor1-100/20 flex cursor-pointer items-center gap-6 rounded-lg p-3 transition'
+                            >
+                              {isUnread && (
+                                <div className='bg-mainColor1-800 relative -top-10 size-2.5 rounded-full'></div>
+                              )}
+                              <div className='flex-1'>
+                                <h4 className='mb-2 text-base font-semibold'>
+                                  {displayTitle}
+                                </h4>
+
+                                <p className='text-sm'>{displayBody}</p>
+                                {createdRaw && (
+                                  <p className='text-right text-xs text-gray-500 italic'>
+                                    {format(
+                                      new Date(createdRaw),
+                                      "'Lúc' k:m:ss 'ngày' dd/MM/yyyy"
+                                    )}
+                                  </p>
                                 )}
-                              </p>
+                              </div>
                             </div>
-                          </div>
-                        )
+                          )
+                        }
                       )
                     )}
                   </div>

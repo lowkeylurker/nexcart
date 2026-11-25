@@ -1,6 +1,5 @@
 'use client'
 
-import { useAuth } from '@/providers/AuthProvider'
 import {
   Dispatch,
   ReactNode,
@@ -12,7 +11,11 @@ import {
 } from 'react'
 import { Socket } from 'socket.io-client'
 
-import { getNotificationSocket } from '@/lib/socket'
+import {
+  disconnectNotificationSocket,
+  getNotificationSocket
+} from '@/lib/socket'
+import { useAuth } from '@/providers/AuthProvider'
 
 type SocketContextType = {
   notificationSocket: Socket | null
@@ -25,24 +28,38 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
   const [notificationSocket, setNotificationSocket] = useState<Socket | null>(
     null
   )
-  const { isSignedIn } = useAuth()
+  const { isSignedIn, getToken } = useAuth()
 
   useEffect(() => {
-    if (!isSignedIn) return
+    if (!isSignedIn) {
+      disconnectNotificationSocket()
+      setNotificationSocket(null)
+      return
+    }
 
-    const s = getNotificationSocket()
+    let cancelled = false
+    let activeSocket: Socket | null = null
 
-    s.on('connect', () => {
-      s.emit('join-room')
-    })
-
-    setNotificationSocket(s)
+    getToken()
+      .then((token) => {
+        if (cancelled || !token) return
+        const s = getNotificationSocket(token)
+        activeSocket = s
+        setNotificationSocket(s)
+      })
+      .catch(() => {
+        // Ignore transient token errors
+      })
 
     return () => {
-      s.off('connect')
-      if (s.connected) s.disconnect()
+      cancelled = true
+      if (activeSocket) {
+        activeSocket.disconnect()
+      }
+      disconnectNotificationSocket()
+      setNotificationSocket(null)
     }
-  }, [isSignedIn])
+  }, [isSignedIn, getToken])
 
   return (
     <SocketContext.Provider

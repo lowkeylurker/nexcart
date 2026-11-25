@@ -5,37 +5,52 @@ import envConfig from '@/config'
 let notificationSocket: Socket | null = null
 let chatSocket: Socket | null = null
 
-export const getNotificationSocket = (): Socket => {
+function getSocketBaseUrl(): string {
+  const raw =
+    envConfig.NEXT_PUBLIC_SOCKET_URL ||
+    envConfig.NEXT_PUBLIC_API_ENDPOINT ||
+    'http://localhost:3001'
+  return raw.replace(/\/+$/, '')
+}
+
+export const getNotificationSocket = (token?: string | null): Socket => {
   if (!notificationSocket) {
-    notificationSocket = io(
-      `${envConfig.NEXT_PUBLIC_SOCKET_URL}/notifications` ||
-        'http://localhost:4000/notifications',
-      {
-        withCredentials: true,
-        transports: ['websocket']
-      }
-    )
+    notificationSocket = io(`${getSocketBaseUrl()}/notifications`, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+      auth: token ? { token } : undefined,
+      query: token ? { token } : undefined
+    })
+  } else if (token) {
+    notificationSocket.auth = { token }
   }
   return notificationSocket
 }
 
-export const getChatSocket = (): Socket => {
+export const disconnectNotificationSocket = (): void => {
+  if (notificationSocket) {
+    notificationSocket.disconnect()
+    notificationSocket = null
+  }
+}
+
+export const getChatSocket = (token?: string | null): Socket => {
   if (!chatSocket) {
-    chatSocket = io(
-      `${envConfig.NEXT_PUBLIC_SOCKET_URL}/chat` ||
-        'http://localhost:4000/chat',
-      {
-        withCredentials: true,
-        transports: ['websocket', 'polling']
-      }
-    )
+    chatSocket = io(`${getSocketBaseUrl()}/chat`, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+      auth: token ? { token } : undefined,
+      query: token ? { token } : undefined
+    })
+  } else if (token) {
+    chatSocket.auth = { token }
   }
   return chatSocket
 }
 
 export const disconnectChatSocket = (): void => {
-  if (chatSocket?.connected) {
+  if (chatSocket) {
     chatSocket.disconnect()
+    chatSocket = null
   }
-  chatSocket = null
 }

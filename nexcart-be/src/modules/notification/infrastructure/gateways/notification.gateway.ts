@@ -8,15 +8,19 @@ import {
 } from '@nestjs/websockets'
 import { Server } from 'socket.io'
 
-import { corsOptions } from '~/config/cors.config'
-import { WsAuthGuard } from '~/common/guards/ws-auth.guard'
+import {
+  authenticateSocketClient,
+  WsAuthGuard
+} from '~/common/guards/ws-auth.guard'
 import { AuthenticatedSocket } from '~/common/interfaces/socket.interface'
+import { corsOptions } from '~/config/cors.config'
+import { ClerkIdentityService } from '~/modules/iam/infrastructure/services/clerk-identity.service'
 
 @UseGuards(WsAuthGuard)
 @WebSocketGateway({
   cors: corsOptions,
   namespace: '/notifications',
-  transports: ['websocket']
+  transports: ['websocket', 'polling']
 })
 export class NotificationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
@@ -26,17 +30,29 @@ export class NotificationGateway
   @WebSocketServer()
   server: Server
 
+  constructor(private readonly clerkIdentityService: ClerkIdentityService) {}
+
   afterInit() {
     this.logger.log('Notification gateway initialized')
   }
 
   async handleConnection(client: AuthenticatedSocket) {
-    const userId = client.data.user.sub
-    client.join(`user-${userId}`)
-    this.logger.log(`Client connected: ${client.id} joined user-${userId}`)
+    try {
+      await authenticateSocketClient(this.clerkIdentityService, client)
+      const userId = client.data.user?.sub
+      if (!userId) {
+        client.disconnect()
+        return
+      }
+      await client.join(`user-${userId}`)
+      this.logger.log(`Client connected: ${client.id} joined user-${userId}`)
+    } catch {
+      this.logger.warn(`Unauthorized notification socket ${client.id}`)
+      client.disconnect()
+    }
   }
 
-  async handleDisconnect(client: AuthenticatedSocket) {
+  handleDisconnect(client: AuthenticatedSocket) {
     this.logger.log(`Client disconnected: ${client.id}`)
   }
 

@@ -14,9 +14,13 @@ import { Server } from 'socket.io'
 
 import { ChatDomainService } from '../../domain/services/chat-domain.service'
 
-import { WsAuthGuard } from '~/common/guards/ws-auth.guard'
+import {
+  authenticateSocketClient,
+  WsAuthGuard
+} from '~/common/guards/ws-auth.guard'
 import { AuthenticatedSocket } from '~/common/interfaces/socket.interface'
 import { corsOptions } from '~/config/cors.config'
+import { ClerkIdentityService } from '~/modules/iam/infrastructure/services/clerk-identity.service'
 
 interface SendMessagePayload {
   conversationId: string
@@ -45,7 +49,10 @@ export class ChatGateway
   @WebSocketServer()
   server: Server
 
-  constructor(private readonly chatDomainService: ChatDomainService) {}
+  constructor(
+    private readonly chatDomainService: ChatDomainService,
+    private readonly clerkIdentityService: ClerkIdentityService
+  ) {}
 
   afterInit() {
     this.logger.log('Chat gateway initialized')
@@ -53,22 +60,23 @@ export class ChatGateway
 
   async handleConnection(client: AuthenticatedSocket) {
     try {
+      await authenticateSocketClient(this.clerkIdentityService, client)
       const userId = client.data.user?.sub
-      if (userId) {
-        this.onlineUsers.set(userId, client.id)
-        client.join(`user-${userId}`)
-        this.logger.log(`Client connected: ${client.id} (user: ${userId})`)
-
-        // Notify others that user is online
-        this.server.emit('user_online', { userId })
+      if (!userId) {
+        client.disconnect()
+        return
       }
-    } catch (error) {
-      this.logger.error('Connection error:', error)
+      this.onlineUsers.set(userId, client.id)
+      await client.join(`user-${userId}`)
+      this.logger.log(`Client connected: ${client.id} (user: ${userId})`)
+      this.server.emit('user_online', { userId })
+    } catch {
+      this.logger.warn(`Unauthorized chat socket ${client.id}`)
       client.disconnect()
     }
   }
 
-  async handleDisconnect(client: AuthenticatedSocket) {
+  handleDisconnect(client: AuthenticatedSocket) {
     const userId = client.data.user?.sub
     if (userId) {
       this.onlineUsers.delete(userId)
@@ -98,7 +106,7 @@ export class ChatGateway
     }
 
     const roomName = `conversation-${data.conversationId}`
-    client.join(roomName)
+    await client.join(roomName)
     this.logger.log(`User ${userId} joined room ${roomName}`)
 
     // Mark messages as read
@@ -116,7 +124,7 @@ export class ChatGateway
     @MessageBody() data: { conversationId: string }
   ) {
     const roomName = `conversation-${data.conversationId}`
-    client.leave(roomName)
+    await client.leave(roomName)
     this.logger.log(`User ${client.data.user.sub} left room ${roomName}`)
     return { success: true }
   }
@@ -174,7 +182,7 @@ export class ChatGateway
    * Client typing indicator
    */
   @SubscribeMessage('typing')
-  async handleTyping(
+  handleTyping(
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody() payload: TypingPayload
   ) {
