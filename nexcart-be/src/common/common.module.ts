@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common'
+import { forwardRef, Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 
 import { StorageController } from '~/common/controllers/storage.controller'
@@ -9,7 +9,7 @@ import { StorageService } from '~/common/providers/storage.service'
 import { IamModule } from '~/modules/iam/iam.module'
 
 @Module({
-  imports: [ConfigModule, IamModule],
+  imports: [ConfigModule, forwardRef(() => IamModule)],
   controllers: [StorageController],
   providers: [RolesGuard, WsAuthGuard, AllExceptionsFilter, StorageService],
   exports: [

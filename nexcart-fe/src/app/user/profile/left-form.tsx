@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -43,7 +43,7 @@ const LeftFormSchema = z.object({
     .regex(PHONE_NUMBER_RULE, { message: PHONE_NUMBER_RULE_MESSAGE }),
 
   name: z.string().min(1, { message: FIELD_REQUIRED_MESSAGE }),
-  default_buyer_address_id: z.string({ message: FIELD_REQUIRED_MESSAGE })
+  default_buyer_address_id: z.string().optional()
 })
 
 type LeftFormSchemaType = z.infer<typeof LeftFormSchema>
@@ -64,10 +64,22 @@ export default function ProfileLeftForm() {
       phone: currentUser?.phone || '',
       name: currentUser?.buyer?.name || '',
       default_buyer_address_id: String(
-        currentUser?.buyer?.addresses.find((a) => a.is_default)?.id ?? '0'
+        currentUser?.buyer?.addresses.find((a) => a.is_default)?.id ?? ''
       )
     }
   })
+
+  useEffect(() => {
+    if (!currentUser) return
+    const defaultAddrId = currentUser.buyer?.addresses.find(
+      (a) => a.is_default || a.isDefault
+    )?.id
+    leftForm.reset({
+      phone: currentUser.phone || '',
+      name: currentUser.buyer?.name || '',
+      default_buyer_address_id: defaultAddrId ? String(defaultAddrId) : ''
+    })
+  }, [currentUser, leftForm])
 
   const [buyerAddresses, setBuyerAddresses] = useState<
     { id: string; addressString: string }[]
@@ -87,17 +99,23 @@ export default function ProfileLeftForm() {
   }, [renderCount, currentUser])
 
   const handleLeftFormSubmit = (data: LeftFormSchemaType) => {
-    toast.promise(
-      updateUser.mutateAsync({
-        ...data,
-        default_buyer_address_id: Number(data.default_buyer_address_id)
-      }),
-      {
-        loading: 'Đang cập nhật...',
-        success: () => 'Cập nhật thành công!',
-        error: (err) => err.message || 'Cập nhật thất bại!'
-      }
-    )
+    const addressIdNum = Number(data.default_buyer_address_id)
+    const payload: Record<string, unknown> = {
+      name: data.name,
+      phone: data.phone
+    }
+    if (!Number.isNaN(addressIdNum) && addressIdNum > 0) {
+      payload.default_buyer_address_id = addressIdNum
+    }
+
+    toast.promise(updateUser.mutateAsync(payload), {
+      loading: 'Đang cập nhật...',
+      success: () => {
+        refetch()
+        return 'Cập nhật thành công!'
+      },
+      error: (err) => err.message || 'Cập nhật thất bại!'
+    })
   }
 
   return (

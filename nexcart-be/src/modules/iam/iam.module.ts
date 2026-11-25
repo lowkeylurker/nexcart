@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common'
+import { forwardRef, Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { EventEmitterModule } from '@nestjs/event-emitter'
 import { PrismaModule } from 'prisma/prisma.module'
@@ -18,8 +18,15 @@ import { BuyerRepository } from './user-infrastructure/repositories/buyer.reposi
 import { UserRepository } from './user-infrastructure/repositories/user.repository'
 import { UserSyncService } from './user-sync.service'
 
+import { CommonModule } from '~/common/common.module'
+
 @Module({
-  imports: [ConfigModule, PrismaModule, EventEmitterModule.forRoot()],
+  imports: [
+    ConfigModule,
+    PrismaModule,
+    EventEmitterModule.forRoot(),
+    forwardRef(() => CommonModule)
+  ],
   controllers: [ClerkWebhookController, UserController, AddressController],
   providers: [
     ClerkIdentityService,

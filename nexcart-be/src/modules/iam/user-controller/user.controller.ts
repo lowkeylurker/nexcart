@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -31,6 +32,7 @@ import { Roles } from '~/common/decorators/roles.decorator'
 import { User } from '~/common/decorators/user.decorator'
 import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
 import { ControllerResponse } from '~/common/interfaces/controller-response.interface'
+import { StorageService } from '~/common/providers/storage.service'
 import { requireUserId } from '~/common/utils/auth-context.util'
 
 class UpdateUserRoleDto {
@@ -43,7 +45,8 @@ export class UserController {
   constructor(
     @Inject('IUserApplicationService')
     private userAppService: IUserApplicationService,
-    private readModelToResponseMapper: ReadModelToResponseMapper
+    private readModelToResponseMapper: ReadModelToResponseMapper,
+    private storageService: StorageService
   ) {}
 
   @Get()
@@ -55,7 +58,10 @@ export class UserController {
     @Query('limit') limit?: string
   ) {
     const pageNum = Math.max(1, parseInt(page || '1', 10) || 1)
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit || '20', 10) || 20))
+    const limitNum = Math.min(
+      100,
+      Math.max(1, parseInt(limit || '20', 10) || 20)
+    )
     const { users, total } = await this.userAppService.listUsers({
       role: role && Object.values(PrismaRole).includes(role) ? role : undefined,
       search,
@@ -115,7 +121,8 @@ export class UserController {
       user.role,
       reqBody.name,
       reqBody.avatar,
-      reqBody.default_buyer_address_id
+      reqBody.default_buyer_address_id,
+      reqBody.phone
     )
 
     const readModel = await this.userAppService.updateUserProfile(command)
@@ -137,12 +144,22 @@ export class UserController {
       avatar?: Express.Multer.File[]
     }
   ): Promise<ControllerResponse<UserResponseDto>> {
-    const avatarUrl = files.avatar?.[0]?.filename || null
+    const file = files?.avatar?.[0]
+    if (!file || !file.buffer) {
+      throw new BadRequestException('Avatar file is required')
+    }
+
+    const avatarUrl = await this.storageService.uploadFile(
+      'avatars',
+      file.originalname || 'avatar.jpg',
+      file.buffer,
+      file.mimetype || 'image/jpeg'
+    )
 
     const command = new UploadUserAvatarCommand(
       requireUserId(user),
       user.role,
-      avatarUrl as string
+      avatarUrl
     )
 
     const readModel = await this.userAppService.uploadUserAvatar(command)

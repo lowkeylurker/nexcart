@@ -68,3 +68,39 @@ export const createAddressApi = async (data: CreateAddressPayload) => {
   )
   return (response.data || []).map(normalizeAddress)
 }
+
+export const updateAddressApi = async (
+  id: number,
+  data: CreateAddressPayload
+) => {
+  const payload = {
+    address: data.address,
+    provinceId: data.provinceId ?? data.province_id ?? 202,
+    districtId: data.districtId ?? data.district_id ?? 1442,
+    wardCode: data.wardCode ?? data.ward_code ?? '20101',
+    isDefault: data.isDefault
+  }
+  const response = await http.put<ApiAddress[]>(
+    `${ADDRESS_API_PREFIX}/${id}`,
+    payload,
+    { credentials: 'include' }
+  )
+  return (response.data || []).map(normalizeAddress)
+}
+
+export const setDefaultAddressApi = async (id: number) => {
+  const response = await http.patch<ApiAddress[]>(
+    `${ADDRESS_API_PREFIX}/${id}/default`,
+    {},
+    { credentials: 'include' }
+  )
+  return (response.data || []).map(normalizeAddress)
+}
+
+export const deleteAddressApi = async (id: number) => {
+  const response = await http.delete<ApiAddress[]>(
+    `${ADDRESS_API_PREFIX}/${id}`,
+    { credentials: 'include' }
+  )
+  return (response.data || []).map(normalizeAddress)
+}

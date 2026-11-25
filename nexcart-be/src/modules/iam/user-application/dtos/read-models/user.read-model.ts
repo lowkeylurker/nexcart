@@ -6,6 +6,7 @@ export class UserReadModel {
     readonly avatar: string | null,
     readonly role: string,
     readonly createdAt: Date,
-    readonly updatedAt: Date
+    readonly updatedAt: Date,
+    readonly phone: string | null = null
   ) {}
 }

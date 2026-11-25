@@ -7,6 +7,10 @@ export class UpdateProfileRequestDto {
 
   @IsOptional()
   @IsString()
+  phone?: string
+
+  @IsOptional()
+  @IsString()
   avatar?: string
 
   @IsOptional()

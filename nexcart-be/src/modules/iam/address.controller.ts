@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Post } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Put
+} from '@nestjs/common'
 
 import { AddressService } from './address.service'
 import { CreateAddressDto } from './application/dtos/create-address.dto'
@@ -33,5 +43,41 @@ export class AddressController {
       wardCode: dto.wardCode,
       isDefault: dto.isDefault
     })
+  }
+
+  @Put(':id')
+  @Roles(Role.BUYER, Role.ADMIN)
+  async updateAddress(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateAddressDto,
+    @User() user: AuthenticatedUser
+  ) {
+    return this.addressService.updateAddress({
+      userId: requireClerkId(user),
+      id,
+      address: dto.address,
+      provinceId: dto.provinceId,
+      districtId: dto.districtId,
+      wardCode: dto.wardCode,
+      isDefault: dto.isDefault
+    })
+  }
+
+  @Patch(':id/default')
+  @Roles(Role.BUYER, Role.ADMIN)
+  async setDefaultAddress(
+    @Param('id', ParseIntPipe) id: number,
+    @User() user: AuthenticatedUser
+  ) {
+    return this.addressService.setDefaultAddress(requireClerkId(user), id)
+  }
+
+  @Delete(':id')
+  @Roles(Role.BUYER, Role.ADMIN)
+  async deleteAddress(
+    @Param('id', ParseIntPipe) id: number,
+    @User() user: AuthenticatedUser
+  ) {
+    return this.addressService.deleteAddress(requireClerkId(user), id)
   }
 }

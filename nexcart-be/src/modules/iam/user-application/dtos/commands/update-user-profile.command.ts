@@ -4,6 +4,7 @@ export class UpdateUserProfileCommand {
     readonly role: string,
     readonly name?: string,
     readonly avatar?: string,
-    readonly defaultBuyerAddressId?: number
+    readonly defaultBuyerAddressId?: number,
+    readonly phone?: string
   ) {}
 }

@@ -120,6 +120,7 @@ export default function UploadImage({
                 className='mx-auto max-h-full rounded object-contain'
                 width={208}
                 height={208}
+                unoptimized
               />
               {/* Success indicator */}
               {hasUploadedImage && !loading && (

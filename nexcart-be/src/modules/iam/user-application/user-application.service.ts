@@ -76,7 +76,7 @@ export class UserApplicationService implements IUserApplicationService {
         avatar: user.getAvatar(),
         role: user.getRole().getValue()
       },
-      buyer?.getPhone() || null,
+      user.getPhone(),
       defaultAddress && addressId != null
         ? {
             id: addressId,
@@ -97,7 +97,7 @@ export class UserApplicationService implements IUserApplicationService {
       throw new UserNotFoundException(command.userId)
     }
 
-    if (command.name || command.avatar) {
+    if (command.name !== undefined || command.avatar !== undefined) {
       try {
         this.userDomainService.validateProfileUpdate(
           command.name,
@@ -110,9 +110,14 @@ export class UserApplicationService implements IUserApplicationService {
       }
     }
 
-    if (command.name) {
-      user.updateProfile(command.name, command.avatar || user.getAvatar())
-    }
+    const nextName =
+      command.name !== undefined ? command.name.trim() : user.getName()
+    const nextAvatar =
+      command.avatar !== undefined ? command.avatar : user.getAvatar()
+    const nextPhone =
+      command.phone !== undefined ? command.phone.trim() || null : undefined
+
+    user.updateProfile(nextName, nextAvatar, nextPhone)
 
     const updatedUser = await this.userRepository.save(user)
 
@@ -121,10 +126,20 @@ export class UserApplicationService implements IUserApplicationService {
       name: updatedUser.getName()
     })
 
-    if (command.role === Role.BUYER && command.defaultBuyerAddressId) {
+    if (
+      command.role === Role.BUYER &&
+      command.defaultBuyerAddressId &&
+      command.defaultBuyerAddressId > 0
+    ) {
       const buyer = await this.buyerRepository.findByUserId(command.userId)
       const buyerId = buyer?.getId()
       if (buyer && buyerId) {
+        const targetAddress = await this.addressRepository.findById(
+          command.defaultBuyerAddressId
+        )
+        if (!targetAddress || targetAddress.getBuyerId() !== buyerId) {
+          throw new NotFoundException('Buyer address not found')
+        }
         const oldDefaultAddress =
           await this.addressRepository.findDefaultByBuyerId(buyerId)
         const oldAddressId = oldDefaultAddress?.getId()

@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common'
 
-import { BuyerProfileResponseDto } from '../dtos/responses/buyer-profile.response.dto'
-import { UserResponseDto } from '../dtos/responses/user.response.dto'
-
 import { BuyerProfileReadModel } from '../../user-application/dtos/read-models/buyer-profile.read-model'
 import { UserReadModel } from '../../user-application/dtos/read-models/user.read-model'
+import { BuyerProfileResponseDto } from '../dtos/responses/buyer-profile.response.dto'
+import { UserResponseDto } from '../dtos/responses/user.response.dto'
 
 @Injectable()
 export class ReadModelToResponseMapper {
@@ -21,6 +20,7 @@ export class ReadModelToResponseMapper {
       id: readModel.id,
       email: readModel.email,
       name: readModel.name,
+      phone: readModel.phone,
       avatar: readModel.avatar,
       role: readModel.role,
       createdAt: readModel.createdAt.toISOString(),

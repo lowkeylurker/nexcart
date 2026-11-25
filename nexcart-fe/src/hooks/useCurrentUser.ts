@@ -113,17 +113,11 @@ export function useUpdateUser() {
   const api = useApiClient()
   const { refetch } = useCurrentUser()
 
-  const updateUser = async (data: Partial<User> | FormData) => {
+  const updateUser = async (data: Partial<User>) => {
     const result = await api.put<User>('/users/profile', data)
     await refetch()
     return result
   }
 
-  const uploadAvatar = async (data: FormData) => {
-    const result = await api.post<User>('/users/upload-avatar', data)
-    await refetch()
-    return result
-  }
-
-  return { updateUser, uploadAvatar }
+  return { updateUser }
 }

@@ -14,7 +14,8 @@ export class UserEntityToReadModelMapper {
       user.getAvatar(),
       user.getRole().getValue(),
       user.getCreatedAt(),
-      user.getUpdatedAt()
+      user.getUpdatedAt(),
+      user.getPhone()
     )
   }
 }

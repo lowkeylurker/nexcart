@@ -9,6 +9,7 @@ export class User {
   private password: string
   private name: string
   private avatar: string | null
+  private phone: string | null
   private role: UserRole
   private createdAt: Date
   private updatedAt: Date
@@ -23,7 +24,8 @@ export class User {
     role: UserRole,
     createdAt: Date,
     updatedAt: Date,
-    clerkId?: string
+    clerkId?: string,
+    phone: string | null = null
   ) {
     this.id = id
     this.clerkId = clerkId ?? id
@@ -31,6 +33,7 @@ export class User {
     this.password = password
     this.name = name
     this.avatar = avatar
+    this.phone = phone
     this.role = role
     this.createdAt = createdAt
     this.updatedAt = updatedAt
@@ -81,10 +84,17 @@ export class User {
   }
 
   // ✅ Update profile with validation
-  updateProfile(name: string, avatar: string | null): void {
+  updateProfile(
+    name: string,
+    avatar: string | null,
+    phone?: string | null
+  ): void {
     this.name = name
     if (avatar) {
       this.avatar = avatar
+    }
+    if (phone !== undefined) {
+      this.phone = phone
     }
     this.updatedAt = new Date()
   }
@@ -112,6 +122,10 @@ export class User {
 
   getAvatar(): string | null {
     return this.avatar
+  }
+
+  getPhone(): string | null {
+    return this.phone
   }
 
   getRole(): UserRole {

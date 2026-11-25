@@ -28,6 +28,7 @@ export class UserRepository implements IUserRepository {
           data: {
             name: user.getName(),
             avatar: user.getAvatar(),
+            phone: user.getPhone(),
             updatedAt: user.getUpdatedAt()
           }
         })
@@ -37,6 +38,7 @@ export class UserRepository implements IUserRepository {
             email: user.getEmail().getValue(),
             name: user.getName(),
             avatar: user.getAvatar(),
+            phone: user.getPhone(),
             updatedAt: user.getUpdatedAt()
           },
           create: {
@@ -44,6 +46,7 @@ export class UserRepository implements IUserRepository {
             email: user.getEmail().getValue(),
             name: user.getName(),
             avatar: user.getAvatar(),
+            phone: user.getPhone(),
             role: user.getRole().getValue()
           }
         })
@@ -315,7 +318,8 @@ export class UserRepository implements IUserRepository {
       UserRole.create(raw.role),
       raw.createdAt,
       raw.updatedAt,
-      raw.clerkId
+      raw.clerkId,
+      raw.phone ?? null
     )
   }
 }

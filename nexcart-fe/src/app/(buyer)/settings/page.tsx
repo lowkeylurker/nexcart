@@ -1,12 +1,9 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
-import { Bell, Globe, Lock, Moon, Sun, Monitor } from 'lucide-react'
+import { Bell, Globe, Lock, Monitor, Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -18,16 +15,6 @@ import {
 } from '@/components/ui/card'
 import { Container } from '@/components/ui/container'
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -38,80 +25,46 @@ import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
+import http from '@/lib/http'
 
-// Password change schema
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
-    newPassword: z
-      .string()
-      .min(8, 'Mật khẩu mới phải có ít nhất 8 ký tự')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        'Mật khẩu phải chứa chữ hoa, chữ thường và số'
-      ),
-    confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu mới')
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: 'Mật khẩu xác nhận không khớp',
-    path: ['confirmPassword']
-  })
-
-type PasswordFormValues = z.infer<typeof passwordSchema>
-
-// Notification settings type
 interface NotificationSettings {
-  emailOrders: boolean
-  emailPromotions: boolean
-  pushChat: boolean
-  pushDelivery: boolean
-  marketingEmails: boolean
+  email: boolean
+  push: boolean
+  promotional: boolean
 }
 
 export default function SettingsPage() {
-  const { currentUser } = useCurrentUser()
+  const { currentUser, isSignedIn } = useCurrentUser()
   const { theme, setTheme } = useTheme()
   const [language, setLanguage] = useState('vi')
-  const [isChangingPassword, setIsChangingPassword] = useState(false)
   const [notifications, setNotifications] = useState<NotificationSettings>({
-    emailOrders: true,
-    emailPromotions: true,
-    pushChat: true,
-    pushDelivery: true,
-    marketingEmails: false
+    email: true,
+    push: true,
+    promotional: false
   })
 
-  const passwordForm = useForm<PasswordFormValues>({
-    resolver: zodResolver(passwordSchema),
-    defaultValues: {
-      currentPassword: '',
-      newPassword: '',
-      confirmPassword: ''
-    }
-  })
-
-  const handlePasswordSubmit = async (values: PasswordFormValues) => {
-    setIsChangingPassword(true)
-    try {
-      // TODO: Call API to change password
-      // await changePasswordApi(values)
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      toast.success('Đổi mật khẩu thành công!')
-      passwordForm.reset()
-    } catch (error) {
-      toast.error('Đổi mật khẩu thất bại. Vui lòng kiểm tra lại.')
-    } finally {
-      setIsChangingPassword(false)
-    }
-  }
-
-  const handleNotificationChange = (
+  const handleNotificationChange = async (
     key: keyof NotificationSettings,
     value: boolean
   ) => {
-    setNotifications((prev) => ({ ...prev, [key]: value }))
-    // TODO: Save to backend
-    toast.success('Đã lưu cài đặt thông báo')
+    const nextState = { ...notifications, [key]: value }
+    setNotifications(nextState)
+
+    if (!isSignedIn) {
+      toast.info('Vui lòng đăng nhập để lưu tùy chọn thông báo')
+      return
+    }
+
+    try {
+      await http.patch(
+        '/users/profile/settings',
+        { notification_preferences: nextState },
+        { credentials: 'include' }
+      )
+      toast.success('Đã lưu cài đặt thông báo')
+    } catch {
+      toast.error('Không thể lưu cài đặt thông báo')
+    }
   }
 
   return (
@@ -218,7 +171,6 @@ export default function SettingsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className='space-y-6'>
-                {/* Email Notifications */}
                 <div>
                   <h3 className='mb-4 text-sm font-medium'>Thông báo Email</h3>
                   <div className='space-y-4'>
@@ -230,23 +182,9 @@ export default function SettingsPage() {
                         </p>
                       </div>
                       <Switch
-                        checked={notifications.emailOrders}
+                        checked={notifications.email}
                         onCheckedChange={(checked) =>
-                          handleNotificationChange('emailOrders', checked)
-                        }
-                      />
-                    </div>
-                    <div className='flex items-center justify-between'>
-                      <div>
-                        <p className='font-medium'>Khuyến mãi & Ưu đãi</p>
-                        <p className='text-sm text-gray-500'>
-                          Nhận email về các chương trình khuyến mãi
-                        </p>
-                      </div>
-                      <Switch
-                        checked={notifications.emailPromotions}
-                        onCheckedChange={(checked) =>
-                          handleNotificationChange('emailPromotions', checked)
+                          handleNotificationChange('email', checked)
                         }
                       />
                     </div>
@@ -255,35 +193,23 @@ export default function SettingsPage() {
 
                 <Separator />
 
-                {/* Push Notifications */}
                 <div>
                   <h3 className='mb-4 text-sm font-medium'>Thông báo đẩy</h3>
                   <div className='space-y-4'>
                     <div className='flex items-center justify-between'>
                       <div>
-                        <p className='font-medium'>Tin nhắn chat</p>
+                        <p className='font-medium'>
+                          Tin nhắn &amp; cập nhật giao hàng
+                        </p>
                         <p className='text-sm text-gray-500'>
-                          Nhận thông báo khi có tin nhắn mới
+                          Nhận thông báo thời gian thực khi có tin nhắn hoặc đơn
+                          được giao
                         </p>
                       </div>
                       <Switch
-                        checked={notifications.pushChat}
+                        checked={notifications.push}
                         onCheckedChange={(checked) =>
-                          handleNotificationChange('pushChat', checked)
-                        }
-                      />
-                    </div>
-                    <div className='flex items-center justify-between'>
-                      <div>
-                        <p className='font-medium'>Cập nhật giao hàng</p>
-                        <p className='text-sm text-gray-500'>
-                          Nhận thông báo khi đơn hàng được cập nhật
-                        </p>
-                      </div>
-                      <Switch
-                        checked={notifications.pushDelivery}
-                        onCheckedChange={(checked) =>
-                          handleNotificationChange('pushDelivery', checked)
+                          handleNotificationChange('push', checked)
                         }
                       />
                     </div>
@@ -292,18 +218,17 @@ export default function SettingsPage() {
 
                 <Separator />
 
-                {/* Marketing */}
                 <div className='flex items-center justify-between'>
                   <div>
-                    <p className='font-medium'>Email marketing</p>
+                    <p className='font-medium'>Khuyến mãi &amp; sản phẩm mới</p>
                     <p className='text-sm text-gray-500'>
-                      Nhận email về sản phẩm mới và tin tức từ NexCart
+                      Nhận thông tin về vợt mới và ưu đãi từ NexCart Badminton
                     </p>
                   </div>
                   <Switch
-                    checked={notifications.marketingEmails}
+                    checked={notifications.promotional}
                     onCheckedChange={(checked) =>
-                      handleNotificationChange('marketingEmails', checked)
+                      handleNotificationChange('promotional', checked)
                     }
                   />
                 </div>
@@ -311,80 +236,20 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
 
-          {/* Security Tab */}
           <TabsContent value='security'>
             <Card>
               <CardHeader>
-                <CardTitle>Đổi mật khẩu</CardTitle>
+                <CardTitle>Bảo mật tài khoản</CardTitle>
                 <CardDescription>
-                  Cập nhật mật khẩu để bảo vệ tài khoản của bạn
+                  Quản lý mật khẩu và phiên đăng nhập thông qua Clerk
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Form {...passwordForm}>
-                  <form
-                    onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)}
-                    className='space-y-4'
-                  >
-                    <FormField
-                      control={passwordForm.control}
-                      name='currentPassword'
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Mật khẩu hiện tại</FormLabel>
-                          <FormControl>
-                            <Input
-                              type='password'
-                              placeholder='Nhập mật khẩu hiện tại'
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={passwordForm.control}
-                      name='newPassword'
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Mật khẩu mới</FormLabel>
-                          <FormControl>
-                            <Input
-                              type='password'
-                              placeholder='Nhập mật khẩu mới'
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormDescription>
-                            Tối thiểu 8 ký tự, bao gồm chữ hoa, chữ thường và số
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={passwordForm.control}
-                      name='confirmPassword'
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Xác nhận mật khẩu mới</FormLabel>
-                          <FormControl>
-                            <Input
-                              type='password'
-                              placeholder='Nhập lại mật khẩu mới'
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button type='submit' disabled={isChangingPassword}>
-                      {isChangingPassword ? 'Đang xử lý...' : 'Đổi mật khẩu'}
-                    </Button>
-                  </form>
-                </Form>
+                <p className='text-muted-foreground text-sm'>
+                  Tài khoản của bạn được xác thực tập trung qua Clerk. Vui lòng
+                  sử dụng tùy chọn đổi mật khẩu / khôi phục tài khoản trên trang
+                  đăng nhập Clerk khi cần cập nhật mật khẩu.
+                </p>
               </CardContent>
             </Card>
 

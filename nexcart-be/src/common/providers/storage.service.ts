@@ -91,6 +91,32 @@ export class StorageService {
   }
 
   /**
+   * Upload a file buffer directly to MinIO and return its public URL
+   */
+  async uploadFile(
+    folder: string,
+    filename: string,
+    buffer: Buffer,
+    contentType: string
+  ): Promise<string> {
+    const uniqueId = uuidv4()
+    const sanitizedFilename = filename.replace(/[^a-zA-Z0-9.-]/g, '_')
+    const key = `${folder}/${uniqueId}-${sanitizedFilename}`
+
+    const command = new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+      Body: buffer,
+      ContentType: contentType
+    })
+
+    await this.s3Client.send(command)
+    this.logger.debug(`Uploaded file with key: ${key}`)
+
+    return `${this.endpoint}/${this.bucket}/${key}`
+  }
+
+  /**
    * Delete a file from storage
    * @param key - The full key/path of the file to delete
    */

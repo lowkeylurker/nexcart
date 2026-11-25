@@ -2,19 +2,35 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { useApiClient } from '@/lib/api-client'
+import http from '@/lib/http'
 import type { User } from '@/types/entities/user'
 
-/**
- * Hook to update user profile.
- */
 export function useUpdateUser() {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: FormData | Record<string, unknown>) =>
-      api.put<User>('/users/me', data),
+    mutationFn: async (data: Record<string, unknown>) => {
+      const response = await http.put<User>('/users/profile', data, {
+        credentials: 'include'
+      })
+      return response.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['currentUser'] })
+    }
+  })
+}
+
+export function useUploadAvatar() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await http.post<User>('/users/upload-avatar', formData, {
+        credentials: 'include'
+      })
+      return response.data
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] })
     }

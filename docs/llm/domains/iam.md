@@ -115,13 +115,13 @@ Evidence: `nexcart-fe/src/middleware.ts`
 ## Flow
 
 1. **Clerk webhook sync**: Clerk sends `POST /webhooks/clerk` (`@Public()`). `ClerkWebhookController` verifies the Svix signature and, for `user.created` or `user.updated`, calls `UserSyncService.syncUser`, which validates the email (`Email.create`) and persists the `User` record via `UserRepository.save` (upserting by `clerkId` for new Clerk users or updating by `id` for existing ones). `user.deleted` logs without deleting the database row.
-2. **User profile, settings & admin role management**: `UserController` exposes `GET /users/profile`, `PUT /users/profile`, `POST /users/upload-avatar`, and `PATCH /users/profile/settings` (`@Roles(Role.BUYER, Role.ADMIN)`), plus Admin endpoints `GET /users` (paginated customer/staff listing with order counts) and `PATCH /users/:id/role` (`@Roles(Role.ADMIN)`). `UserApplicationService` loads/updates `User`, `Buyer`, and default `Address` records and emits domain events via `EventEmitter2`.
-3. **Buyer addresses**: `POST /addresses/create` calls `AddressService.createAddress` with `requireClerkId(user)`, looks up the `Buyer` by `clerkId`, updates default flags if required, inserts the new `Address`, and returns all addresses ordered by `isDefault desc, createdAt desc`.
+2. **User profile, settings & admin role management**: `UserController` exposes `GET /users/profile`, `PUT /users/profile` (`name`, `phone`, `avatar`, `default_buyer_address_id` with buyer ownership check), `POST /users/upload-avatar` (uploads multipart avatar buffer via `StorageService.uploadFile` to MinIO and updates `users.avatar`), and `PATCH /users/profile/settings` (`@Roles(Role.BUYER, Role.ADMIN)`), plus Admin endpoints `GET /users` (paginated customer/staff listing with order counts) and `PATCH /users/:id/role` (`@Roles(Role.ADMIN)`). `UserApplicationService` loads/updates `User` and default `Address` records and emits domain events via `EventEmitter2`.
+3. **Buyer addresses**: `AddressController` (`GET /addresses`, `POST /addresses/create`, `PUT /addresses/:id`, `PATCH /addresses/:id/default`, `DELETE /addresses/:id`) delegates to `AddressService` with `requireClerkId(user)`, verifies address ownership against the caller's `Buyer`, blocks deleting addresses referenced by existing orders (`400 Bad Request`), maintains single-default invariants, and returns addresses ordered by `isDefault desc, createdAt desc`.
 4. **HTTP & WebSocket auth**: `ClerkAuthGuard` (registered globally via `APP_GUARD` ahead of `RolesGuard`) and `WsAuthGuard` delegate token verification and PostgreSQL context lookup (`userId`, `buyerId`, `role`) to `ClerkIdentityService`, attaching `AuthenticatedUser` to `request.user` or `client.data.user`. `nexcart-admin/` attaches the Clerk session Bearer JWT via `nexcart-admin/src/lib/api.ts`.
 
 ## State changes
 
-- `users`: created or updated on Clerk sync (`UserSyncService.syncUser`), profile updates (`name`, `avatar`), and `notification_preferences` JSON updates (`PATCH /users/profile/settings`).
+- `users`: created or updated on Clerk sync (`UserSyncService.syncUser`), profile updates (`name`, `phone`, `avatar`), and `notification_preferences` JSON updates (`PATCH /users/profile/settings`).
 - `addresses`: inserted via `POST /addresses/create`; `isDefault` toggled across a buyer's addresses on new default creation or `PUT /users/profile` with `default_buyer_address_id`.
 - `buyers`: read for buyer profile responses.
 
@@ -167,8 +167,10 @@ Evidence: `nexcart-fe/src/middleware.ts`
 - `nexcart-be/src/common/guards/roles.guard.ts`
 - `nexcart-be/src/common/guards/ws-auth.guard.ts`
 - `nexcart-be/src/common/interfaces/authenticated-user.interface.ts`
+- `nexcart-be/src/common/providers/storage.service.ts`
 - `nexcart-be/src/common/utils/auth-context.util.ts`
 - `nexcart-be/src/modules/iam/address.controller.ts`
+- `nexcart-be/src/modules/iam/address.service.spec.ts`
 - `nexcart-be/src/modules/iam/address.service.ts`
 - `nexcart-be/src/modules/iam/application/dtos/create-address.dto.ts`
 - `nexcart-be/src/modules/iam/infrastructure/decorators/public.decorator.ts`
