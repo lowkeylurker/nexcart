@@ -4,6 +4,7 @@ import { ShieldCheck } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { ChatNowButton } from '@/components/features/chat'
 import { ProductCard } from '@/components/features/product'
 import {
   ProductViewTracker,
@@ -141,11 +142,24 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                         </p>
                       </div>
                     </div>
-                    <Link href='/about-us'>
-                      <Button variant='outline' size='sm'>
-                        Về cửa hàng
-                      </Button>
-                    </Link>
+                    <div className='flex items-center gap-2'>
+                      {product && (
+                        <ChatNowButton
+                          shopId={1}
+                          productId={String(product.id)}
+                          productName={product.name}
+                          productImage={product.thumbnail_url}
+                          size='sm'
+                        >
+                          Chat với shop
+                        </ChatNowButton>
+                      )}
+                      <Link href='/about-us'>
+                        <Button variant='outline' size='sm'>
+                          Về cửa hàng
+                        </Button>
+                      </Link>
+                    </div>
                   </CardContent>
                 </Card>
 

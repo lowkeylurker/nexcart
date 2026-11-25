@@ -125,8 +125,14 @@ export function ChatWindow({
         avatar: conversation?.buyer?.user?.avatar || DEFAULT_IMAGE_URL
       }
     : {
-        name: conversation?.shop?.seller?.name || 'Shop',
-        avatar: conversation?.shop?.seller?.coverPhoto || DEFAULT_IMAGE_URL
+        name:
+          conversation?.shop?.name ||
+          conversation?.shop?.seller?.name ||
+          'NexCart Badminton Official',
+        avatar:
+          conversation?.shop?.logoUrl ||
+          conversation?.shop?.seller?.coverPhoto ||
+          DEFAULT_IMAGE_URL
       }
 
   if (!conversation) {

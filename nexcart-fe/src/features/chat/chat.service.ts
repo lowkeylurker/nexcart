@@ -21,8 +21,10 @@ export interface ConversationSeller {
 
 export interface ConversationShop {
   id: number
-  phone: string
-  seller: ConversationSeller
+  name?: string | null
+  logoUrl?: string | null
+  phone?: string | null
+  seller?: ConversationSeller
 }
 
 export interface Message {

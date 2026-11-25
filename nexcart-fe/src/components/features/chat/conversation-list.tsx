@@ -53,7 +53,17 @@ export function ConversationList({
       {conversations.map((conversation) => {
         const isActive = conversation.id === activeConversationId
         const otherParty = conversation.shop
-        const isOnline = onlineUsers.has(otherParty.seller.id)
+        const shopName =
+          otherParty?.name ||
+          otherParty?.seller?.name ||
+          'NexCart Badminton Official'
+        const shopAvatar =
+          otherParty?.logoUrl ||
+          otherParty?.seller?.coverPhoto ||
+          DEFAULT_IMAGE_URL
+        const isOnline = otherParty?.seller?.id
+          ? onlineUsers.has(otherParty.seller.id)
+          : false
 
         return (
           <button
@@ -67,8 +77,8 @@ export function ConversationList({
             {/* Avatar with online indicator */}
             <div className='relative'>
               <Image
-                src={otherParty.seller.coverPhoto || DEFAULT_IMAGE_URL}
-                alt={otherParty.seller.name || 'Shop'}
+                src={shopAvatar}
+                alt={shopName}
                 width={48}
                 height={48}
                 className='h-12 w-12 rounded-full object-cover'
@@ -81,9 +91,7 @@ export function ConversationList({
             {/* Content */}
             <div className='min-w-0 flex-1'>
               <div className='flex items-center justify-between'>
-                <p className='truncate font-medium'>
-                  {otherParty.seller.name || 'Shop'}
-                </p>
+                <p className='truncate font-medium'>{shopName}</p>
                 <span className='text-muted-foreground text-xs'>
                   {formatDistanceToNow(new Date(conversation.lastMessageAt), {
                     addSuffix: true,

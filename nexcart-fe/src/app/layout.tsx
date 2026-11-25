@@ -11,6 +11,7 @@ import { SocketProvider } from '@/components/providers/socket-provider'
 import { ThemeProvider } from '@/components/providers/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { AiChatWidget } from '@/components/ai-chat'
+import { ChatWidget } from '@/components/features/chat'
 import { LoadingProvider } from '@/contexts/loading-context'
 import { AuthProvider } from '@/providers/AuthProvider'
 import { QueryProvider } from '@/providers/QueryProvider'
@@ -117,6 +118,7 @@ export default function RootLayout({
                 <PersistProvider>
                   <SocketProvider>
                     <LoadingProvider>{children}</LoadingProvider>
+                    <ChatWidget />
                     <AiChatWidget />
                   </SocketProvider>
                 </PersistProvider>

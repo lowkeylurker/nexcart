@@ -2,10 +2,12 @@
 
 import { useAuth } from '@clerk/nextjs'
 import { MessageCircle, X, Minus, Maximize2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { useStoreProfileQuery } from '@/features/shop/queries'
 import { useChat } from '@/hooks/useChat'
+import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { cn } from '@/lib/utils'
 
 import { ChatWindow } from './chat-window'
@@ -16,39 +18,43 @@ interface ChatWidgetProps {
 }
 
 /**
- * Floating chat widget for buyers - bottom-right corner
- * Shows conversation list or active chat window
+ * Floating shop support chat widget for buyers (synced with useChatStore).
  */
 export function ChatWidget({ className }: ChatWidgetProps) {
   const { userId, isSignedIn } = useAuth()
-  const [isOpen, setIsOpen] = useState(false)
-  const [isMinimized, setIsMinimized] = useState(false)
+  const { currentUser } = useCurrentUser()
+  const { data: storeProfile } = useStoreProfileQuery()
 
   const {
     conversations,
     activeConversation,
     messages,
+    isWidgetOpen,
+    isMinimized,
     isLoadingConversations,
     isLoadingMessages,
     isSendingMessage,
     typingUsers,
     onlineUsers,
     totalUnreadCount,
+    openWidget,
+    closeWidget,
+    minimizeWidget,
+    toggleWidget,
     loadConversations,
     loadMessages,
     sendMessage,
+    startConversation,
     setActiveConversation,
     sendTypingIndicator
   } = useChat()
 
-  // Load conversations when widget opens
   useEffect(() => {
-    if (isOpen && isSignedIn) {
+    if (isWidgetOpen && isSignedIn) {
       loadConversations()
     }
-  }, [isOpen, isSignedIn, loadConversations])
+  }, [isWidgetOpen, isSignedIn, loadConversations])
 
-  // Load messages when conversation is selected
   useEffect(() => {
     if (activeConversation) {
       loadMessages(activeConversation.id)
@@ -56,35 +62,34 @@ export function ChatWidget({ className }: ChatWidgetProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConversation?.id, loadMessages])
 
-  // Don't render if not signed in
   if (!isSignedIn) return null
 
-  // Check if someone is typing in active conversation
+  const resolvedUserId = currentUser?.id || userId || ''
   const isTyping = activeConversation
     ? typingUsers.has(activeConversation.id)
     : false
 
   return (
-    <div className={cn('fixed right-4 bottom-4 z-50', className)}>
-      {/* Chat popup */}
-      {isOpen && (
+    <div className={cn('fixed right-4 bottom-20 z-50', className)}>
+      {isWidgetOpen && (
         <div
           className={cn(
             'bg-background mb-4 flex flex-col overflow-hidden rounded-lg border shadow-lg transition-all',
-            isMinimized ? 'h-14' : 'h-[500px] w-[380px]'
+            isMinimized ? 'h-14 w-[320px]' : 'h-[480px] w-[360px]'
           )}
         >
-          {/* Header */}
-          <div className='bg-primary text-primary-foreground flex items-center justify-between border-b px-4 py-3'>
-            <h3 className='font-semibold'>
-              {activeConversation ? 'Tin nhắn' : 'Trò chuyện'}
+          <div className='bg-ink text-paper flex items-center justify-between border-b px-4 py-3'>
+            <h3 className='font-display-sport text-base tracking-wide'>
+              {activeConversation
+                ? 'Chat với NexCart Badminton'
+                : 'Hỗ trợ khách hàng'}
             </h3>
             <div className='flex items-center gap-1'>
               <Button
                 variant='ghost'
                 size='icon'
-                onClick={() => setIsMinimized(!isMinimized)}
-                className='text-primary-foreground hover:bg-primary-foreground/20 h-7 w-7'
+                onClick={minimizeWidget}
+                className='text-paper hover:bg-paper/20 h-7 w-7'
               >
                 {isMinimized ? (
                   <Maximize2 className='h-4 w-4' />
@@ -96,24 +101,23 @@ export function ChatWidget({ className }: ChatWidgetProps) {
                 variant='ghost'
                 size='icon'
                 onClick={() => {
-                  setIsOpen(false)
+                  closeWidget()
                   setActiveConversation(null)
                 }}
-                className='text-primary-foreground hover:bg-primary-foreground/20 h-7 w-7'
+                className='text-paper hover:bg-paper/20 h-7 w-7'
               >
                 <X className='h-4 w-4' />
               </Button>
             </div>
           </div>
 
-          {/* Content */}
           {!isMinimized && (
             <div className='flex-1 overflow-hidden'>
               {activeConversation ? (
                 <ChatWindow
                   conversation={activeConversation}
                   messages={messages}
-                  currentUserId={userId || ''}
+                  currentUserId={resolvedUserId}
                   isLoading={isLoadingMessages}
                   isSending={isSendingMessage}
                   isTyping={isTyping}
@@ -124,7 +128,24 @@ export function ChatWidget({ className }: ChatWidgetProps) {
                   className='h-full'
                 />
               ) : (
-                <div className='h-full overflow-y-auto'>
+                <div className='flex h-full flex-col overflow-y-auto'>
+                  {conversations.length === 0 && !isLoadingConversations && (
+                    <div className='border-b p-4 text-center'>
+                      <p className='text-muted-ink mb-3 text-xs'>
+                        Cần tư vấn thông số vợt, mức căng hoặc kiểm tra đơn
+                        hàng?
+                      </p>
+                      <Button
+                        size='sm'
+                        onClick={() =>
+                          startConversation(storeProfile?.id ?? 1)
+                        }
+                      >
+                        <MessageCircle className='mr-1.5 h-4 w-4' />
+                        Nhắn tin với cửa hàng
+                      </Button>
+                    </div>
+                  )}
                   <ConversationList
                     conversations={conversations}
                     activeConversationId={null}
@@ -132,7 +153,7 @@ export function ChatWidget({ className }: ChatWidgetProps) {
                       const conv = conversations.find((c) => c.id === id)
                       if (conv) setActiveConversation(conv)
                     }}
-                    currentUserId={userId || ''}
+                    currentUserId={resolvedUserId}
                     isLoading={isLoadingConversations}
                     onlineUsers={onlineUsers}
                   />
@@ -143,13 +164,13 @@ export function ChatWidget({ className }: ChatWidgetProps) {
         </div>
       )}
 
-      {/* Toggle button */}
       <Button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => (isWidgetOpen ? toggleWidget() : openWidget())}
         size='icon'
-        className='relative h-14 w-14 rounded-full shadow-lg'
+        title='Chat trực tiếp với cửa hàng'
+        className='bg-ink text-signal hover:bg-ink/90 relative h-14 w-14 rounded-full shadow-lg'
       >
-        {isOpen ? (
+        {isWidgetOpen ? (
           <X className='h-6 w-6' />
         ) : (
           <>

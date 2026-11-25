@@ -363,7 +363,18 @@ export default function AdminChatPage() {
                             }}
                           >
                             <div style={{ whiteSpace: "pre-wrap" }}>
-                              {msg.content}
+                              {msg.type === "PRODUCT_CARD"
+                                ? (() => {
+                                    try {
+                                      const parsed = JSON.parse(msg.content) as {
+                                        productName?: string;
+                                      };
+                                      return `[Sản phẩm] ${parsed.productName || msg.content}`;
+                                    } catch {
+                                      return msg.content;
+                                    }
+                                  })()
+                                : msg.content}
                             </div>
                             <div
                               style={{
