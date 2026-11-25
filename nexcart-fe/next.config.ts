@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
         pathname: '/**'
       },
       {
+        protocol: 'http',
+        hostname: 'localhost',
+        port: '9010',
+        pathname: '/**'
+      },
+      {
         protocol: 'https',
         hostname: 'minio.*',
         port: '',

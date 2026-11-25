@@ -3,3 +3,8 @@
 /docs/Untitled*.canvas
 .openez/
 .hallmark/
+postgres_data/
+redis_data/
+minio_data/
+.env
+.env.local

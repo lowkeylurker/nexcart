@@ -182,7 +182,7 @@ export class RecommendationRepository {
           MAX(pv.price) as "maxPrice",
           AVG(r.rating)::float as "avgRating",
           COUNT(DISTINCT r.id)::int as "totalReviews",
-          COALESCE(SUM(oi.quantity), 0) as "totalSold"
+          COALESCE(SUM(oi.quantity), 0)::int as "totalSold"
         FROM products p
         LEFT JOIN product_variants pv ON p.id = pv.product_id
         LEFT JOIN order_items oi ON pv.id = oi.product_variant_id
