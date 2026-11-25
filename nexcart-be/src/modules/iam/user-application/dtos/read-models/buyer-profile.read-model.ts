@@ -1,3 +1,5 @@
+import { Role } from '@prisma/client'
+
 export class BuyerProfileReadModel {
   constructor(
     readonly user: {
@@ -5,6 +7,7 @@ export class BuyerProfileReadModel {
       email: string
       name: string
       avatar: string | null
+      role?: Role
     },
     readonly phone: string | null,
     readonly defaultAddress: {

@@ -5,6 +5,7 @@ import {
   Injectable
 } from '@nestjs/common'
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
+import { StockTransactionType } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { CreateProductCommand } from './create-product.command'
@@ -64,7 +65,15 @@ export class CreateProductHandler
       }
     }
 
-    return this.prisma.product.create({
+    const defaultShop = this.prisma.shop
+      ? await this.prisma.shop.findFirst({
+          where: { isDeleted: false },
+          orderBy: { id: 'asc' },
+          select: { id: true }
+        })
+      : null
+
+    const product = await this.prisma.product.create({
       data: {
         name: command.name,
         slug: command.slug,
@@ -73,7 +82,6 @@ export class CreateProductHandler
         sku: command.sku,
         categoryId: command.categoryId,
         brandId: command.brandId,
-        sellerId: command.sellerId,
         rating: 0,
         sold: 0,
         productVariants: {
@@ -86,7 +94,17 @@ export class CreateProductHandler
             weight: variant.weight,
             length: variant.length,
             width: variant.width,
-            height: variant.height
+            height: variant.height,
+            ...(defaultShop
+              ? {
+                  shopProductVariants: {
+                    create: {
+                      shopId: defaultShop.id,
+                      stockQuantity: variant.initialStock ?? 0
+                    }
+                  }
+                }
+              : {})
           }))
         }
       },
@@ -94,5 +112,33 @@ export class CreateProductHandler
         productVariants: true
       }
     })
+
+    if (this.prisma.inventoryItem && product.productVariants?.length) {
+      for (const variant of command.variants) {
+        const qty = Math.max(0, variant.initialStock ?? 0)
+        const inv = await this.prisma.inventoryItem.upsert({
+          where: { sku: variant.sku },
+          update: {},
+          create: {
+            productId: String(product.id),
+            sku: variant.sku,
+            quantity: qty,
+            reserved: 0
+          }
+        })
+        if (qty > 0 && this.prisma.stockTransaction) {
+          await this.prisma.stockTransaction.create({
+            data: {
+              inventoryItemId: inv.id,
+              type: StockTransactionType.INBOUND,
+              delta: qty,
+              reason: 'Initial stock on product creation'
+            }
+          })
+        }
+      }
+    }
+
+    return product
   }
 }

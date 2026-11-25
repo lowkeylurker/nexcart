@@ -1,9 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { Layout, Menu, Dropdown, Avatar, Space, Button, theme } from "antd";
+import { useAuth, useClerk, useUser } from "@clerk/nextjs";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Layout,
+  Menu,
+  Dropdown,
+  Avatar,
+  Space,
+  Button,
+  Spin,
+  Result,
+  theme,
+} from "antd";
 import type { MenuProps } from "antd";
 import {
   DashboardOutlined,
@@ -19,9 +31,8 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   LogoutOutlined,
-  BellOutlined,
 } from "@ant-design/icons";
-import { deleteCookie } from "cookies-next";
+import { api, registerClerkTokenGetter } from "@/lib/api";
 
 const { Header, Sider, Content } = Layout;
 
@@ -58,18 +69,25 @@ const menuItems: MenuItem[] = [
   ]),
 ];
 
-// Get all keys including parent keys for a given path
 function getOpenKeys(pathname: string): string[] {
   const keys: string[] = [];
   const parts = pathname.split("/").filter(Boolean);
-
   let currentPath = "";
   for (const part of parts) {
     currentPath += `/${part}`;
     keys.push(currentPath);
   }
-
   return keys;
+}
+
+interface ProfileResponse {
+  user?: {
+    id: string;
+    email: string;
+    name: string;
+    avatar: string | null;
+    role?: string;
+  };
 }
 
 interface AdminLayoutProps {
@@ -80,29 +98,89 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { user: clerkUser } = useUser();
+  const { signOut } = useClerk();
   const {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
 
-  const handleLogout = () => {
-    deleteCookie("admin_token");
-    router.push("/login");
+  useEffect(() => {
+    registerClerkTokenGetter(() => getToken());
+    return () => registerClerkTokenGetter(null);
+  }, [getToken]);
+
+  const {
+    data: profile,
+    isLoading: profileLoading,
+    isError: profileError,
+  } = useQuery({
+    queryKey: ["admin-profile"],
+    queryFn: async () => {
+      const res = await api.get<ProfileResponse>("/users/profile");
+      return res.data;
+    },
+    enabled: isLoaded && !!isSignedIn,
+    retry: false,
+  });
+
+  const handleLogout = async () => {
+    await signOut({ redirectUrl: "/login" });
   };
+
+  if (!isLoaded || (isSignedIn && profileLoading)) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#eff2f6",
+        }}
+      >
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  const dbRole = profile?.user?.role;
+  const isAdmin = dbRole === "ADMIN";
+
+  if (isSignedIn && (profileError || (profile && !isAdmin))) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#eff2f6",
+          padding: 24,
+        }}
+      >
+        <Result
+          status="403"
+          title="Không có quyền quản trị (ADMIN)"
+          subTitle="Tài khoản Clerk hiện tại chưa có quyền ADMIN trong hệ thống NexCart Backend."
+          extra={
+            <Button type="primary" onClick={handleLogout}>
+              Đăng xuất
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   const userMenuItems: MenuProps["items"] = [
     {
-      key: "profile",
-      icon: <UserOutlined />,
-      label: "Profile",
-    },
-    {
       key: "settings",
       icon: <SettingOutlined />,
-      label: "Settings",
+      label: "Store Settings",
+      onClick: () => router.push("/system/settings"),
     },
-    {
-      type: "divider",
-    },
+    { type: "divider" },
     {
       key: "logout",
       icon: <LogoutOutlined />,
@@ -116,10 +194,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     router.push(key);
   };
 
-  // Calculate open keys based on current pathname
   const openKeys = getOpenKeys(pathname);
-  // The selected key is the full current path
   const selectedKeys = [pathname];
+  const displayName =
+    profile?.user?.name ||
+    clerkUser?.fullName ||
+    clerkUser?.primaryEmailAddress?.emailAddress ||
+    "Admin";
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -213,18 +294,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             style={{ fontSize: 16, width: 64, height: 64 }}
           />
           <Space size="middle">
-            <Button
-              type="text"
-              icon={<BellOutlined />}
-              style={{ fontSize: 18 }}
-            />
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
               <Space style={{ cursor: "pointer" }}>
                 <Avatar
+                  src={profile?.user?.avatar || clerkUser?.imageUrl}
                   style={{ backgroundColor: "#0c1738", color: "#c8f526" }}
                   icon={<UserOutlined />}
                 />
-                <span style={{ fontWeight: 500 }}>Admin</span>
+                <span style={{ fontWeight: 500 }}>{displayName}</span>
               </Space>
             </Dropdown>
           </Space>

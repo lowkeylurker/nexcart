@@ -8,7 +8,7 @@ Nexcart is a multi-application e-commerce platform composed of a NestJS + Prisma
 | --- | --- | --- |
 | Backend API (`nexcart-be/`) | `nexcart-be/src/main.ts`, `nexcart-be/src/app.module.ts` | NestJS 11 REST + WebSocket API (default port `3000`, Swagger at `/api/doc`), global `ValidationPipe`, `AllExceptionsFilter`, `RolesGuard`, `LoggingInterceptor`, `ResponseInterceptor`, `ParseQueryMiddleware`, and `ScheduleModule`. |
 | Storefront (`nexcart-fe/`) | `nexcart-fe/src/middleware.ts`, `nexcart-fe/src/app/` | Next.js 15 App Router web app for single-shop buyers, public pages, and user accounts; `clerkMiddleware` protects `/user(.*)` and `/checkout(.*)`. |
-| Admin Portal (`nexcart-admin/`) | `nexcart-admin/src/middleware.ts`, `nexcart-admin/src/app/` | Next.js 16 + Ant Design dashboard (port `3002`); Edge middleware requires an `admin_token` cookie with `role === 'ADMIN'` and valid `exp` for all non-public routes. |
+| Admin Portal (`nexcart-admin/`) | `nexcart-admin/src/middleware.ts`, `nexcart-admin/src/app/` | Next.js 16 + Ant Design dashboard (port `3002`); Clerk `clerkMiddleware` protects all non-public routes (`/login` public) and `AdminLayout` enforces database `Role.ADMIN`. |
 | Object Storage (`docker-compose.yml`) | `docker-compose.yml` | Local MinIO service (`9000`/`9001`) with an init container creating the public-read `nexcart-public` bucket, exposed via `nexcart-be` `/storage`. |
 
 ## Domains
@@ -17,13 +17,13 @@ Nexcart is a multi-application e-commerce platform composed of a NestJS + Prisma
 | --- | --- | --- |
 | IAM & Users | User accounts, roles, addresses, and Clerk webhook synchronization | `nexcart-be`: `/users`, `/addresses`, `/webhooks/clerk`; `nexcart-fe`: `/sign-in`, `/sign-up`, `/sso-callback`, `/user/*`; `nexcart-admin`: `/login`, `/users/customers`, `/system/staff` |
 | Catalog | Products, variants, categories, and brands | `nexcart-be`: `/catalog/products`, `/categories`, `/brands`; `nexcart-fe`: `/`, `/product/*`, `/category/*`, `/search`; `nexcart-admin`: `/catalog/*` |
-| Store (Shops) | Seller shop profiles and shop listings (`nexcart-fe` seller routes pruned) | `nexcart-be`: `/shops`; `nexcart-fe`: `/shop/[id]` |
+| Store (Shops) | Single-shop store profile and warehouse configuration | `nexcart-be`: `/store`; `nexcart-admin`: `/system/settings` |
 | Inventory | Stock items and stock transactions | `nexcart-be`: `/inventory` |
-| Sales (Cart & Orders) | Shopping cart, checkout, and order lifecycle | `nexcart-be`: `/cart`, `/orders`; `nexcart-fe`: `/cart`, `/checkout/*`, `/user/orders`; `nexcart-admin`: `/orders` |
+| Sales (Cart & Orders) | Shopping cart, checkout, and order lifecycle | `nexcart-be`: `/cart`, `/orders`; `nexcart-fe`: `/cart`, `/checkout/*`, `/user/orders`; `nexcart-admin`: `/`, `/orders` |
 | Payment | Payment processing and payment transactions | `nexcart-be`: `/payments` |
 | Promotion | Coupon schema models exist in Prisma (`Coupon`, `CouponUser`, `CouponProduct`); no backend module or HTTP controller is registered yet | `nexcart-fe`: seller promotion UI pruned |
-| Social | Social feed, video reviews, comments, and reactions (`nexcart-fe` feed/video UI pruned; BE deferred) | `nexcart-be`: `/social` |
-| Chat | Buyer–seller conversations and real-time messaging | `nexcart-be`: `/chat`, `ChatGateway` (WebSocket); `nexcart-fe`: chat widget (`chat-widget.tsx`) |
+| Social | Retired social feed, video reviews, comments, and reactions (`SocialModule` and Prisma models removed) | None (retired) |
+| Chat | Buyer–store conversations and real-time messaging | `nexcart-be`: `/chat`, `ChatGateway` (WebSocket); `nexcart-fe`: chat widget (`chat-widget.tsx`) |
 | Notification | User notifications and real-time push gateway | `nexcart-be`: `/notifications`, `NotificationGateway` (WebSocket) |
 | AI & Recommendations | AI assistant endpoints and vector-based product recommendations (`ProductEmbedding`) | `nexcart-be`: `/ai`, `/recommendations` |
 | Common / Storage | Shared auth/role guards, exception filter, and S3/MinIO storage endpoints | `nexcart-be`: `/storage`; `docker-compose.yml` |
@@ -36,7 +36,7 @@ Verified from NestJS module imports in `nexcart-be/src/`:
 - `SalesModule` imports `CatalogModule`, `InventoryModule`, and `CommonModule`.
 - `CatalogModule` and `InventoryModule` import `CommonModule`.
 - `StoreModule` and `ChatModule` import `IamModule`.
-- `SocialModule` and `NotificationModule` import both `IamModule` and `CommonModule`.
+- `NotificationModule` imports both `IamModule` and `CommonModule`.
 - `AiModule`, `PaymentModule`, `IamModule`, `ChatModule`, and `NotificationModule` import `PrismaModule` (`nexcart-be/prisma/schema.prisma` defines the shared relational schema).
 
 ## Sources
@@ -73,8 +73,6 @@ Verified from NestJS module imports in `nexcart-be/src/`:
 - `nexcart-be/src/modules/sales/cart.controller.ts`
 - `nexcart-be/src/modules/sales/order.controller.ts`
 - `nexcart-be/src/modules/sales/sales.module.ts`
-- `nexcart-be/src/modules/social/social.controller.ts`
-- `nexcart-be/src/modules/social/social.module.ts`
 - `nexcart-be/src/modules/store/store.controller.ts`
 - `nexcart-be/src/modules/store/store.module.ts`
 - `nexcart-fe/package.json`

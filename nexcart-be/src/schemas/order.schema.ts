@@ -10,7 +10,6 @@ export const OrderSchema = z.object({
   shipping_method: z.nativeEnum(ShippingMethod),
   buyer_id: z.number().int(),
   buyer_address_id: z.number().int(),
-  seller_id: z.number().int(),
   coupon_id: z.number().int().nullable(),
   shop_id: z.number().int()
 })

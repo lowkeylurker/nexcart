@@ -46,17 +46,17 @@ The system SHALL reserve inventory stock for every item in the cart via `Invento
 
 Evidence: `nexcart-be/src/modules/sales/application/commands/place-order.handler.ts`, `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`
 
-### SALES-order-single-seller-and-compensating-release
+### SALES-order-single-shop-and-compensating-release
 
-The system SHALL restrict `POST /orders/place` to single-seller carts with a valid buyer address and release all previously reserved inventory items if any SKU reservation or order persistence step fails.
+The system SHALL assign placed orders (`POST /orders/place`) to the singleton active `Shop` with a valid buyer delivery address, enforce idempotency via `idempotencyKey` when supplied, and release reserved inventory items if reservation/persistence fails or if an admin transitions the order to `CANCELLED` or `FAIL`.
 
 #### Scenario: post-reservation failure releases reserved stock
 
-- GIVEN a valid single-seller cart with items `SKU-1` and `SKU-2`
+- GIVEN a valid buyer cart with items `SKU-1` and `SKU-2`
 - WHEN `InventoryServiceAdapter.reserveStock` succeeds for `SKU-1` and fails on `SKU-2` (or `PrismaOrderRepository.create` fails after reservation)
 - THEN the system calls `ReleaseStockCommand` for `SKU-1` (and `SKU-2` if reserved) before propagating the error
 
-Evidence: `nexcart-be/src/modules/sales/application/commands/place-order.handler.ts`, `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`
+Evidence: `nexcart-be/src/modules/sales/application/commands/place-order.handler.ts`, `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`, `nexcart-be/src/modules/sales/order.controller.ts`
 
 ### SALES-order-status-transitions
 
@@ -84,35 +84,40 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 
 ## Flow
 
-1. **Cart (`GET /cart`, `POST /cart/items`, `PUT /cart/:cartId/items/:sku`, `DELETE /cart/:cartId/items/:sku`)**: `CartController` dispatches `GetCartQuery`, `AddToCartCommand`, `UpdateCartItemCommand`, and `RemoveFromCartCommand`. `PrismaCartRepository` loads the buyer's 1:1 `Cart` (hydrating `userId` with `buyer.user.clerkId`), resolves `productVariantId` by `sku`, and saves item changes inside `prisma.$transaction`.
+1. **Cart (`GET /cart`, `POST /cart/items`, `PUT /cart/:cartId/items/:sku`, `DELETE /cart/:cartId/items/:sku`)**: `CartController` resolves `requireClerkId(user)` and dispatches `GetCartQuery`, `AddToCartCommand`, `UpdateCartItemCommand`, and `RemoveFromCartCommand`. Both `PUT` and `DELETE` pass caller `clerkId` into handlers to verify cart ownership (`401` on mismatch); `PrismaCartRepository` loads the buyer's 1:1 `Cart`, resolves `productVariantId` by `sku`, and saves item changes inside `prisma.$transaction`.
 2. **Place order (`POST /orders/place`)**: Guarded by `ClerkAuthGuard`. `PlaceOrderHandler`:
-   1. Loads and validates the cart (exists, owned by caller's `clerkId`, non-empty).
-   2. Batch-fetches variant prices, `variantId`, `sellerId`, and `shopId` by `sku` via `CatalogServiceAdapter` and enforces single-seller carts + a buyer-owned delivery `Address` (`buyerAddressId` or default address).
-   3. Reserves stock per item via `InventoryServiceAdapter.reserveStock` -> `ReserveStockCommand` ([INV-reserve-checks-available](inventory.md#inv-reserve-checks-available)), automatically releasing prior reserved items if a later SKU fails.
-   4. Generates `ORD-<year>-<timestamp>-<rand>`, builds an `Order` via `OrderDomainService.convertCartToOrder`, persists `Order` + `OrderItem` rows inside `prisma.$transaction` via `PrismaOrderRepository.create`, marks the cart `CHECKOUT`, saves the cart, and publishes `OrderPlacedEvent` on `EventBus` (releasing reserved stock if persistence/checkout fails).
-3. **Read orders & payment event sync (`GET /orders/user/me`, `GET /orders/:orderNumber`)**: Guarded by `ClerkAuthGuard`. `ListUserOrdersHandler` resolves `Buyer` by `user.clerkId` and returns non-deleted orders ordered by `createdAt desc`. `GetOrderHandler` looks up an order by unique `orderCode`. `PaymentEventsOrderHandler` listens to `PaymentCompletedEvent`, `PaymentFailedEvent`, and `PaymentRefundedEvent` to keep `Order` and `Inventory` synchronized.
+   1. Checks `idempotencyKey` (header `idempotency-key` or `dto.idempotencyKey`) via `PrismaOrderRepository.findByIdempotencyKey` and returns any matching existing order immediately.
+   2. Loads and validates the cart (exists, owned by caller's `clerkId`, non-empty) and resolves the buyer's delivery `Address` (`buyerAddressId` or default address) plus the singleton active `Shop` (`isDeleted: false`).
+   3. Batch-fetches variant prices and `variantId` by `sku` via `CatalogServiceAdapter`.
+   4. Reserves stock per item via `InventoryServiceAdapter.reserveStock` -> `ReserveStockCommand` ([INV-reserve-checks-available](inventory.md#inv-reserve-checks-available)), automatically releasing prior reserved items if a later SKU fails.
+   5. Generates `ORD-<year>-<timestamp>-<rand>`, builds an `Order` via `OrderDomainService.convertCartToOrder`, persists `Order` + `OrderItem` rows (with `idempotencyKey`) inside `prisma.$transaction`, marks the cart `CHECKOUT`, saves the cart, and publishes `OrderPlacedEvent` on `EventBus` (releasing reserved stock if persistence/checkout fails).
+3. **Read orders, Admin COD operations & payment event sync**:
+   - Buyer routes: `GET /orders/user/me` (`ListUserOrdersHandler`) returns non-deleted buyer orders; `GET /orders/:orderNumber` (`GetOrderHandler`) enforces buyer ownership unless caller role is `Role.ADMIN`.
+   - Admin routes (`@Roles(Role.ADMIN)`): `GET /orders/admin/stats` returns revenue aggregate (excluding `CANCELLED`/`FAIL`), status counts, customer/product counts, and recent orders; `GET /orders/admin` paginates orders by optional `status` and `search`; `PATCH /orders/:id/status` validates status via `UpdateOrderStatusDto`, blocks transitions from terminal `CANCELLED`/`SUCCESS`, updates status, and calls `inventoryAdapter.releaseStock` when marked `CANCELLED` or `FAIL`.
+   - `PaymentEventsOrderHandler` listens to `PaymentCompletedEvent`, `PaymentFailedEvent`, and `PaymentRefundedEvent` to keep `Order` and `Inventory` synchronized.
 
 ## State changes
 
 - `carts` & `cart_items`: created per `Buyer` (`buyerId` unique) and replaced atomically inside `prisma.$transaction` using `productVariantId` resolved by `sku`.
-- `orders` & `order_items`: persisted inside `prisma.$transaction` on placement (`PENDING`), then transitioned by `PaymentEventsOrderHandler` (`CONFIRMED` on `PaymentCompletedEvent`, `CANCELLED` on `PaymentFailedEvent` / `PaymentRefundedEvent`).
-- Observed remaining gaps: `PrismaCartRepository.findBySessionId` always returns `null` (guest carts unsupported); `PlaceOrderHandler` does not yet enforce `idempotencyKey` deduplication.
+- `orders` & `order_items`: persisted inside `prisma.$transaction` on placement (`PENDING`), uniquely keyed on optional `idempotencyKey`, and transitioned by Admin (`PATCH /orders/:id/status`) or `PaymentEventsOrderHandler`.
+- Observed remaining note: `PrismaCartRepository.findBySessionId` always returns `null` (guest carts unsupported).
 
 ## Side effects
 
-- Dispatches `ReserveStockCommand` (with compensating `ReleaseStockCommand` on failure) and `ConfirmSaleCommand` / `ReleaseStockCommand` on payment events into `InventoryModule`.
+- Dispatches `ReserveStockCommand` (with compensating `ReleaseStockCommand` on failure or admin `CANCELLED`/`FAIL`) and `ConfirmSaleCommand` / `ReleaseStockCommand` on payment events into `InventoryModule`.
 - Publishes `OrderPlacedEvent` on `EventBus`, consumed by `OrderCreatedEventHandler` in `NotificationModule` to enqueue an `ORDER_UPDATE` notification.
 
 ## Authorization & constraints
 
-- Both `CartController` and `OrderController` are protected by the global `ClerkAuthGuard` and resolve `requireClerkId(user)`; `CartController` `PUT`/`DELETE` and `GET /orders/:orderNumber` still do not verify resource ownership.
-- DTO validation (`nexcart-be/src/modules/sales/application/dtos/sales.dto.ts`): `AddToCartDto` requires `productId`, `sku`, and `quantity >= 1`; `UpdateCartItemDto` requires `quantity >= 0`; `PlaceOrderDto` requires `cartId` and accepts optional `buyerAddressId`, `shippingMethod` (`GHTK | GHN`), `shippingFee >= 0`, and `note`.
-- Frontend/admin contract notes: `nexcart-fe/src/features/cart/cart.service.ts` sends `{ cart_id, product_variant_id, quantity }` to `POST /cart/items`; `PlaceOrderPayload` in `nexcart-fe/src/features/order/order.service.ts` includes `buyerAddressId`, `shippingMethod`, `shippingFee`, and `note`; `nexcart-fe/src/app/(buyer)/cart/page.tsx` renders an ungrouped single-shop cart table; buyer checkout confirmation calls `POST /orders/create-momo-payment`; seller orders UI was pruned; `nexcart-admin/src/app/(dashboard)/orders/page.tsx` is a placeholder page.
+- Both `CartController` and `OrderController` are protected by the global `ClerkAuthGuard` and resolve `requireClerkId(user)` or `user.buyerId`/`user.role`; ownership checks are enforced on `CartController` `PUT`/`DELETE`, `PlaceOrderHandler`, and `GetOrderHandler` (`ADMIN` exempt on `GET /orders/:orderNumber`). Admin order endpoints (`GET /orders/admin/stats`, `GET /orders/admin`, `PATCH /orders/:id/status`) require `@Roles(Role.ADMIN)`.
+- DTO validation (`nexcart-be/src/modules/sales/application/dtos/sales.dto.ts`): `AddToCartDto` requires `productId`, `sku`, and `quantity >= 1`; `UpdateCartItemDto` requires `quantity >= 0`; `PlaceOrderDto` requires `cartId` and accepts optional `buyerAddressId`, `shippingMethod` (`GHTK | GHN`), `shippingFee >= 0`, `note`, and `idempotencyKey`.
+- Frontend/admin contract notes: `nexcart-fe/src/features/cart/cart.service.ts` posts `{ cart_id, product_variant_id, quantity }` to `POST /cart/items`; `nexcart-fe/src/app/(buyer)/cart/page.tsx` renders an ungrouped single-shop cart table; COD confirmation works without active online payment; `nexcart-admin/src/app/(dashboard)/page.tsx` calls `GET /orders/admin/stats` and `nexcart-admin/src/app/(dashboard)/orders/page.tsx` calls `GET /orders/admin` and `PATCH /orders/:id/status`.
 
 ## Error paths
 
-- `400 Bad Request`: missing user/session identifier (`GetCartHandler`, `AddToCartHandler`), empty cart, multi-seller cart, missing/unowned buyer address, insufficient stock (`PlaceOrderHandler`), missing order identifier (`GetOrderHandler`), or DTO validation failures.
-- `401 Unauthorized`: invalid/missing Clerk token (`ClerkAuthGuard`) or cart ownership mismatch (`PlaceOrderHandler`).
+- `400 Bad Request`: missing user/session identifier (`GetCartHandler`, `AddToCartHandler`), empty cart, missing active `Shop`, missing/unowned buyer address, insufficient stock (`PlaceOrderHandler`), terminal order transition (`CANCELLED` / `SUCCESS`), missing order identifier (`GetOrderHandler`), or DTO validation failures.
+- `401 Unauthorized`: invalid/missing Clerk token (`ClerkAuthGuard`) or cart ownership mismatch (`PlaceOrderHandler`, `UpdateCartItemHandler`, `RemoveFromCartHandler`).
+- `403 Forbidden`: non-owner buyer calling `GET /orders/:orderNumber` or non-`ADMIN` calling `/orders/admin*` / `PATCH /orders/:id/status`.
 - `404 Not Found`: cart, cart item SKU (`UpdateCartItemHandler`), order, or inventory SKU not found.
 - `409 Conflict`: inventory optimistic-lock retry exhaustion during reservation.
 - `500 Internal Server Error`: unhandled domain `Error`.
@@ -167,3 +172,4 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 - `nexcart-fe/src/features/cart/cart.service.ts`
 - `nexcart-fe/src/features/order/order.service.ts`
 - `nexcart-admin/src/app/(dashboard)/orders/page.tsx`
+- `nexcart-admin/src/app/(dashboard)/page.tsx`

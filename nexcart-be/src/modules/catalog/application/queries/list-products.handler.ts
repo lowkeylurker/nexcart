@@ -1,11 +1,22 @@
 import { Injectable } from '@nestjs/common'
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs'
+import { Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { ListProductsQuery } from './list-products.query'
 
+export interface ProductVariantSummaryDto {
+  id: number
+  sku: string
+  name: string
+  price: number
+  discount: number
+  stock: number
+}
+
 export interface ProductListDto {
   id: number
+  sku: string
   name: string
   slug: string
   price: number
@@ -18,6 +29,8 @@ export interface ProductListDto {
   categoryName?: string
   brandName?: string
   variantCount: number
+  stock: number
+  variants: ProductVariantSummaryDto[]
 }
 
 export interface ListProductsResponse {
@@ -36,7 +49,7 @@ export class ListProductsHandler
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(query: ListProductsQuery): Promise<ListProductsResponse> {
-    const where: any = {
+    const where: Prisma.ProductWhereInput = {
       isDeleted: false
     }
 
@@ -48,8 +61,12 @@ export class ListProductsHandler
       where.brandId = query.brandId
     }
 
-    if (query.status) {
-      where.status = query.status
+    if (query.search?.trim()) {
+      const q = query.search.trim()
+      where.OR = [
+        { name: { contains: q, mode: 'insensitive' } },
+        { sku: { contains: q, mode: 'insensitive' } }
+      ]
     }
 
     const skip = (query.page - 1) * query.limit
@@ -61,6 +78,7 @@ export class ListProductsHandler
         take: query.limit,
         select: {
           id: true,
+          sku: true,
           name: true,
           slug: true,
           thumbnailUrl: true,
@@ -69,29 +87,40 @@ export class ListProductsHandler
           categoryId: true,
           brandId: true,
           category: {
-            select: {
-              name: true
-            }
+            select: { name: true }
           },
           brand: {
-            select: {
-              name: true
-            }
+            select: { name: true }
           },
           productVariants: {
             select: {
               id: true,
+              sku: true,
+              name: true,
               price: true,
-              discount: true
+              discount: true,
+              shopProductVariants: {
+                select: { stockQuantity: true }
+              }
             }
           }
         },
-        orderBy: {
-          createdAt: 'desc'
-        }
+        orderBy: { createdAt: 'desc' }
       }),
       this.prisma.product.count({ where })
     ])
+
+    const allSkus = products.flatMap((p) => p.productVariants.map((v) => v.sku))
+    const inventoryRows =
+      allSkus.length > 0
+        ? await this.prisma.inventoryItem.findMany({
+            where: { sku: { in: allSkus } },
+            select: { sku: true, quantity: true, reserved: true }
+          })
+        : []
+    const inventoryMap = new Map(
+      inventoryRows.map((i) => [i.sku, Math.max(0, i.quantity - i.reserved)])
+    )
 
     const productDtos: ProductListDto[] = products.map((p) => {
       const lowestPriceVariant = p.productVariants.reduce((min, v) => {
@@ -99,8 +128,29 @@ export class ListProductsHandler
         return effectivePrice < min ? effectivePrice : min
       }, Infinity)
 
+      const variants: ProductVariantSummaryDto[] = p.productVariants.map((v) => {
+        const fallbackStock = v.shopProductVariants.reduce(
+          (sum, spv) => sum + spv.stockQuantity,
+          0
+        )
+        const stock = inventoryMap.has(v.sku)
+          ? (inventoryMap.get(v.sku) ?? 0)
+          : fallbackStock
+        return {
+          id: v.id,
+          sku: v.sku,
+          name: v.name,
+          price: v.price,
+          discount: v.discount,
+          stock
+        }
+      })
+
+      const totalStock = variants.reduce((sum, v) => sum + v.stock, 0)
+
       return {
         id: p.id,
+        sku: p.sku,
         name: p.name,
         slug: p.slug,
         price: lowestPriceVariant === Infinity ? 0 : lowestPriceVariant,
@@ -112,7 +162,9 @@ export class ListProductsHandler
         brandId: p.brandId,
         categoryName: p.category.name,
         brandName: p.brand.name,
-        variantCount: p.productVariants.length
+        variantCount: variants.length,
+        stock: totalStock,
+        variants
       }
     })
 

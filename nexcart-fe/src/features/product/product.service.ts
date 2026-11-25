@@ -53,9 +53,9 @@ export const getProductsApi = async () => {
   return response.data
 }
 
-export const getSellerProductsApi = async (sellerId: string) => {
+export const getSellerProductsApi = async (_sellerId: string) => {
   const response = await http.get<GetProductsResponseType>(
-    `${PRODUCT_API_PREFIX}?sellerId=${sellerId}`
+    `${PRODUCT_API_PREFIX}`
   )
   return response.data
 }

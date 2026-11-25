@@ -9,7 +9,6 @@ export const ProductSchema = z
     rating: z.number().default(0),
     sold: z.number().int().default(0),
     slug: z.string().min(1),
-    seller_id: z.number().int(),
     category_id: z.number().int(),
     brand_id: z.number().int()
   })

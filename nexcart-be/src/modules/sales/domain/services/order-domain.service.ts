@@ -5,7 +5,6 @@ import { Money } from '../value-objects/money.vo'
 export interface ProductPriceInfo {
   productId: string
   variantId: number
-  sellerId: string
   shopId: number | null
   sku: string
   name: string

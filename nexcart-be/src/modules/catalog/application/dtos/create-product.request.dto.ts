@@ -65,6 +65,12 @@ class CreateProductVariantDto {
   @IsNumber()
   @Min(0)
   height: number
+
+  @ApiPropertyOptional({ example: 10, minimum: 0 })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  initialStock?: number
 }
 
 export class CreateProductRequestDto {

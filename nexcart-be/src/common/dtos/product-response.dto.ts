@@ -6,7 +6,6 @@ import { ReviewResponseDto } from './review-response.dto'
 
 import { BrandResponseDto } from '~/common/dtos/brand-response.dto'
 import { CategoryResponseDto } from '~/common/dtos/category-response.dto'
-import { SellerResponseDto } from '~/common/dtos/seller-response.dto'
 
 class ProductBaseResponseDto {
   @Expose()
@@ -45,10 +44,6 @@ export class ProductListItemResponseDto extends ProductBaseResponseDto {
   @Expose()
   category: CategoryResponseDto
 
-  @Type(() => SellerResponseDto)
-  @Expose()
-  seller: SellerResponseDto
-
   @Type(() => BrandResponseDto)
   @Expose()
   brand: BrandResponseDto
@@ -68,8 +63,4 @@ export class ProductDetailResponseDto extends ProductListItemResponseDto {
   reviews: ReviewResponseDto[]
 }
 
-export class CartProductResponseDto extends ProductBaseResponseDto {
-  @Type(() => SellerResponseDto)
-  @Expose()
-  seller: SellerResponseDto
-}
+export class CartProductResponseDto extends ProductBaseResponseDto {}

@@ -53,8 +53,7 @@ describe('ClerkAuthGuard', () => {
       sub: 'user-uuid',
       email: 'a@b.com',
       role: 'BUYER',
-      buyerId: 'buyer-uuid',
-      sellerId: null
+      buyerId: 'buyer-uuid'
     }
     const identityService = {
       verifyAndResolveUser: jest.fn().mockResolvedValue(resolved)

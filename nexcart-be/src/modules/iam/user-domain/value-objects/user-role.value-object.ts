@@ -18,8 +18,8 @@ export class UserRole {
     return this.value
   }
 
-  isSeller(): boolean {
-    return this.value === Role.SELLER
+  isAdmin(): boolean {
+    return this.value === Role.ADMIN
   }
 
   isBuyer(): boolean {

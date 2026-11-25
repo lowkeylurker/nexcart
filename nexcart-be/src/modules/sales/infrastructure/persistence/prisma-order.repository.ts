@@ -97,7 +97,7 @@ export class PrismaOrderRepository implements IOrderRepository {
     const metadata = order.getOrderMetadata()
     if (!metadata) {
       throw new BadRequestException(
-        'Order persistence metadata (buyerId, sellerId, shopId, buyerAddressId) is required'
+        'Order persistence metadata (buyerId, shopId, buyerAddressId) is required'
       )
     }
 
@@ -121,6 +121,7 @@ export class PrismaOrderRepository implements IOrderRepository {
       return tx.order.create({
         data: {
           orderCode: order.getOrderNumber(),
+          idempotencyKey: metadata.idempotencyKey,
           status: OrderMapper.mapStatusToPrisma(order.getStatus()),
           finalPrice: order.getTotalAmount().getAmount(),
           shippingFee: metadata.shippingFee,
@@ -128,7 +129,6 @@ export class PrismaOrderRepository implements IOrderRepository {
           note: metadata.note,
           buyerAddressId: metadata.buyerAddressId,
           buyerId: metadata.buyerId,
-          sellerId: metadata.sellerId,
           shopId: metadata.shopId,
           orderItems: {
             create: items.map((item) => {

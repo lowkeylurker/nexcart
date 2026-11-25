@@ -83,11 +83,8 @@ export function useSellerProducts(sellerId: string | undefined) {
   const api = useApiClient()
 
   return useQuery({
-    queryKey: ['products', 'seller', sellerId],
-    queryFn: () =>
-      api.get<GetProductsResponse>(
-        `${CATALOG_PREFIX}/products/seller/${sellerId}`
-      ),
+    queryKey: ['products', 'store', sellerId],
+    queryFn: () => api.get<GetProductsResponse>(`${CATALOG_PREFIX}/products`),
     enabled: !!sellerId
   })
 }

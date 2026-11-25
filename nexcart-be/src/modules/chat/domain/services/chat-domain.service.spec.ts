@@ -12,8 +12,8 @@ describe('ChatDomainService', () => {
     const prisma = {
       user: {
         findUnique: jest.fn().mockResolvedValue({
-          buyer: { id: 'buyer-1' },
-          seller: null
+          role: 'BUYER',
+          buyer: { id: 'buyer-1' }
         })
       },
       conversation: {
@@ -41,8 +41,8 @@ describe('ChatDomainService', () => {
     const prisma = {
       user: {
         findUnique: jest.fn().mockResolvedValue({
-          buyer: null,
-          seller: null
+          role: 'BUYER',
+          buyer: null
         })
       }
     } as unknown as PrismaService
@@ -58,8 +58,8 @@ describe('ChatDomainService', () => {
     const prisma = {
       user: {
         findUnique: jest.fn().mockResolvedValue({
-          buyer: { id: 'buyer-1' },
-          seller: null
+          role: 'BUYER',
+          buyer: { id: 'buyer-1' }
         })
       },
       shop: {

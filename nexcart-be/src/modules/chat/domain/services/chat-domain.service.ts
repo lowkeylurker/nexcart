@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException
 } from '@nestjs/common'
-import { Prisma } from '@prisma/client'
+import { Prisma, Role } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import {
@@ -40,9 +40,7 @@ const CONVERSATION_PARTICIPANTS_INCLUDE = {
     }
   },
   shop: {
-    include: {
-      seller: { select: { id: true, name: true, coverPhoto: true } }
-    }
+    select: { id: true, name: true, logoUrl: true, phone: true }
   }
 } as const
 
@@ -383,19 +381,24 @@ export class ChatDomainService {
   ): Promise<{ buyerId?: string; shopIds: number[] }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: {
-        buyer: { select: { id: true } },
-        seller: {
-          include: {
-            shops: { select: { id: true } }
-          }
-        }
+      select: {
+        role: true,
+        buyer: { select: { id: true } }
       }
     })
 
+    let shopIds: number[] = []
+    if (user?.role === Role.ADMIN) {
+      const shops = await this.prisma.shop.findMany({
+        where: { isDeleted: false },
+        select: { id: true }
+      })
+      shopIds = shops.map((s) => s.id)
+    }
+
     return {
       buyerId: user?.buyer?.id,
-      shopIds: user?.seller?.shops.map((s) => s.id) || []
+      shopIds
     }
   }
 

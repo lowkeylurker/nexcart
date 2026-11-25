@@ -2,7 +2,6 @@ import { Role, UserStatus } from '@prisma/client'
 import { Expose, Type } from 'class-transformer'
 
 import { BuyerMinimalResponseDto } from './buyer-response.dto'
-import { SellerMinimalResponseDto } from './seller-response.dto'
 
 export class UserResponseDto {
   @Expose()
@@ -32,8 +31,4 @@ export class UserResponseDto {
   @Expose()
   @Type(() => BuyerMinimalResponseDto)
   buyer?: BuyerMinimalResponseDto | null
-
-  @Expose()
-  @Type(() => SellerMinimalResponseDto)
-  seller?: SellerMinimalResponseDto | null
 }

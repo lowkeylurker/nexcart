@@ -7,15 +7,17 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UploadedFiles,
   UseInterceptors
 } from '@nestjs/common'
 import { FileFieldsInterceptor } from '@nestjs/platform-express'
+import { Role as PrismaRole } from '@prisma/client'
+import { IsEnum } from 'class-validator'
 
 import { UpdateProfileRequestDto } from './dtos/requests/update-profile.request.dto'
 import { UpdateSettingsRequestDto } from './dtos/requests/update-settings.request.dto'
 import { BuyerProfileResponseDto } from './dtos/responses/buyer-profile.response.dto'
-import { SellerProfileResponseDto } from './dtos/responses/seller-profile.response.dto'
 import { UserResponseDto } from './dtos/responses/user.response.dto'
 import { ReadModelToResponseMapper } from './mappers/read-model-to-response.mapper'
 import { GetUserProfileCommand } from '../user-application/dtos/commands/get-user-profile.command'
@@ -30,7 +32,11 @@ import { User } from '~/common/decorators/user.decorator'
 import { AuthenticatedUser } from '~/common/interfaces/authenticated-user.interface'
 import { ControllerResponse } from '~/common/interfaces/controller-response.interface'
 import { requireUserId } from '~/common/utils/auth-context.util'
-import { Public } from '~/modules/iam/infrastructure/decorators/public.decorator'
+
+class UpdateUserRoleDto {
+  @IsEnum(PrismaRole)
+  role: PrismaRole
+}
 
 @Controller('users')
 export class UserController {
@@ -40,22 +46,57 @@ export class UserController {
     private readModelToResponseMapper: ReadModelToResponseMapper
   ) {}
 
+  @Get()
+  @Roles(Role.ADMIN)
+  async listUsers(
+    @Query('role') role?: PrismaRole,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string
+  ) {
+    const pageNum = Math.max(1, parseInt(page || '1', 10) || 1)
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit || '20', 10) || 20))
+    const { users, total } = await this.userAppService.listUsers({
+      role: role && Object.values(PrismaRole).includes(role) ? role : undefined,
+      search,
+      page: pageNum,
+      limit: limitNum
+    })
+
+    return {
+      message: 'Users retrieved successfully',
+      data: {
+        users,
+        total,
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(total / limitNum)
+      }
+    }
+  }
+
+  @Patch(':id/role')
+  @Roles(Role.ADMIN)
+  async updateUserRole(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserRoleDto
+  ) {
+    const updated = await this.userAppService.updateUserRole(id, dto.role)
+    return {
+      message: 'User role updated successfully',
+      data: updated
+    }
+  }
+
   @Get('profile')
-  @Roles(Role.BUYER, Role.SELLER)
+  @Roles(Role.BUYER, Role.ADMIN)
   async getProfile(
     @User() user: AuthenticatedUser
-  ): Promise<
-    ControllerResponse<BuyerProfileResponseDto | SellerProfileResponseDto>
-  > {
+  ): Promise<ControllerResponse<BuyerProfileResponseDto>> {
     const command = new GetUserProfileCommand(requireUserId(user), user.role)
     const readModel = await this.userAppService.getUserProfile(command)
-
-    let responseData: BuyerProfileResponseDto | SellerProfileResponseDto
-    if ('defaultAddress' in readModel) {
-      responseData = this.readModelToResponseMapper.mapBuyerProfile(readModel)
-    } else {
-      responseData = this.readModelToResponseMapper.mapSellerProfile(readModel)
-    }
+    const responseData =
+      this.readModelToResponseMapper.mapBuyerProfile(readModel)
 
     return {
       message: 'User profile retrieved successfully',
@@ -63,23 +104,8 @@ export class UserController {
     }
   }
 
-  @Get('seller/:seller_id')
-  @Public()
-  async getPublicSellerProfile(
-    @Param('seller_id') sellerId: string
-  ): Promise<ControllerResponse<SellerProfileResponseDto>> {
-    const readModel = await this.userAppService.getPublicSellerProfile(sellerId)
-    const responseData =
-      this.readModelToResponseMapper.mapSellerProfile(readModel)
-
-    return {
-      message: 'Seller profile retrieved successfully',
-      data: responseData
-    }
-  }
-
   @Put('profile')
-  @Roles(Role.BUYER, Role.SELLER)
+  @Roles(Role.BUYER, Role.ADMIN)
   async updateProfile(
     @User() user: AuthenticatedUser,
     @Body() reqBody: UpdateProfileRequestDto
@@ -102,7 +128,7 @@ export class UserController {
   }
 
   @Post('upload-avatar')
-  @Roles(Role.BUYER, Role.SELLER)
+  @Roles(Role.BUYER, Role.ADMIN)
   @UseInterceptors(FileFieldsInterceptor([{ name: 'avatar', maxCount: 1 }]))
   async uploadAvatar(
     @User() user: AuthenticatedUser,
@@ -111,7 +137,6 @@ export class UserController {
       avatar?: Express.Multer.File[]
     }
   ): Promise<ControllerResponse<UserResponseDto>> {
-    // TODO: Upload to Cloudinary and get URL
     const avatarUrl = files.avatar?.[0]?.filename || null
 
     const command = new UploadUserAvatarCommand(
@@ -130,7 +155,7 @@ export class UserController {
   }
 
   @Patch('profile/settings')
-  @Roles(Role.BUYER, Role.SELLER)
+  @Roles(Role.BUYER, Role.ADMIN)
   async updateSettings(
     @User() user: AuthenticatedUser,
     @Body() reqBody: UpdateSettingsRequestDto

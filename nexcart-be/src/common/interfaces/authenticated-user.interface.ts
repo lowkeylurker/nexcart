@@ -10,5 +10,4 @@ export interface AuthenticatedUser {
   avatar?: string
   role: Role
   buyerId?: string | null
-  sellerId?: string | null
 }

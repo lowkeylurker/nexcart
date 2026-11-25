@@ -1,8 +1,13 @@
 import { Injectable } from '@nestjs/common'
-import { User as PrismaUser } from '@prisma/client'
+import { Prisma, Role, User as PrismaUser } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
-import { AuthUserContext, IUserRepository } from '../ports/user-repository.port'
+import {
+  AdminUserSummary,
+  AuthUserContext,
+  IUserRepository,
+  ListUsersParams
+} from '../ports/user-repository.port'
 
 import { NotificationPreferences } from '~/modules/iam/user-application/dtos/commands/update-user-settings.command'
 import { User } from '~/modules/iam/user-domain/aggregates/user.aggregate'
@@ -100,8 +105,7 @@ export class UserRepository implements IUserRepository {
       select: {
         id: true,
         role: true,
-        buyer: { select: { id: true } },
-        seller: { select: { id: true } }
+        buyer: { select: { id: true } }
       }
     })
 
@@ -110,8 +114,107 @@ export class UserRepository implements IUserRepository {
     return {
       userId: persisted.id,
       role: persisted.role,
-      buyerId: persisted.buyer?.id ?? null,
-      sellerId: persisted.seller?.id ?? null
+      buyerId: persisted.buyer?.id ?? null
+    }
+  }
+
+  async findManyPaginated(
+    params: ListUsersParams
+  ): Promise<{ users: AdminUserSummary[]; total: number }> {
+    const where: Prisma.UserWhereInput = { isDeleted: false }
+    if (params.role) {
+      where.role = params.role
+    }
+    if (params.search?.trim()) {
+      const q = params.search.trim()
+      where.OR = [
+        { email: { contains: q, mode: 'insensitive' } },
+        { name: { contains: q, mode: 'insensitive' } }
+      ]
+    }
+
+    const skip = (params.page - 1) * params.limit
+    const [rows, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take: params.limit,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          clerkId: true,
+          email: true,
+          name: true,
+          phone: true,
+          avatar: true,
+          role: true,
+          createdAt: true,
+          buyer: {
+            select: {
+              _count: { select: { orders: true } }
+            }
+          }
+        }
+      }),
+      this.prisma.user.count({ where })
+    ])
+
+    return {
+      total,
+      users: rows.map((row) => ({
+        id: row.id,
+        clerkId: row.clerkId,
+        email: row.email,
+        name: row.name,
+        phone: row.phone,
+        avatar: row.avatar,
+        role: row.role,
+        createdAt: row.createdAt,
+        orderCount: row.buyer?._count.orders ?? 0
+      }))
+    }
+  }
+
+  async updateRole(
+    userId: string,
+    role: Role
+  ): Promise<AdminUserSummary | null> {
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true }
+    })
+    if (!existing) return null
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { role },
+      select: {
+        id: true,
+        clerkId: true,
+        email: true,
+        name: true,
+        phone: true,
+        avatar: true,
+        role: true,
+        createdAt: true,
+        buyer: {
+          select: {
+            _count: { select: { orders: true } }
+          }
+        }
+      }
+    })
+
+    return {
+      id: updated.id,
+      clerkId: updated.clerkId,
+      email: updated.email,
+      name: updated.name,
+      phone: updated.phone,
+      avatar: updated.avatar,
+      role: updated.role,
+      createdAt: updated.createdAt,
+      orderCount: updated.buyer?._count.orders ?? 0
     }
   }
 
@@ -152,7 +255,7 @@ export class UserRepository implements IUserRepository {
     return new User(
       raw.id,
       Email.create(raw.email),
-      '', // password not stored in schema
+      '',
       raw.name ?? '',
       raw.avatar,
       UserRole.create(raw.role),

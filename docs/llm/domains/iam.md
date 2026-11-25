@@ -22,21 +22,21 @@ The system SHALL mark a buyer's first created address as default and unset exist
 
 Evidence: `nexcart-be/src/modules/iam/address.controller.ts`, `nexcart-be/src/modules/iam/application/commands/create-address.handler.ts`
 
-### IAM-admin-cookie-guard
+### IAM-admin-clerk-guard
 
-The system SHALL require an unexpired `admin_token` cookie carrying `role: 'ADMIN'` for all non-public routes in `nexcart-admin/`.
+The system SHALL protect all non-public `nexcart-admin/` routes with Clerk middleware (`clerkMiddleware` leaving `/login(.*)` public) and enforce `role === 'ADMIN'` via `AdminLayout` against `GET /users/profile`.
 
-#### Scenario: non-admin or expired token rejected
+#### Scenario: non-admin user blocked in AdminLayout
 
-- GIVEN an incoming request to a protected `nexcart-admin/` route with an `admin_token` cookie whose decoded payload has `role !== 'ADMIN'` or `exp * 1000 < Date.now()`
-- WHEN `nexcart-admin/src/middleware.ts` executes
-- THEN the middleware deletes the `admin_token` cookie and redirects to `/login?error=unauthorized` or `/login?error=expired`
+- GIVEN a Clerk-signed-in user whose PostgreSQL record has `role: 'BUYER'`
+- WHEN `AdminLayout` fetches `/users/profile`
+- THEN `AdminLayout` renders an access-denied `403` state with a Clerk sign-out button instead of dashboard pages
 
-Evidence: `nexcart-admin/src/middleware.ts`
+Evidence: `nexcart-admin/src/middleware.ts`, `nexcart-admin/src/components/layout/AdminLayout.tsx`, `nexcart-admin/src/app/login/page.tsx`
 
 ### IAM-clerk-auth-guard
 
-The system SHALL enforce `ClerkAuthGuard` globally on all HTTP routes without `@Public()`, rejecting missing, invalid, or expired Bearer JWTs with `401 Unauthorized` while resolving `clerkId`, internal `userId`, `buyerId`, `sellerId`, and `role` onto `request.user`.
+The system SHALL enforce `ClerkAuthGuard` globally on all HTTP routes without `@Public()`, rejecting missing, invalid, or expired Bearer JWTs with `401 Unauthorized` while resolving `clerkId`, internal `userId`, `buyerId`, and `role` onto `request.user`.
 
 #### Scenario: missing bearer token rejected on non-public route
 
@@ -70,7 +70,7 @@ The system SHALL look up the authenticated user by `clerkId` and deny access to 
 
 #### Scenario: role mismatch forbidden
 
-- GIVEN a route decorated with `@Roles(Role.SELLER, Role.ADMIN)`
+- GIVEN a route decorated with `@Roles(Role.ADMIN)`
 - WHEN an authenticated user resolved by `clerkId` holds role `BUYER`
 - THEN `RolesGuard` throws `ForbiddenException`
 
@@ -78,11 +78,11 @@ Evidence: `nexcart-be/src/app.module.ts`, `nexcart-be/src/common/guards/roles.gu
 
 ### IAM-storefront-route-protection
 
-The system SHALL protect `/user(.*)`, `/seller(.*)`, and `/checkout(.*)` routes in `nexcart-fe/` via Clerk middleware.
+The system SHALL protect `/user(.*)` and `/checkout(.*)` routes in `nexcart-fe/` via Clerk middleware.
 
-#### Scenario: unauthenticated user visits seller or checkout route
+#### Scenario: unauthenticated user visits checkout route
 
-- GIVEN an unauthenticated browser request to `/user/profile`, `/seller/orders`, or `/checkout/shipping`
+- GIVEN an unauthenticated browser request to `/user/profile` or `/checkout/1`
 - WHEN `nexcart-fe/src/middleware.ts` runs
 - THEN `clerkMiddleware` invokes `auth.protect()` to enforce authentication
 
@@ -91,9 +91,9 @@ Evidence: `nexcart-fe/src/middleware.ts`
 ## Flow
 
 1. **Clerk webhook sync**: Clerk sends `POST /webhooks/clerk` (`@Public()`). `WebhookController` verifies the Svix signature and, for `user.created` or `user.updated`, dispatches `SyncUserCommand` to `SyncUserHandler`, which validates the email (`Email.create`) and persists the `User` record via `UserRepository.save` (upserting by `clerkId` for new Clerk users or updating by `id` for existing ones). `user.deleted` logs a warning without deleting the database row.
-2. **User profile & settings**: `UserController` exposes `GET /users/profile`, `PUT /users/profile`, `POST /users/upload-avatar`, `PATCH /users/profile/settings` (`@Roles(Role.BUYER, Role.SELLER)`, resolving internal `userId` via `requireUserId(user)`), and `GET /users/seller/:seller_id` (`@Public()`). `UserApplicationService` loads/updates the `User`, `Buyer`/`Seller`, and default `Address` records and emits domain events via `EventEmitter2`.
+2. **User profile, settings & admin role management**: `UserController` exposes `GET /users/profile`, `PUT /users/profile`, `POST /users/upload-avatar`, and `PATCH /users/profile/settings` (`@Roles(Role.BUYER, Role.ADMIN)`), plus Admin endpoints `GET /users` (paginated customer/staff listing with order counts) and `PATCH /users/:id/role` (`@Roles(Role.ADMIN)`). `UserApplicationService` loads/updates `User`, `Buyer`, and default `Address` records and emits domain events via `EventEmitter2`.
 3. **Buyer addresses**: `POST /addresses/create` dispatches `CreateAddressCommand` with `requireClerkId(user)` to `CreateAddressHandler`, which looks up the `Buyer` by `clerkId`, updates default flags if required, inserts the new `Address`, and returns all addresses ordered by `isDefault desc, createdAt desc`.
-4. **HTTP & WebSocket auth**: `ClerkAuthGuard` (registered globally via `APP_GUARD` ahead of `RolesGuard`) and `WsAuthGuard` delegate token verification and PostgreSQL context lookup (`userId`, `buyerId`, `sellerId`, `role`) to `ClerkIdentityService`, attaching `AuthenticatedUser` to `request.user` or `client.data.user`.
+4. **HTTP & WebSocket auth**: `ClerkAuthGuard` (registered globally via `APP_GUARD` ahead of `RolesGuard`) and `WsAuthGuard` delegate token verification and PostgreSQL context lookup (`userId`, `buyerId`, `role`) to `ClerkIdentityService`, attaching `AuthenticatedUser` to `request.user` or `client.data.user`. `nexcart-admin/` attaches the Clerk session Bearer JWT via `nexcart-admin/src/lib/api.ts`.
 
 ## State changes
 
@@ -105,14 +105,14 @@ Evidence: `nexcart-fe/src/middleware.ts`
 
 - Outbound Clerk API verification calls (`clerkClient.verifyToken` and `clerkClient.users.getUser`) in `ClerkAuthGuard` and `WsAuthGuard`.
 - In-process `EventEmitter2` events emitted by `UserApplicationService`: `'user.profile-updated'`, `'user.avatar-uploaded'`, and `'user.settings-updated'`.
-- Cookie deletion and redirect responses in `nexcart-admin/src/middleware.ts` when `admin_token` is invalid, unauthorized, or expired.
+- Cookie/session redirect in `nexcart-admin/src/middleware.ts` (`clerkMiddleware`) when unauthenticated users request protected dashboard paths.
 
 ## Authorization & constraints
 
 - `ClerkAuthGuard` and `RolesGuard` are both registered globally via `APP_GUARD` in `nexcart-be/src/app.module.ts` (`ClerkAuthGuard` first, then `RolesGuard`); open endpoints opt out via `@Public()`.
 - `CreateAddressDto` requires non-empty `address` and `wardCode`, integer `provinceId` and `districtId`, and optional boolean `isDefault`.
 - `UserDomainService.validateProfileUpdate` rejects whitespace-only names (mapped to `400 Bad Request` in `UserApplicationService`).
-- Observed implementation notes in current source: `nexcart-admin/src/app/(dashboard)/users/customers/page.tsx` is a UI placeholder with no backend calls (`/users/sellers` was removed in single-shop alignment).
+- `nexcart-admin` `/users/customers` and `/system/staff` query `GET /users?role=BUYER|ADMIN` and promote/revoke admin roles via `PATCH /users/:id/role`.
 
 ## Error paths
 
@@ -168,4 +168,7 @@ Evidence: `nexcart-fe/src/middleware.ts`
 - `nexcart-fe/src/hooks/useCurrentUser.ts`
 - `nexcart-fe/src/middleware.ts`
 - `nexcart-admin/src/app/(dashboard)/users/customers/page.tsx`
+- `nexcart-admin/src/app/(dashboard)/system/staff/page.tsx`
+- `nexcart-admin/src/app/login/page.tsx`
+- `nexcart-admin/src/components/layout/AdminLayout.tsx`
 - `nexcart-admin/src/middleware.ts`

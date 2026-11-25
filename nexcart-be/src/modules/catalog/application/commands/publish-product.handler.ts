@@ -18,6 +18,10 @@ export class PublishProductHandler
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(command: PublishProductCommand) {
+    if (command.role !== Role.ADMIN) {
+      throw new ForbiddenException('Only ADMIN can publish products')
+    }
+
     const product = await this.prisma.product.findFirst({
       where: {
         id: command.productId,
@@ -30,10 +34,6 @@ export class PublishProductHandler
 
     if (!product) {
       throw new NotFoundException('Product not found')
-    }
-
-    if (command.role !== Role.ADMIN && product.sellerId !== command.sellerId) {
-      throw new ForbiddenException('You can only publish your own products')
     }
 
     if (product.productVariants.length === 0) {

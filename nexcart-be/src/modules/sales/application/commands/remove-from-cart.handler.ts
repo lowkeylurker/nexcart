@@ -1,4 +1,10 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable
+} from '@nestjs/common'
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs'
 
 import { RemoveFromCartCommand } from './remove-from-cart.command'
@@ -18,6 +24,10 @@ export class RemoveFromCartHandler
     const cart = await this.cartRepository.findById(command.cartId)
     if (!cart) {
       throw new HttpException('Cart not found', HttpStatus.NOT_FOUND)
+    }
+
+    if (command.userId && cart.getUserId() !== command.userId) {
+      throw new ForbiddenException('You do not own this cart')
     }
 
     cart.removeItem(command.sku)

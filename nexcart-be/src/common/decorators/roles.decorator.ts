@@ -13,6 +13,6 @@ export const ROLES_KEY = 'roles'
  * @Roles(Role.ADMIN)
  *
  * // Multiple roles
- * @Roles(Role.SELLER, Role.ADMIN)
+ * @Roles(Role.BUYER, Role.ADMIN)
  */
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles)

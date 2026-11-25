@@ -9,7 +9,6 @@ export interface RecommendedProduct {
   description: string
   categoryId: number | null
   brandId: number | null
-  sellerId: string | null
   minPrice: number | null
   maxPrice: number | null
   avgRating: number | null
@@ -48,7 +47,6 @@ export class RecommendationRepository {
           p.description,
           p.category_id as "categoryId",
           p.brand_id as "brandId",
-          p.seller_id as "sellerId",
           MIN(pv.price) as "minPrice",
           MAX(pv.price) as "maxPrice",
           AVG(r.rating)::float as "avgRating",
@@ -147,7 +145,6 @@ export class RecommendationRepository {
         p.description,
         p.category_id as "categoryId",
         p.brand_id as "brandId",
-        p.seller_id as "sellerId",
         MIN(pv.price) as "minPrice",
         MAX(pv.price) as "maxPrice",
         AVG(r.rating)::float as "avgRating",
@@ -181,7 +178,6 @@ export class RecommendationRepository {
           p.description,
           p.category_id as "categoryId",
           p.brand_id as "brandId",
-          p.seller_id as "sellerId",
           MIN(pv.price) as "minPrice",
           MAX(pv.price) as "maxPrice",
           AVG(r.rating)::float as "avgRating",

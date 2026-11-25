@@ -1,5 +1,12 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable
+} from '@nestjs/common'
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs'
+import { Role } from '@prisma/client'
 
 import { GetOrderQuery } from './get-order.query'
 import { IOrderRepository } from '../../domain/ports/i-order.repository'
@@ -47,6 +54,14 @@ export class GetOrderHandler implements IQueryHandler<GetOrderQuery, OrderDto> {
 
     if (!order) {
       throw new HttpException('Order not found', HttpStatus.NOT_FOUND)
+    }
+
+    if (
+      query.requesterRole &&
+      query.requesterRole !== Role.ADMIN &&
+      order.userId !== query.requesterBuyerId
+    ) {
+      throw new ForbiddenException('You cannot access this order')
     }
 
     return {

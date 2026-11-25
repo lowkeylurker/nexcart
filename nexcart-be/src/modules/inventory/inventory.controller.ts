@@ -34,7 +34,7 @@ export class InventoryController {
   }
 
   @Post()
-  @Roles(Role.SELLER, Role.ADMIN)
+  @Roles(Role.ADMIN)
   async createInventoryItem(@Body() dto: CreateInventoryItemDto) {
     const command = new CreateInventoryItemCommand(
       dto.productId,
@@ -54,7 +54,7 @@ export class InventoryController {
   }
 
   @Post('reserve')
-  @Roles(Role.SELLER, Role.ADMIN)
+  @Roles(Role.ADMIN)
   async reserveStock(@Body() dto: ReserveStockDto) {
     const command = new ReserveStockCommand(dto.sku, dto.amount, dto.reason)
     await this.commandBus.execute(command)
@@ -62,7 +62,7 @@ export class InventoryController {
   }
 
   @Post('release')
-  @Roles(Role.SELLER, Role.ADMIN)
+  @Roles(Role.ADMIN)
   async releaseStock(@Body() dto: ReleaseStockDto) {
     const command = new ReleaseStockCommand(dto.sku, dto.amount, dto.reason)
     await this.commandBus.execute(command)
@@ -70,7 +70,7 @@ export class InventoryController {
   }
 
   @Post('confirm-sale')
-  @Roles(Role.SELLER, Role.ADMIN)
+  @Roles(Role.ADMIN)
   async confirmSale(@Body() dto: ConfirmSaleDto) {
     const command = new ConfirmSaleCommand(dto.sku, dto.amount, dto.reason)
     await this.commandBus.execute(command)

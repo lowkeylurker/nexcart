@@ -26,14 +26,13 @@ describe('PlaceOrderHandler', () => {
     return cart
   }
 
-  function makePriceMap(entries: Array<[string, string]>) {
+  function makePriceMap(skus = ['SKU-1'], shopId: number | null = 10) {
     const map = new Map()
-    entries.forEach(([sku, sellerId], idx) => {
+    skus.forEach((sku, idx) => {
       map.set(sku, {
         productId: `${idx + 1}`,
         variantId: idx + 1,
-        sellerId,
-        shopId: 10,
+        shopId,
         sku,
         name: `Product ${sku}`,
         price: 100000
@@ -46,6 +45,8 @@ describe('PlaceOrderHandler', () => {
     cart?: Cart | null
     prices?: Map<string, unknown>
     buyer?: unknown
+    activeShop?: { id: number } | null
+    existingIdempotentOrder?: { orderCode: string } | null
     createOrderError?: Error
   }) {
     const saveCartMock = jest.fn().mockResolvedValue(undefined)
@@ -61,8 +62,13 @@ describe('PlaceOrderHandler', () => {
     const createOrderMock = options?.createOrderError
       ? jest.fn().mockRejectedValue(options.createOrderError)
       : jest.fn((order: Order) => Promise.resolve(order))
+    const findByOrderNumberMock = jest.fn().mockResolvedValue({
+      getId: () => '99',
+      getOrderNumber: () => 'ORD-IDEMP-1'
+    })
     const orderRepository = {
-      create: createOrderMock
+      create: createOrderMock,
+      findByOrderNumber: findByOrderNumberMock
     } as unknown as IOrderRepository
 
     const reserveStockMock = jest.fn().mockResolvedValue(undefined)
@@ -75,15 +81,25 @@ describe('PlaceOrderHandler', () => {
     const catalogAdapter = {
       getProductPrices: jest
         .fn()
-        .mockResolvedValue(
-          options?.prices ?? makePriceMap([['SKU-1', 'seller-1']])
-        )
+        .mockResolvedValue(options?.prices ?? makePriceMap(['SKU-1']))
     } as unknown as ICatalogServiceAdapter
 
     const publishEventMock = jest.fn()
     const eventBus = { publish: publishEventMock } as unknown as EventBus
 
     const prisma = {
+      order: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue(options?.existingIdempotentOrder ?? null)
+      },
+      shop: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(
+            options && 'activeShop' in options ? options.activeShop : { id: 10 }
+          )
+      },
       buyer: {
         findFirst: jest.fn().mockResolvedValue(
           options && 'buyer' in options
@@ -122,13 +138,24 @@ describe('PlaceOrderHandler', () => {
     ).rejects.toThrow(HttpException)
   })
 
-  it('rejects multi-seller cart before reserving stock', async () => {
+  it('returns existing order when idempotencyKey matches', async () => {
+    const { handler, reserveStockMock, createOrderMock } = setup({
+      existingIdempotentOrder: { orderCode: 'ORD-IDEMP-1' }
+    })
+
+    const result = await handler.execute(
+      new PlaceOrderCommand('clerk_1', 'cart-1', 'idem-key-1')
+    )
+
+    expect(result.getOrderNumber()).toBe('ORD-IDEMP-1')
+    expect(reserveStockMock).not.toHaveBeenCalled()
+    expect(createOrderMock).not.toHaveBeenCalled()
+  })
+
+  it('rejects when no active single-shop record exists before reserving stock', async () => {
     const { handler, reserveStockMock } = setup({
-      cart: makeCart(['SKU-1', 'SKU-2']),
-      prices: makePriceMap([
-        ['SKU-1', 'seller-1'],
-        ['SKU-2', 'seller-2']
-      ])
+      prices: makePriceMap(['SKU-1'], null),
+      activeShop: null
     })
 
     await expect(

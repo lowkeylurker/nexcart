@@ -48,8 +48,7 @@ export class ClerkIdentityService {
         lastName: clerkUser.lastName ?? undefined,
         avatar: clerkUser.imageUrl ?? undefined,
         role: authContext?.role ?? fallbackRole,
-        buyerId: authContext?.buyerId ?? null,
-        sellerId: authContext?.sellerId ?? null
+        buyerId: authContext?.buyerId ?? null
       }
     } catch (error) {
       if (error instanceof UnauthorizedException) {

@@ -3,7 +3,11 @@ import { User } from '@/types/entities/user'
 
 export const USER_API_PREFIX = '/users'
 
-export const getPublicSellerProfileApi = async (sellerId: string) => {
-  const response = await http.get<User>(`${USER_API_PREFIX}/seller/${sellerId}`)
-  return response.data
+export const getPublicSellerProfileApi = async (_sellerId: string) => {
+  try {
+    const response = await http.get<User>('/store')
+    return response.data
+  } catch {
+    return null
+  }
 }

@@ -71,7 +71,7 @@ export interface ProductListItem extends ProductBase {
   category: Category
   brand: Brand
   product_variants: ProductVariant[]
-  seller: Seller
+  seller?: Seller
 }
 
 export interface Product extends ProductListItem {
@@ -80,5 +80,5 @@ export interface Product extends ProductListItem {
 }
 
 export interface CartProduct extends ProductBase {
-  seller: Seller
+  seller?: Seller
 }

@@ -17,7 +17,6 @@ import { UserController } from './user-controller/user.controller'
 import { UserDomainService } from './user-domain/services/user-domain.service'
 import { BuyerAddressRepository } from './user-infrastructure/repositories/buyer-address.repository'
 import { BuyerRepository } from './user-infrastructure/repositories/buyer.repository'
-import { SellerRepository } from './user-infrastructure/repositories/seller.repository'
 import { UserRepository } from './user-infrastructure/repositories/user.repository'
 
 const CommandHandlers = [SyncUserHandler, CreateAddressHandler]
@@ -34,19 +33,13 @@ const CommandHandlers = [SyncUserHandler, CreateAddressHandler]
     ClerkIdentityService,
     ClerkAuthGuard,
     ...CommandHandlers,
-    // Domain
     UserDomainService,
-    // Application
     UserApplicationService,
     UserEntityToReadModelMapper,
-    // Infrastructure
     UserRepository,
     BuyerRepository,
-    SellerRepository,
     BuyerAddressRepository,
-    // UI
     ReadModelToResponseMapper,
-    // Export as interface tokens
     {
       provide: 'IUserApplicationService',
       useClass: UserApplicationService
@@ -60,10 +53,6 @@ const CommandHandlers = [SyncUserHandler, CreateAddressHandler]
       useClass: BuyerRepository
     },
     {
-      provide: 'ISellerRepository',
-      useClass: SellerRepository
-    },
-    {
       provide: 'IBuyerAddressRepository',
       useClass: BuyerAddressRepository
     }
@@ -74,11 +63,9 @@ const CommandHandlers = [SyncUserHandler, CreateAddressHandler]
     'IUserApplicationService',
     'IUserRepository',
     'IBuyerRepository',
-    'ISellerRepository',
     'IBuyerAddressRepository',
     UserRepository,
     BuyerRepository,
-    SellerRepository,
     BuyerAddressRepository
   ]
 })

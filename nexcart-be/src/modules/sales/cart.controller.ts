@@ -60,9 +60,15 @@ export class CartController {
   async updateCartItem(
     @Param('cartId') cartId: string,
     @Param('sku') sku: string,
-    @Body() dto: UpdateCartItemDto
+    @Body() dto: UpdateCartItemDto,
+    @User() user: AuthenticatedUser
   ) {
-    const command = new UpdateCartItemCommand(cartId, sku, dto.quantity)
+    const command = new UpdateCartItemCommand(
+      cartId,
+      sku,
+      dto.quantity,
+      requireClerkId(user)
+    )
     await this.commandBus.execute(command)
     return { message: 'Cart item updated successfully' }
   }
@@ -70,9 +76,10 @@ export class CartController {
   @Delete(':cartId/items/:sku')
   async removeFromCart(
     @Param('cartId') cartId: string,
-    @Param('sku') sku: string
+    @Param('sku') sku: string,
+    @User() user: AuthenticatedUser
   ) {
-    const command = new RemoveFromCartCommand(cartId, sku)
+    const command = new RemoveFromCartCommand(cartId, sku, requireClerkId(user))
     await this.commandBus.execute(command)
     return { message: 'Item removed from cart successfully' }
   }

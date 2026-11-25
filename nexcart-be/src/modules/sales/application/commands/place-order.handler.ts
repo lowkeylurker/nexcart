@@ -41,6 +41,18 @@ export class PlaceOrderHandler
   ) {}
 
   async execute(command: PlaceOrderCommand): Promise<Order> {
+    if (command.idempotencyKey && this.prisma.order?.findUnique) {
+      const existing = await this.prisma.order.findUnique({
+        where: { idempotencyKey: command.idempotencyKey }
+      })
+      if (existing) {
+        const mapped = await this.orderRepository.findByOrderNumber(
+          existing.orderCode
+        )
+        if (mapped) return mapped
+      }
+    }
+
     // 1. Load and validate Cart
     const cart = await this.cartRepository.findById(command.cartId)
     if (!cart) {
@@ -55,7 +67,7 @@ export class PlaceOrderHandler
       throw new HttpException('Cart is empty', HttpStatus.BAD_REQUEST)
     }
 
-    // 2. Resolve Catalog metadata and enforce single-seller cart
+    // 2. Resolve Catalog prices and singleton active Shop
     const skus = cart.getItems().map((item) => item.getSku())
     const productPrices = await this.catalogAdapter.getProductPrices(skus)
 
@@ -65,20 +77,18 @@ export class PlaceOrderHandler
       }
     }
 
-    const sellerIds = new Set(
-      Array.from(productPrices.values()).map((info) => info.sellerId)
-    )
-    if (sellerIds.size > 1) {
-      throw new BadRequestException(
-        'Order placement is limited to a single seller per order'
-      )
-    }
-
     const firstInfo = productPrices.values().next().value!
-    if (!firstInfo.shopId) {
-      throw new BadRequestException(
-        `No active shop found for seller ${firstInfo.sellerId}`
-      )
+    let shopId = firstInfo.shopId
+    if (!shopId && this.prisma.shop?.findFirst) {
+      const activeShop = await this.prisma.shop.findFirst({
+        where: { isDeleted: false },
+        orderBy: { id: 'asc' },
+        select: { id: true }
+      })
+      shopId = activeShop?.id ?? null
+    }
+    if (!shopId) {
+      throw new BadRequestException('No active store found for order placement')
     }
 
     // 3. Resolve Buyer and owned delivery Address
@@ -135,12 +145,12 @@ export class PlaceOrderHandler
         productPrices,
         {
           buyerId: buyer.id,
-          sellerId: firstInfo.sellerId,
-          shopId: firstInfo.shopId,
+          shopId,
           buyerAddressId: selectedAddress.id,
           shippingMethod: command.shippingMethod ?? ShippingMethod.GHN,
           shippingFee: command.shippingFee ?? 0,
-          note: command.note
+          note: command.note,
+          idempotencyKey: command.idempotencyKey
         }
       )
 

@@ -1,6 +1,6 @@
-# Chat (Buyer–Seller Messaging)
+# Chat (Buyer–Store Messaging)
 
-Covers buyer–seller conversations, message persistence, read receipts, and real-time Socket.IO messaging (`/chat` namespace) across `nexcart-be/` and `nexcart-fe/`.
+Covers buyer–store conversations, message persistence, read receipts, and real-time Socket.IO messaging (`/chat` namespace) across `nexcart-be/` and `nexcart-fe/`.
 
 ## Requirements
 
@@ -49,7 +49,7 @@ Evidence: `nexcart-be/src/modules/chat/chat.controller.ts`, `nexcart-be/src/modu
 ## Flow
 
 1. **HTTP API (`@Controller('chat')`)**: `ChatController` delegates all database orchestration and authorization checks to `ChatDomainService` (no direct `PrismaService` injection in the controller):
-   - `GET /chat/conversations`: `ChatDomainService.listUserConversations` lists buyer/seller conversations with latest message and batched `prisma.message.groupBy` unread counts (`limit` clamped 1..50).
+   - `GET /chat/conversations`: `ChatDomainService.listUserConversations` resolves user participation (`Buyer` ID plus all active `shopIds` when user `role === Role.ADMIN`) and lists conversations with latest message and batched `prisma.message.groupBy` unread counts (`limit` clamped 1..50).
    - `POST /chat/conversations`: `ChatDomainService.initiateConversation` verifies buyer profile and shop existence, then gets or creates the unique `(buyerId, shopId)` conversation.
    - `GET /chat/conversations/:id` & `GET /chat/conversations/:id/messages`: `ChatDomainService.getConversationForUser` / `getConversationMessagesForUser` verify participant access, return chronological messages (`limit` clamped 1..100, optional `before` cursor), and mark unread messages from other senders as read.
    - `POST /chat/conversations/:id/messages`: `ChatDomainService.sendHttpMessage` verifies participant access and persists the message via `addMessage`; `ChatController` emits `new_message` to `conversation-${id}`.
@@ -57,7 +57,7 @@ Evidence: `nexcart-be/src/modules/chat/chat.controller.ts`, `nexcart-be/src/modu
 2. **WebSocket Gateway (`namespace: '/chat'`, `@UseGuards(WsAuthGuard)`)**:
    - Connection lifecycle tracks `onlineUsers`, joins `user-${userId}`, and broadcasts `user_online` / `user_offline`.
    - Inbound events: `subscribe_conversation`, `unsubscribe_conversation`, `send_message`, `typing` (broadcasts `typing_status`), and `mark_read` (marks unread messages read and broadcasts `messages_read`).
-3. **Frontend callers**: `nexcart-fe/src/components/features/chat/chat-widget.tsx` uses `useChat` (`nexcart-fe/src/features/chat/useChat.ts`); `chat-now-button.tsx` initiates conversations and sends `PRODUCT_CARD` + greeting messages (`/seller/chat` route was pruned).
+3. **Frontend callers**: `nexcart-fe/src/components/features/chat/chat-widget.tsx` uses `useChat` (`nexcart-fe/src/features/chat/useChat.ts`); `chat-now-button.tsx` initiates conversations and sends `PRODUCT_CARD` + greeting messages (`/seller/chat` route was pruned; dedicated Admin chat UI deferred out of MVP).
 
 ## State changes
 

@@ -17,31 +17,26 @@ export class CatalogServiceAdapter implements ICatalogServiceAdapter {
       return priceMap
     }
 
-    const variants = await this.prisma.productVariant.findMany({
-      where: {
-        sku: { in: uniqueSkus },
-        product: { isDeleted: false }
-      },
-      include: {
-        product: {
-          include: {
-            seller: {
-              include: {
-                shops: {
-                  where: { isDeleted: false },
-                  take: 1,
-                  orderBy: { createdAt: 'desc' }
-                }
-              }
-            }
-          }
+    const [variants, defaultShop] = await Promise.all([
+      this.prisma.productVariant.findMany({
+        where: {
+          sku: { in: uniqueSkus },
+          product: { isDeleted: false }
         },
-        shopProductVariants: {
-          take: 1,
-          orderBy: { id: 'asc' }
+        include: {
+          product: true,
+          shopProductVariants: {
+            take: 1,
+            orderBy: { id: 'asc' }
+          }
         }
-      }
-    })
+      }),
+      this.prisma.shop.findFirst({
+        where: { isDeleted: false },
+        orderBy: { id: 'asc' },
+        select: { id: true }
+      })
+    ])
 
     for (const variant of variants) {
       const effectivePrice = Math.max(
@@ -49,14 +44,11 @@ export class CatalogServiceAdapter implements ICatalogServiceAdapter {
         Math.round(variant.price * (1 - (variant.discount || 0) / 100))
       )
       const shopId =
-        variant.shopProductVariants[0]?.shopId ??
-        variant.product.seller?.shops[0]?.id ??
-        null
+        variant.shopProductVariants[0]?.shopId ?? defaultShop?.id ?? null
 
       priceMap.set(variant.sku, {
         productId: variant.product.id.toString(),
         variantId: variant.id,
-        sellerId: variant.product.sellerId,
         shopId,
         sku: variant.sku,
         name: `${variant.product.name} - ${variant.name}`,

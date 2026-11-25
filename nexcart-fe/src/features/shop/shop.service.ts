@@ -10,7 +10,7 @@ import { Shop } from '@/types/entities/shop'
 import type { ProductListItem } from '@/types/entities/product'
 import type { User } from '@/types/entities/user'
 
-export const SHOP_API_PREFIX = '/shops'
+export const SHOP_API_PREFIX = '/store'
 
 // ============ Types ============
 
@@ -75,12 +75,10 @@ export const addNewShopApi = async (data: AddShopFormSchemaType) => {
  * Get public shop profile by seller ID
  */
 export const getShopPublicProfileApi = async (
-  sellerId: string
+  _sellerId: string
 ): Promise<ShopPublicProfile | null> => {
   try {
-    const response = await http.get<ShopPublicProfile>(
-      `${SHOP_API_PREFIX}/public/${sellerId}`
-    )
+    const response = await http.get<ShopPublicProfile>(SHOP_API_PREFIX)
     return response.data
   } catch {
     return null

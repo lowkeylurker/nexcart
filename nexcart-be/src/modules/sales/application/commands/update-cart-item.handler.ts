@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Inject,
@@ -24,6 +25,10 @@ export class UpdateCartItemHandler
     const cart = await this.cartRepository.findById(command.cartId)
     if (!cart) {
       throw new HttpException('Cart not found', HttpStatus.NOT_FOUND)
+    }
+
+    if (command.userId && cart.getUserId() !== command.userId) {
+      throw new ForbiddenException('You do not own this cart')
     }
 
     try {

@@ -81,7 +81,7 @@ Evidence: `nexcart-be/src/modules/recommendation/infrastructure/recommendation.r
 
 - All `/ai/*` and `/recommendations/*` endpoints are marked `@Public()`.
 - `ForYouRecommendationsDto` requires `recentIds` (integer array) and optional positive integer `limit <= 20` (default `8`); `GET /recommendations/similar/:productId` validates integer `productId` via `ParseIntPipe`.
-- `RecommendationRepository` aggregates non-deleted variant reviews (`LEFT JOIN reviews r ON pv.id = r.product_variant_id AND r.is_deleted = false`) across `findSimilarByVector`, `fallbackByCategoryOrBrand`, and `getBestSellers`.
+- `RecommendationRepository` aggregates non-deleted variant reviews (`LEFT JOIN reviews r ON pv.id = r.product_variant_id AND r.is_deleted = false`) across single-shop `Product` rows (without `seller_id` columns) in `findSimilarByVector`, `fallbackByCategoryOrBrand`, and `getBestSellers`.
 
 ## Error paths
 

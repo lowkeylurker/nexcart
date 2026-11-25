@@ -5,12 +5,12 @@ import { Money } from '../value-objects/money.vo'
 
 export interface OrderPersistenceMetadata {
   buyerId: string
-  sellerId: string
   shopId: number
   buyerAddressId: number
   shippingMethod: ShippingMethod
   shippingFee: number
   note?: string
+  idempotencyKey?: string
 }
 
 export enum OrderStatus {

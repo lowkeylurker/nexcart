@@ -15,10 +15,3 @@ export function requireUserId(user?: AuthenticatedUser): string {
   }
   return user.userId
 }
-
-export function requireSellerId(user?: AuthenticatedUser): string {
-  if (!user?.sellerId) {
-    throw new ForbiddenException('Seller profile not found')
-  }
-  return user.sellerId
-}

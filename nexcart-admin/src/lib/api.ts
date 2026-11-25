@@ -1,7 +1,14 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
-import { getCookie, deleteCookie } from "cookies-next";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+
+type TokenGetter = () => Promise<string | null>;
+
+let tokenGetter: TokenGetter | null = null;
+
+export function registerClerkTokenGetter(getter: TokenGetter | null) {
+  tokenGetter = getter;
+}
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -11,42 +18,43 @@ export const api = axios.create({
   timeout: 30000,
 });
 
-// Request interceptor - Attach Authorization token
 api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    // Get token from cookies (works in both client and server with cookies-next)
-    const token = getCookie("admin_token");
-
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-  },
-  (error: AxiosError) => {
-    return Promise.reject(error);
-  },
-);
-
-// Response interceptor - Handle 401 Unauthorized
-api.interceptors.response.use(
-  (response) => response,
-  (error: AxiosError) => {
-    if (error.response?.status === 401) {
-      // Clear the auth cookie
-      deleteCookie("admin_token");
-
-      // Only redirect if we're on the client side
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
+  async (config: InternalAxiosRequestConfig) => {
+    if (tokenGetter) {
+      const token = await tokenGetter();
+      if (token && config.headers) {
+        config.headers.Authorization = `Bearer ${token}`;
       }
     }
+    return config;
+  },
+  (error: AxiosError) => Promise.reject(error),
+);
 
+api.interceptors.response.use(
+  (response) => {
+    if (
+      response.data &&
+      typeof response.data === "object" &&
+      "status" in response.data &&
+      "data" in response.data
+    ) {
+      response.data = response.data.data;
+    }
+    return response;
+  },
+  (error: AxiosError) => {
+    if (
+      error.response?.status === 401 &&
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/login")
+    ) {
+      window.location.href = "/login";
+    }
     return Promise.reject(error);
   },
 );
 
-// API helper functions
 export const apiGet = <T>(url: string, params?: Record<string, unknown>) =>
   api.get<T>(url, { params });
 

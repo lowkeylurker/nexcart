@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import { Albert_Sans, JetBrains_Mono } from "next/font/google";
 import { AntdProvider } from "@/lib/AntdRegistry";
 import { QueryProvider } from "@/providers";
@@ -27,12 +28,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${albertSans.variable} ${jetbrainsMono.variable}`}>
-        <QueryProvider>
-          <AntdProvider>{children}</AntdProvider>
-        </QueryProvider>
-      </body>
-    </html>
+    <ClerkProvider signInUrl="/login" afterSignOutUrl="/login">
+      <html lang="en">
+        <body className={`${albertSans.variable} ${jetbrainsMono.variable}`}>
+          <QueryProvider>
+            <AntdProvider>{children}</AntdProvider>
+          </QueryProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }

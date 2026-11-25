@@ -132,9 +132,6 @@ model Coupon {
   minPrice    Int?       @map("min_price")
   startDate   DateTime   @map("start_date")
 
-  seller   Seller? @relation(fields: [sellerId], references: [id])
-  sellerId String? @map("seller_id") @db.Uuid
-
   products   CouponProduct[]
   users      CouponUser[]
   orders     Order[]
@@ -210,6 +207,7 @@ model Order {
   finalPrice     Int            @map("final_price")
   isDeleted      Boolean        @default(false) @map("is_deleted")
   orderCode      String         @unique @map("order_code")
+  idempotencyKey String?        @unique @map("idempotency_key")
   shippingFee    Int            @default(0) @map("shipping_fee")
   shippingMethod ShippingMethod @map("shipping_method")
   updatedAt      DateTime       @updatedAt @map("updated_at")
@@ -223,9 +221,6 @@ model Order {
   coupon   Coupon? @relation(fields: [couponId], references: [id])
   couponId Int?    @map("coupon_id")
 
-  seller   Seller @relation(fields: [sellerId], references: [id])
-  sellerId String @map("seller_id") @db.Uuid
-
   shop   Shop @relation(fields: [shopId], references: [id])
   shopId Int  @map("shop_id")
 
@@ -233,7 +228,6 @@ model Order {
   payment    Payment?
 
   @@index([buyerId])
-  @@index([sellerId])
   @@index([shopId])
   @@map("orders")
 }
@@ -335,17 +329,12 @@ model Product {
   category   Category @relation(fields: [categoryId], references: [id])
   categoryId Int      @map("category_id")
 
-  seller   Seller @relation(fields: [sellerId], references: [id])
-  sellerId String @map("seller_id") @db.Uuid
-
   couponProducts  CouponProduct[]
   specifications  ProductSpecification[]
   productVariants ProductVariant[]
   wishLists       Wishlist[]
-  videoReviews    VideoReview[]
   embedding       ProductEmbedding?
 
-  @@index([sellerId])
   @@index([categoryId])
   @@index([brandId])
   @@index([rating, categoryId, brandId])
@@ -447,22 +436,21 @@ model Report {
 model Shop {
   id Int @id @default(autoincrement())
 
-  phone  String
-  status ShopStatus @default(PENDING)
+  name        String     @default("NexCart Badminton")
+  description String?
+  logoUrl     String?    @map("logo_url")
+  phone       String
+  status      ShopStatus @default(ACTIVE)
 
   createdAt DateTime @default(now()) @map("created_at")
   isDeleted Boolean  @default(false) @map("is_deleted")
   updatedAt DateTime @updatedAt @map("updated_at")
-
-  seller   Seller @relation(fields: [sellerId], references: [id])
-  sellerId String @map("seller_id") @db.Uuid
 
   address             Address?
   conversations       Conversation[]
   orders              Order[]
   shopProductVariants ShopProductVariant[]
 
-  @@index([sellerId])
   @@map("shops")
 }
 
@@ -506,10 +494,6 @@ model User {
   otps                  Otp[]
   reportReceiverReports Report[]       @relation("report_receiver")
   reportSenderReports   Report[]       @relation("report_sender")
-  seller                Seller?
-  videoReviews          VideoReview[]
-  comments              Comment[]
-  reactions             Reaction[]
 
   @@map("users")
 }
@@ -531,29 +515,6 @@ model Buyer {
   wishlists     Wishlist[]
 
   @@map("buyers")
-}
-
-model Seller {
-  id String @id @default(uuid()) @db.Uuid
-
-  score         Int?
-  foundedDate   DateTime @default(now())
-  description   String?
-  name          String?
-  coverPhoto    String?  @map("cover_photo")
-  facebookLink  String?  @map("facebook_link")
-  instagramLink String?  @map("instagram_link")
-  twitterLink   String?  @map("twitter_link")
-
-  user   User   @relation(fields: [userId], references: [id])
-  userId String @unique @map("user_id") @db.Uuid
-
-  coupons  Coupon[]
-  orders   Order[]
-  products Product[]
-  shops    Shop[]
-
-  @@map("sellers")
 }
 
 model Wishlist {
@@ -634,7 +595,6 @@ enum OtpPurpose {
 
 enum Role {
   BUYER
-  SELLER
   ADMIN
 }
 
@@ -773,89 +733,6 @@ enum StockTransactionType {
   RESERVED
   SOLD
   RELEASED
-}
-
-// ==================== Social Module ====================
-
-enum VideoReviewStatus {
-  PROCESSING
-  PUBLISHED
-  BANNED
-}
-
-enum CommentTargetType {
-  VIDEO
-  PRODUCT
-}
-
-enum ReactionTargetType {
-  VIDEO
-  COMMENT
-}
-
-enum ReactionType {
-  LIKE
-}
-
-model VideoReview {
-  id           String            @id @default(uuid()) @db.Uuid
-  userId       String            @map("user_id") @db.Uuid
-  productId    Int               @map("product_id")
-  caption      String?           @db.VarChar(500)
-  videoUrl     String            @map("video_url")
-  thumbnailUrl String            @map("thumbnail_url")
-  storageKey   String            @map("storage_key")
-  duration     Int
-  status       VideoReviewStatus @default(PROCESSING)
-  viewCount    Int               @default(0) @map("view_count")
-  createdAt    DateTime          @default(now()) @map("created_at")
-  updatedAt    DateTime          @updatedAt @map("updated_at")
-
-  user     User      @relation(fields: [userId], references: [id])
-  product  Product   @relation(fields: [productId], references: [id])
-  comments Comment[]
-
-  @@index([userId])
-  @@index([productId])
-  @@index([status])
-  @@index([createdAt(sort: Desc)])
-  @@map("video_reviews")
-}
-
-model Comment {
-  id         String            @id @default(uuid()) @db.Uuid
-  userId     String            @map("user_id") @db.Uuid
-  targetId   String            @map("target_id") @db.Uuid
-  targetType CommentTargetType @map("target_type")
-  content    String            @db.VarChar(1000)
-  parentId   String?           @map("parent_id") @db.Uuid
-  createdAt  DateTime          @default(now()) @map("created_at")
-  updatedAt  DateTime          @updatedAt @map("updated_at")
-
-  user        User         @relation(fields: [userId], references: [id])
-  parent      Comment?     @relation("CommentReplies", fields: [parentId], references: [id])
-  replies     Comment[]    @relation("CommentReplies")
-  videoReview VideoReview? @relation(fields: [targetId], references: [id], map: "comment_video_review_fk")
-
-  @@index([targetId, targetType])
-  @@index([userId])
-  @@index([parentId])
-  @@index([createdAt(sort: Desc)])
-  @@map("comments")
-}
-
-model Reaction {
-  userId     String             @map("user_id") @db.Uuid
-  targetId   String             @map("target_id")
-  targetType ReactionTargetType @map("target_type")
-  type       ReactionType       @default(LIKE)
-  createdAt  DateTime           @default(now()) @map("created_at")
-
-  user User @relation(fields: [userId], references: [id])
-
-  @@id([userId, targetId, targetType])
-  @@index([targetId, targetType])
-  @@map("reactions")
 }
 
 // RAG Chatbot - Product Embeddings for vector similarity search

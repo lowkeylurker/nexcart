@@ -3,7 +3,6 @@ import { Expose, Type } from 'class-transformer'
 
 import { BuyerMinimalResponseDto } from '~/common/dtos/buyer-response.dto'
 import { OrderItemResponseDto } from '~/common/dtos/order-item-response.dto'
-import { SellerMinimalResponseDto } from '~/common/dtos/seller-response.dto'
 import { ShopResponseDto } from '~/common/dtos/shop-response.dto'
 
 export class OrderResponseDto {
@@ -34,10 +33,6 @@ export class OrderResponseDto {
   @Expose()
   @Type(() => BuyerMinimalResponseDto)
   buyer: BuyerMinimalResponseDto
-
-  @Expose()
-  @Type(() => SellerMinimalResponseDto)
-  seller: SellerMinimalResponseDto
 
   @Expose()
   @Type(() => ShopResponseDto)

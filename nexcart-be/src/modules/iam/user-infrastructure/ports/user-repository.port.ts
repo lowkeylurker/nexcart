@@ -7,7 +7,25 @@ export interface AuthUserContext {
   userId: string
   role: Role
   buyerId: string | null
-  sellerId: string | null
+}
+
+export interface ListUsersParams {
+  role?: Role
+  search?: string
+  page: number
+  limit: number
+}
+
+export interface AdminUserSummary {
+  id: string
+  clerkId: string
+  email: string
+  name: string | null
+  phone: string | null
+  avatar: string | null
+  role: Role
+  createdAt: Date
+  orderCount: number
 }
 
 export interface IUserRepository {
@@ -16,6 +34,10 @@ export interface IUserRepository {
   findByEmail(email: string): Promise<User | null>
   findByClerkId(clerkId: string): Promise<User | null>
   findAuthContextByClerkId(clerkId: string): Promise<AuthUserContext | null>
+  findManyPaginated(
+    params: ListUsersParams
+  ): Promise<{ users: AdminUserSummary[]; total: number }>
+  updateRole(userId: string, role: Role): Promise<AdminUserSummary | null>
   getNotificationPreferences(userId: string): Promise<NotificationPreferences>
   updateNotificationPreferences(
     userId: string,

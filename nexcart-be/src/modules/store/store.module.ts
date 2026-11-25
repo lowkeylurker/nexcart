@@ -2,15 +2,14 @@ import { Module } from '@nestjs/common'
 import { CqrsModule } from '@nestjs/cqrs'
 import { PrismaService } from 'prisma/prisma.service'
 
-import { CreateShopHandler } from './application/commands/create-shop.handler'
-import { GetPublicShopProfileHandler } from './application/queries/get-public-shop-profile.handler'
-import { ListShopsHandler } from './application/queries/list-shops.handler'
+import { UpdateStoreHandler } from './application/commands/update-store.handler'
+import { GetStoreHandler } from './application/queries/get-store.handler'
 import { StoreController } from './store.controller'
 
 import { IamModule } from '~/modules/iam/iam.module'
 
-const CommandHandlers = [CreateShopHandler]
-const QueryHandlers = [ListShopsHandler, GetPublicShopProfileHandler]
+const CommandHandlers = [UpdateStoreHandler]
+const QueryHandlers = [GetStoreHandler]
 
 @Module({
   imports: [CqrsModule, IamModule],

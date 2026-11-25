@@ -1,201 +1,199 @@
-'use client';
+"use client";
 
-import { Row, Col, Card, Statistic, Typography, Table, Tag, Space } from 'antd';
+import { useQuery } from "@tanstack/react-query";
+import { Row, Col, Card, Statistic, Typography, Table, Tag, Alert, Spin } from "antd";
 import {
-  DollarOutlined,
+  WalletOutlined,
   ShoppingCartOutlined,
   UserOutlined,
-  ShopOutlined,
-  ArrowUpOutlined,
-  ArrowDownOutlined,
-} from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
+  ShoppingOutlined,
+} from "@ant-design/icons";
+import type { ColumnsType } from "antd/es/table";
+import Link from "next/link";
+import { api } from "@/lib/api";
 
 const { Title, Text } = Typography;
 
-// Mock data for recent orders
-interface RecentOrder {
-  key: string;
-  orderId: string;
-  customer: string;
-  amount: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-  date: string;
+interface RecentOrderItem {
+  id: number;
+  orderCode: string;
+  customerName: string;
+  customerEmail: string;
+  finalPrice: number;
+  status: string;
+  shippingMethod: string;
+  createdAt: string;
 }
 
-const recentOrders: RecentOrder[] = [
-  {
-    key: '1',
-    orderId: 'ORD-001',
-    customer: 'John Doe',
-    amount: 299.99,
-    status: 'delivered',
-    date: '2026-01-31',
-  },
-  {
-    key: '2',
-    orderId: 'ORD-002',
-    customer: 'Jane Smith',
-    amount: 149.50,
-    status: 'shipped',
-    date: '2026-01-30',
-  },
-  {
-    key: '3',
-    orderId: 'ORD-003',
-    customer: 'Bob Wilson',
-    amount: 89.99,
-    status: 'processing',
-    date: '2026-01-30',
-  },
-  {
-    key: '4',
-    orderId: 'ORD-004',
-    customer: 'Alice Brown',
-    amount: 459.00,
-    status: 'pending',
-    date: '2026-01-29',
-  },
-  {
-    key: '5',
-    orderId: 'ORD-005',
-    customer: 'Charlie Davis',
-    amount: 199.99,
-    status: 'cancelled',
-    date: '2026-01-28',
-  },
-];
+interface AdminStatsResponse {
+  totalRevenue: number;
+  totalOrders: number;
+  pendingOrders: number;
+  confirmedOrders: number;
+  shippingOrders: number;
+  completedOrders: number;
+  totalCustomers: number;
+  totalProducts: number;
+  recentOrders: RecentOrderItem[];
+}
 
-const statusColors: Record<RecentOrder['status'], string> = {
-  pending: 'orange',
-  processing: 'blue',
-  shipped: 'cyan',
-  delivered: 'green',
-  cancelled: 'red',
+const statusColors: Record<string, string> = {
+  PENDING: "orange",
+  CONFIRMED: "blue",
+  SHIPPING: "cyan",
+  SUCCESS: "green",
+  FAIL: "red",
+  CANCELLED: "default",
 };
 
-const orderColumns: ColumnsType<RecentOrder> = [
+const orderColumns: ColumnsType<RecentOrderItem> = [
   {
-    title: 'Order ID',
-    dataIndex: 'orderId',
-    key: 'orderId',
-    render: (text) => <Text strong>{text}</Text>,
-  },
-  {
-    title: 'Customer',
-    dataIndex: 'customer',
-    key: 'customer',
-  },
-  {
-    title: 'Amount',
-    dataIndex: 'amount',
-    key: 'amount',
-    render: (amount) => `$${amount.toFixed(2)}`,
-  },
-  {
-    title: 'Status',
-    dataIndex: 'status',
-    key: 'status',
-    render: (status: RecentOrder['status']) => (
-      <Tag color={statusColors[status]}>{status.toUpperCase()}</Tag>
+    title: "Order Code",
+    dataIndex: "orderCode",
+    key: "orderCode",
+    render: (code: string) => (
+      <Text strong style={{ fontFamily: "var(--font-jetbrains-mono)" }}>
+        {code}
+      </Text>
     ),
   },
   {
-    title: 'Date',
-    dataIndex: 'date',
-    key: 'date',
+    title: "Customer",
+    dataIndex: "customerName",
+    key: "customerName",
+    render: (name: string, record) => (
+      <div>
+        <Text strong>{name}</Text>
+        <br />
+        <Text type="secondary" style={{ fontSize: 12 }}>
+          {record.customerEmail}
+        </Text>
+      </div>
+    ),
+  },
+  {
+    title: "Shipping",
+    dataIndex: "shippingMethod",
+    key: "shippingMethod",
+    render: (method: string) => <Tag>{method}</Tag>,
+  },
+  {
+    title: "Total (VND)",
+    dataIndex: "finalPrice",
+    key: "finalPrice",
+    render: (amount: number) => (
+      <Text style={{ fontFamily: "var(--font-jetbrains-mono)" }}>
+        {Number(amount || 0).toLocaleString("vi-VN")}đ
+      </Text>
+    ),
+  },
+  {
+    title: "Status",
+    dataIndex: "status",
+    key: "status",
+    render: (status: string) => (
+      <Tag color={statusColors[status] || "default"}>{status}</Tag>
+    ),
+  },
+  {
+    title: "Created",
+    dataIndex: "createdAt",
+    key: "createdAt",
+    render: (date: string) => new Date(date).toLocaleDateString("vi-VN"),
   },
 ];
 
 export default function DashboardPage() {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["admin-dashboard-stats"],
+    queryFn: async () => {
+      const res = await api.get<AdminStatsResponse>("/orders/admin/stats");
+      return res.data;
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div style={{ padding: 48, textAlign: "center" }}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
   return (
     <div>
-      <Title level={3} style={{ marginBottom: 24 }}>
-        Dashboard
-      </Title>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 24,
+        }}
+      >
+        <Title level={3} style={{ margin: 0 }}>
+          Store Overview
+        </Title>
+        <Link href="/orders">Manage Orders →</Link>
+      </div>
 
-      {/* Statistics Cards */}
-      <Row gutter={[24, 24]} style={{ marginBottom: 24 }}>
+      {isError && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 24 }}
+          title="Không tải được thống kê từ Backend. Kiểm tra kết nối API và quyền ADMIN."
+        />
+      )}
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} sm={12} lg={6}>
-          <Card hoverable>
+          <Card>
             <Statistic
-              title="Total Sales"
-              value={125680}
-              precision={2}
-              prefix={<DollarOutlined style={{ color: '#464b9f' }} />}
-              valueStyle={{ color: '#464b9f' }}
-              suffix={
-                <Space style={{ fontSize: 14 }}>
-                  <ArrowUpOutlined style={{ color: '#52c41a' }} />
-                  <Text type="success" style={{ fontSize: 14 }}>
-                    12.5%
-                  </Text>
-                </Space>
-              }
+              title="Total Revenue (Active & Completed)"
+              value={data?.totalRevenue ?? 0}
+              suffix="đ"
+              prefix={<WalletOutlined style={{ color: "#0c1738" }} />}
             />
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card hoverable>
+          <Card>
             <Statistic
-              title="New Orders"
-              value={1428}
-              prefix={<ShoppingCartOutlined style={{ color: '#854c9d' }} />}
-              valueStyle={{ color: '#854c9d' }}
-              suffix={
-                <Space style={{ fontSize: 14 }}>
-                  <ArrowUpOutlined style={{ color: '#52c41a' }} />
-                  <Text type="success" style={{ fontSize: 14 }}>
-                    8.2%
-                  </Text>
-                </Space>
-              }
+              title="Total Orders (COD)"
+              value={data?.totalOrders ?? 0}
+              prefix={<ShoppingCartOutlined style={{ color: "#0c1738" }} />}
+            />
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              Pending: {data?.pendingOrders ?? 0} · Shipping:{" "}
+              {data?.shippingOrders ?? 0}
+            </Text>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card>
+            <Statistic
+              title="Registered Customers"
+              value={data?.totalCustomers ?? 0}
+              prefix={<UserOutlined style={{ color: "#0c1738" }} />}
             />
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card hoverable>
+          <Card>
             <Statistic
-              title="Total Customers"
-              value={8846}
-              prefix={<UserOutlined style={{ color: '#1890ff' }} />}
-              valueStyle={{ color: '#1890ff' }}
-              suffix={
-                <Space style={{ fontSize: 14 }}>
-                  <ArrowUpOutlined style={{ color: '#52c41a' }} />
-                  <Text type="success" style={{ fontSize: 14 }}>
-                    5.4%
-                  </Text>
-                </Space>
-              }
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card hoverable>
-            <Statistic
-              title="Active Shops"
-              value={342}
-              prefix={<ShopOutlined style={{ color: '#52c41a' }} />}
-              valueStyle={{ color: '#52c41a' }}
-              suffix={
-                <Space style={{ fontSize: 14 }}>
-                  <ArrowDownOutlined style={{ color: '#ff4d4f' }} />
-                  <Text type="danger" style={{ fontSize: 14 }}>
-                    2.1%
-                  </Text>
-                </Space>
-              }
+              title="Catalog Products"
+              value={data?.totalProducts ?? 0}
+              prefix={<ShoppingOutlined style={{ color: "#0c1738" }} />}
             />
           </Card>
         </Col>
       </Row>
 
-      {/* Recent Orders Table */}
-      <Card title="Recent Orders" style={{ marginBottom: 24 }}>
+      <Card title="Recent COD Orders">
         <Table
           columns={orderColumns}
-          dataSource={recentOrders}
+          dataSource={data?.recentOrders ?? []}
+          rowKey="id"
           pagination={false}
           size="middle"
         />

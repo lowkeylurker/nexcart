@@ -16,7 +16,7 @@ describe('RolesGuard', () => {
 
   it('looks up user by clerkId and rejects mismatched role with ForbiddenException', async () => {
     const reflector = {
-      getAllAndOverride: jest.fn().mockReturnValue([Role.SELLER, Role.ADMIN])
+      getAllAndOverride: jest.fn().mockReturnValue([Role.ADMIN])
     } as unknown as Reflector
     const findByClerkId = jest.fn().mockResolvedValue({
       getRole: () => ({ getValue: () => Role.BUYER })
@@ -33,10 +33,10 @@ describe('RolesGuard', () => {
 
   it('allows access when database role matches required roles', async () => {
     const reflector = {
-      getAllAndOverride: jest.fn().mockReturnValue([Role.SELLER, Role.ADMIN])
+      getAllAndOverride: jest.fn().mockReturnValue([Role.ADMIN])
     } as unknown as Reflector
     const findByClerkId = jest.fn().mockResolvedValue({
-      getRole: () => ({ getValue: () => Role.SELLER })
+      getRole: () => ({ getValue: () => Role.ADMIN })
     })
     const userRepo = { findByClerkId } as any
 

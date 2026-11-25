@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common'
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs'
+import { Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { GetProductDetailsQuery } from './get-product-details.query'
@@ -42,10 +43,6 @@ export interface ProductDetailsDto {
     name: string
     slug: string
   }
-  seller: {
-    id: string
-    name: string | null
-  }
   variants: ProductVariantDto[]
   specifications?: Array<{
     field: string
@@ -61,7 +58,7 @@ export class GetProductDetailsHandler
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(query: GetProductDetailsQuery): Promise<ProductDetailsDto> {
-    const where: any = {
+    const where: Prisma.ProductWhereInput = {
       isDeleted: false
     }
 
@@ -75,24 +72,10 @@ export class GetProductDetailsHandler
       where,
       include: {
         category: {
-          select: {
-            id: true,
-            name: true,
-            slug: true
-          }
+          select: { id: true, name: true, slug: true }
         },
         brand: {
-          select: {
-            id: true,
-            name: true,
-            slug: true
-          }
-        },
-        seller: {
-          select: {
-            id: true,
-            name: true
-          }
+          select: { id: true, name: true, slug: true }
         },
         productVariants: {
           select: {
@@ -109,10 +92,7 @@ export class GetProductDetailsHandler
           }
         },
         specifications: {
-          select: {
-            field: true,
-            content: true
-          }
+          select: { field: true, content: true }
         }
       }
     })
@@ -135,7 +115,6 @@ export class GetProductDetailsHandler
       sold: product.sold,
       category: product.category,
       brand: product.brand,
-      seller: product.seller,
       variants: product.productVariants.map((v) => ({
         id: v.id,
         sku: v.sku,

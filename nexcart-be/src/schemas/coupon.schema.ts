@@ -11,8 +11,7 @@ export const CouponSchema = z.object({
   start_date: z.date(),
   end_date: z.date(),
   is_active: z.boolean().default(true),
-  deleted_at: z.date(),
-  seller_id: z.number().int()
+  deleted_at: z.date()
 })
 
 export type CouponSchemaType = z.infer<typeof CouponSchema>

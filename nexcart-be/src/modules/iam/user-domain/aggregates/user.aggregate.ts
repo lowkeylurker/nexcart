@@ -80,11 +80,6 @@ export class User {
     return user
   }
 
-  // ✅ Business logic: can user become seller?
-  canBecomeSeller(): boolean {
-    return this.role.isBuyer()
-  }
-
   // ✅ Update profile with validation
   updateProfile(name: string, avatar: string | null): void {
     this.name = name

@@ -7,7 +7,6 @@ export class CreateProductCommand {
     public readonly images: string[],
     public readonly categoryId: number,
     public readonly brandId: number,
-    public readonly sellerId: string,
     public readonly thumbnailUrl: string,
     public readonly sku: string,
     public readonly variants: Array<{
@@ -21,6 +20,7 @@ export class CreateProductCommand {
       length: number
       width: number
       height: number
+      initialStock?: number
     }>
   ) {}
 }
