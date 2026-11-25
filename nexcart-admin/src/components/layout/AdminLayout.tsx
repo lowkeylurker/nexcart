@@ -24,6 +24,7 @@ import {
   TagsOutlined,
   ShopOutlined,
   ShoppingCartOutlined,
+  MessageOutlined,
   UserOutlined,
   TeamOutlined,
   SettingOutlined,
@@ -60,6 +61,7 @@ const menuItems: MenuItem[] = [
     getItem("Brands", "/catalog/brands", <ShopOutlined />),
   ]),
   getItem("Orders", "/orders", <ShoppingCartOutlined />),
+  getItem("Chat", "/chat", <MessageOutlined />),
   getItem("Users", "/users", <TeamOutlined />, [
     getItem("Customers", "/users/customers", <UserOutlined />),
   ]),

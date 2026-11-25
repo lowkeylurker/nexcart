@@ -57,7 +57,7 @@ Evidence: `nexcart-be/src/modules/chat/chat.controller.ts`, `nexcart-be/src/modu
 2. **WebSocket Gateway (`namespace: '/chat'`, `@UseGuards(WsAuthGuard)`)**:
    - Connection lifecycle tracks `onlineUsers`, joins `user-${userId}`, and broadcasts `user_online` / `user_offline`.
    - Inbound events: `subscribe_conversation`, `unsubscribe_conversation`, `send_message`, `typing` (broadcasts `typing_status`), and `mark_read` (marks unread messages read and broadcasts `messages_read`).
-3. **Frontend callers**: `nexcart-fe/src/components/features/chat/chat-widget.tsx` uses `useChat` (`nexcart-fe/src/features/chat/useChat.ts`); `chat-now-button.tsx` initiates conversations and sends `PRODUCT_CARD` + greeting messages (`/seller/chat` route was pruned; dedicated Admin chat UI deferred out of MVP).
+3. **Frontend & Admin callers**: `nexcart-fe/src/components/features/chat/chat-widget.tsx` uses `useChat` (`nexcart-fe/src/features/chat/useChat.ts`); `chat-now-button.tsx` initiates conversations and sends `PRODUCT_CARD` + greeting messages. In `nexcart-admin/`, `nexcart-admin/src/app/(dashboard)/chat/page.tsx` renders the shop-side `/chat` inbox via `GET /chat/conversations`, `GET /chat/conversations/:id/messages`, and `POST /chat/conversations/:id/messages`.
 
 ## State changes
 
@@ -107,3 +107,5 @@ Evidence: `nexcart-be/src/modules/chat/chat.controller.ts`, `nexcart-be/src/modu
 - `nexcart-fe/src/components/features/chat/chat-widget.tsx`
 - `nexcart-fe/src/features/chat/chat.service.ts`
 - `nexcart-fe/src/features/chat/useChat.ts`
+- `nexcart-admin/src/app/(dashboard)/chat/page.tsx`
+- `nexcart-admin/src/components/layout/AdminLayout.tsx`
