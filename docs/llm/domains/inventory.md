@@ -28,6 +28,24 @@ The system SHALL use version-checked optimistic locking on stock mutations, retr
 
 Evidence: `nexcart-be/src/modules/inventory/infrastructure/persistence/prisma-inventory.repository.ts`, `nexcart-be/src/modules/inventory/inventory.service.ts`
 
+### INV-order-reservation-atomic-ledger
+
+The system SHALL apply order-scoped reserve, sale and release mutations with optimistic locking and corresponding ledger records in the order transaction.
+
+#### Scenario: any failed checkout write rolls back every SKU
+
+- GIVEN two SKUs can be reserved for an order
+- WHEN a later checkout write fails within the shared transaction
+- THEN neither reservation nor ledger record commits
+
+#### Scenario: terminal transition settles the reservation once
+
+- GIVEN an order has a managed stock reservation
+- WHEN an Admin completes or cancels the order and repeats the same transition
+- THEN only one sale or release for each order SKU is recorded
+
+Evidence: `nexcart-be/src/modules/inventory/infrastructure/persistence/prisma-inventory.repository.ts`, `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/test/checkout-cod.e2e-spec.ts`
+
 ### INV-reserve-checks-available
 
 The system SHALL reject reserving more stock than the currently available amount (`quantity - reserved`) with `400 Bad Request`.
@@ -57,7 +75,7 @@ Evidence: `nexcart-be/src/modules/inventory/inventory.controller.ts`, `nexcart-b
 1. **Query stock (`GET /inventory/:sku`)**: Public endpoint returning `{ id, productId, sku, quantity, reserved, available: quantity - reserved, location }` via `InventoryService.getInventory`.
 2. **Create item (`POST /inventory`)**: `InventoryService.createInventoryItem` verifies SKU uniqueness, initializes `InventoryItem` (`quantity=0, reserved=0, version=0`), optionally calls `addStock(initialQuantity, 'Initial stock')`, and inserts the item plus initial `INBOUND` `StockTransaction`.
 3. **Stock mutations (`PUT /inventory/:sku/adjust`, `POST /inventory/reserve`, `POST /inventory/release`, `POST /inventory/confirm-sale`)**: `InventoryService` delegates mutations through a shared `executeWithRetry` helper (`MAX_RETRIES = 3`, linear backoff `50 * retries` ms) that loads the item by SKU, mutates the aggregate, increments `version`, appends a `StockTransaction`, and persists via `PrismaInventoryRepository.save`.
-4. **Cross-module caller**: `SalesModule`'s `InventoryServiceAdapter` injects and calls `InventoryService` (`reserveStock`, `releaseStock`, `confirmSale`) directly.
+4. **Cross-module caller**: `SalesModule`'s `InventoryServiceAdapter` injects and calls `InventoryService` (`reserveStock`, `releaseStock`, `confirmSale`) with the caller's PostgreSQL transaction. Checkout and settlement retry the enclosing serializable transaction so they can reread every SKU. Standalone inventory mutations continue to retry a single SKU.
 
 ## State changes
 
@@ -92,6 +110,7 @@ Evidence: `nexcart-be/src/modules/inventory/inventory.controller.ts`, `nexcart-b
 ## Tests
 
 - `nexcart-be/src/modules/inventory/inventory.service.spec.ts` (covers `reserveStock` `400` insufficient stock, `409` 3-retry `ConcurrencyError` exhaustion, and `adjustStock` below `reserved` guard under Jest 29).
+- `nexcart-be/test/checkout-cod.e2e-spec.ts` verifies the stock ledger for successful checkout, sale, release and transaction rollback.
 
 ## Related
 
@@ -109,3 +128,5 @@ Evidence: `nexcart-be/src/modules/inventory/inventory.controller.ts`, `nexcart-b
 - `nexcart-be/src/modules/inventory/inventory.service.spec.ts`
 - `nexcart-be/src/modules/inventory/inventory.service.ts`
 - `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`
+- `nexcart-be/src/modules/sales/order.service.ts`
+- `nexcart-be/test/checkout-cod.e2e-spec.ts`

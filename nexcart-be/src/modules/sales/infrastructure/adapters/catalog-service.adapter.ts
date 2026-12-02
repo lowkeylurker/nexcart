@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { type Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { ICatalogServiceAdapter } from '../../domain/ports/i-catalog-service.adapter'
@@ -9,7 +10,8 @@ export class CatalogServiceAdapter implements ICatalogServiceAdapter {
   constructor(private readonly prisma: PrismaService) {}
 
   async getProductPrices(
-    skus: string[]
+    skus: string[],
+    db: Prisma.TransactionClient = this.prisma
   ): Promise<Map<string, ProductPriceInfo>> {
     const priceMap = new Map<string, ProductPriceInfo>()
     const uniqueSkus = Array.from(new Set(skus))
@@ -18,7 +20,7 @@ export class CatalogServiceAdapter implements ICatalogServiceAdapter {
     }
 
     const [variants, defaultShop] = await Promise.all([
-      this.prisma.productVariant.findMany({
+      db.productVariant.findMany({
         where: {
           sku: { in: uniqueSkus },
           product: { isDeleted: false }
@@ -31,7 +33,7 @@ export class CatalogServiceAdapter implements ICatalogServiceAdapter {
           }
         }
       }),
-      this.prisma.shop.findFirst({
+      db.shop.findFirst({
         where: { isDeleted: false },
         orderBy: { id: 'asc' },
         select: { id: true }

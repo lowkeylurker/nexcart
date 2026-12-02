@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common'
+import { type Prisma } from '@prisma/client'
 
 import { InventoryItem } from './domain/aggregates/inventory-item.aggregate'
 import { ConcurrencyError } from './domain/errors/concurrency.error'
@@ -91,58 +92,77 @@ export class InventoryService {
   async reserveStock(
     sku: string,
     amount: number,
-    reason?: string
+    reason?: string,
+    tx?: Prisma.TransactionClient
   ): Promise<void> {
-    await this.executeWithRetry(sku, 'reserve stock', (item) => {
-      try {
-        item.reserveStock(amount, reason)
-      } catch (error) {
-        if (error instanceof InsufficientStockDomainError) {
-          throw new HttpException(
-            {
-              message: error.message,
-              sku: error.sku,
-              requested: error.requested,
-              available: error.available
-            },
-            HttpStatus.BAD_REQUEST
-          )
+    await this.executeWithRetry(
+      sku,
+      'reserve stock',
+      (item) => {
+        try {
+          item.reserveStock(amount, reason)
+        } catch (error) {
+          if (error instanceof InsufficientStockDomainError) {
+            throw new HttpException(
+              {
+                message: error.message,
+                sku: error.sku,
+                requested: error.requested,
+                available: error.available
+              },
+              HttpStatus.BAD_REQUEST
+            )
+          }
+          throw error
         }
-        throw error
-      }
-    })
+      },
+      tx
+    )
   }
 
   async releaseStock(
     sku: string,
     amount: number,
-    reason?: string
+    reason?: string,
+    tx?: Prisma.TransactionClient
   ): Promise<void> {
-    await this.executeWithRetry(sku, 'release stock', (item) => {
-      item.releaseStock(amount, reason)
-    })
+    await this.executeWithRetry(
+      sku,
+      'release stock',
+      (item) => {
+        item.releaseStock(amount, reason)
+      },
+      tx
+    )
   }
 
   async confirmSale(
     sku: string,
     amount: number,
-    reason?: string
+    reason?: string,
+    tx?: Prisma.TransactionClient
   ): Promise<void> {
-    await this.executeWithRetry(sku, 'confirm sale', (item) => {
-      item.confirmSale(amount, reason)
-    })
+    await this.executeWithRetry(
+      sku,
+      'confirm sale',
+      (item) => {
+        item.confirmSale(amount, reason)
+      },
+      tx
+    )
   }
 
   private async executeWithRetry(
     sku: string,
     actionLabel: string,
-    mutate: (item: InventoryItem) => void
+    mutate: (item: InventoryItem) => void,
+    tx?: Prisma.TransactionClient
   ): Promise<void> {
     let retries = 0
 
     while (retries < this.MAX_RETRIES) {
       try {
-        const item = await this.inventoryRepository.findBySku(sku)
+        const item = await this.inventoryRepository.findBySku(sku, tx)
         if (!item) {
           throw new HttpException(
             `Inventory item not found for SKU: ${sku}`,
@@ -151,10 +171,10 @@ export class InventoryService {
         }
 
         mutate(item)
-        await this.inventoryRepository.save(item)
+        await this.inventoryRepository.save(item, tx)
         return
       } catch (error) {
-        if (error instanceof ConcurrencyError) {
+        if (error instanceof ConcurrencyError && !tx) {
           retries++
           if (retries >= this.MAX_RETRIES) {
             throw new HttpException(

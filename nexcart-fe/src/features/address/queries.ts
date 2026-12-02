@@ -9,23 +9,36 @@ import {
   updateAddressApi
 } from './address.service'
 
+import { useAuth } from '@/providers/AuthProvider'
+
 export const addressKeys = {
   all: ['addresses'] as const,
-  list: () => [...addressKeys.all, 'list'] as const
+  list: (buyerId?: string) => [...addressKeys.all, 'list', buyerId] as const
 }
 
-export const useAddressesQuery = (enabled = true) =>
-  useQuery({
-    queryKey: addressKeys.list(),
-    queryFn: () => getAddressesApi(),
-    enabled
+export const useAddressesQuery = (enabled = true) => {
+  const { user, getToken } = useAuth()
+  return useQuery({
+    queryKey: addressKeys.list(user?.id),
+    queryFn: async ({ signal }) => {
+      const token = await getToken()
+      if (!token) throw new Error('Phiên đăng nhập đã hết hạn')
+      return getAddressesApi(token, signal)
+    },
+    enabled: enabled && !!user
   })
+}
 
 export const useCreateAddressMutation = () => {
+  const { getToken } = useAuth()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: createAddressApi,
+    mutationFn: async (data: CreateAddressPayload) => {
+      const token = await getToken()
+      if (!token) throw new Error('Phiên đăng nhập đã hết hạn')
+      return createAddressApi(data, token)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: addressKeys.all })
       queryClient.invalidateQueries({ queryKey: ['currentUser'] })

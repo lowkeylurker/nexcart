@@ -6,20 +6,22 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
   Dispatch,
   SetStateAction
 } from 'react'
 
 import { InformationType } from '@/app/(buyer)/checkout/[step]/information'
+import type { PlaceOrderPayload } from '@/features/order/order.service'
+import { useAuth } from '@/providers/AuthProvider'
 import { GhnFee } from '@/types/entities/ghn'
-import { ApiOrder, Order, OrderItem } from '@/types/entities/order'
+import { Order, OrderItem } from '@/types/entities/order'
 import { Shop } from '@/types/entities/shop'
 import { Seller } from '@/types/entities/user'
 import { PaymentMethod, ShippingMethod } from '@/types/enums/checkout'
 
 const DRAFT_STORAGE_KEY = 'nexcart_checkout_draft'
-const COMPLETED_STORAGE_KEY = 'nexcart_completed_order'
 
 export interface CheckoutDraftItem {
   productId: string
@@ -40,6 +42,18 @@ export interface CheckoutDraft {
   selectedSkus?: string[]
   items: CheckoutDraftItem[]
 }
+
+export interface CheckoutAttempt {
+  payload: PlaceOrderPayload & { idempotencyKey: string }
+  placedOrder?: { id: string; orderCode: string; finalPrice: number }
+}
+
+interface StoredCheckout {
+  draft: CheckoutDraft | null
+  attempt: CheckoutAttempt | null
+}
+
+const EMPTY_CHECKOUT: StoredCheckout = { draft: null, attempt: null }
 
 export interface ClusterOrderListItem {
   seller: Seller
@@ -67,8 +81,10 @@ export type CheckoutInfoType = {
 type OrderContextType = {
   checkoutDraft: CheckoutDraft | null
   setCheckoutDraft: (draft: CheckoutDraft | null) => void
-  completedOrder: ApiOrder | null
-  setCompletedOrder: (order: ApiOrder | null) => void
+  checkoutReady: boolean
+  checkoutAttempt: CheckoutAttempt | null
+  setCheckoutAttempt: (attempt: CheckoutAttempt | null) => void
+  clearCheckout: () => void
   orderItems: OrderItem[]
   setOrderItems: Dispatch<SetStateAction<OrderItem[]>>
   checkoutInfo: CheckoutInfoType | null
@@ -84,11 +100,25 @@ type OrderContextType = {
 const OrderContext = createContext<OrderContextType | undefined>(undefined)
 
 export const OrderProvider = ({ children }: { children: ReactNode }) => {
-  const [checkoutDraft, setCheckoutDraftState] =
-    useState<CheckoutDraft | null>(null)
-  const [completedOrder, setCompletedOrderState] = useState<ApiOrder | null>(
-    null
+  const { user } = useAuth()
+  return (
+    <BuyerOrderProvider key={user?.id ?? 'guest'} buyerId={user?.id}>
+      {children}
+    </BuyerOrderProvider>
   )
+}
+
+function BuyerOrderProvider({
+  buyerId,
+  children
+}: {
+  buyerId?: string
+  children: ReactNode
+}) {
+  const checkoutRef = useRef(EMPTY_CHECKOUT)
+  const [checkout, setCheckout] = useState(EMPTY_CHECKOUT)
+  const [checkoutReady, setCheckoutReady] = useState(false)
+  const storageKey = buyerId ? `${DRAFT_STORAGE_KEY}:${buyerId}` : null
   const [orderItems, setOrderItems] = useState<OrderItem[]>([])
   const [checkoutInfo, setCheckoutInfo] = useState<CheckoutInfoType | null>(
     null
@@ -98,48 +128,65 @@ export const OrderProvider = ({ children }: { children: ReactNode }) => {
   const [checkoutData, setCheckoutData] = useState<Order[]>([])
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    try {
-      const savedDraft = sessionStorage.getItem(DRAFT_STORAGE_KEY)
-      if (savedDraft) {
-        setCheckoutDraftState(JSON.parse(savedDraft) as CheckoutDraft)
+    if (storageKey) {
+      try {
+        const stored = sessionStorage.getItem(storageKey)
+        if (stored) {
+          checkoutRef.current = JSON.parse(stored) as StoredCheckout
+          setCheckout(checkoutRef.current)
+        }
+      } catch {
+        checkoutRef.current = EMPTY_CHECKOUT
       }
-      const savedCompleted = sessionStorage.getItem(COMPLETED_STORAGE_KEY)
-      if (savedCompleted) {
-        setCompletedOrderState(JSON.parse(savedCompleted) as ApiOrder)
+    }
+    setCheckoutReady(true)
+  }, [storageKey])
+
+  const saveCheckout = useCallback(
+    (next: StoredCheckout) => {
+      if (storageKey) {
+        if (next.draft || next.attempt) {
+          sessionStorage.setItem(storageKey, JSON.stringify(next))
+        } else {
+          sessionStorage.removeItem(storageKey)
+        }
       }
-    } catch {
-      // ignore corrupted session storage
-    }
-  }, [])
+      checkoutRef.current = next
+      setCheckout(next)
+    },
+    [storageKey]
+  )
 
-  const setCheckoutDraft = useCallback((draft: CheckoutDraft | null) => {
-    setCheckoutDraftState(draft)
-    if (typeof window === 'undefined') return
-    if (draft) {
-      sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
-    } else {
-      sessionStorage.removeItem(DRAFT_STORAGE_KEY)
-    }
-  }, [])
+  const setCheckoutDraft = useCallback(
+    (draft: CheckoutDraft | null) => {
+      if (checkoutRef.current.attempt) return
+      saveCheckout({ draft, attempt: null })
+    },
+    [saveCheckout]
+  )
 
-  const setCompletedOrder = useCallback((order: ApiOrder | null) => {
-    setCompletedOrderState(order)
-    if (typeof window === 'undefined') return
-    if (order) {
-      sessionStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify(order))
-    } else {
-      sessionStorage.removeItem(COMPLETED_STORAGE_KEY)
-    }
-  }, [])
+  const setCheckoutAttempt = useCallback(
+    (attempt: CheckoutAttempt | null) => {
+      if (!storageKey) throw new Error('Vui lòng đăng nhập để đặt hàng')
+      saveCheckout({ ...checkoutRef.current, attempt })
+    },
+    [saveCheckout, storageKey]
+  )
+
+  const clearCheckout = useCallback(
+    () => saveCheckout(EMPTY_CHECKOUT),
+    [saveCheckout]
+  )
 
   return (
     <OrderContext.Provider
       value={{
-        checkoutDraft,
+        checkoutDraft: checkout.draft,
         setCheckoutDraft,
-        completedOrder,
-        setCompletedOrder,
+        checkoutReady,
+        checkoutAttempt: checkout.attempt,
+        setCheckoutAttempt,
+        clearCheckout,
         orderItems,
         setOrderItems,
         checkoutInfo,

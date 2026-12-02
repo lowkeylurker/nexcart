@@ -41,7 +41,7 @@ export function useNavigation() {
   const [isSearching, setIsSearching] = useState(false)
 
   // Get cart item count
-  const cartItemCount = getCartItemCount(!!isSignedIn)
+  const cartItemCount = getCartItemCount(isSignedIn, clerkUser?.id)
 
   // Navigation handlers
   const navigateToHome = useCallback(() => {

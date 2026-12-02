@@ -6,15 +6,27 @@ Covers payment initialization, provider webhook handling, payment status transit
 
 ### PAY-duplicate-pending-rejected
 
-The system SHALL reject initializing a new payment for an order that already has a `PENDING` payment with `409 Conflict`.
+The system SHALL return the existing payment ID for equivalent authorized COD initialization retries with a pending or completed payment and preserve duplicate rejection for online payment.
 
-#### Scenario: duplicate payment init for pending order rejected
+#### Scenario: concurrent COD initialization
 
-- GIVEN an existing `Payment` record for `orderId: "42"` in `PENDING` status
-- WHEN `POST /payments/init` is called again with `orderId: "42"`
-- THEN `PaymentService.initializePayment` throws `ConflictException`
+- GIVEN an owned eligible order without a payment
+- WHEN two equivalent COD init requests reach the backend
+- THEN both return the same payment ID and there is one payment and one PENDING audit entry
 
-Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/src/modules/payment/payment.service.ts`
+#### Scenario: late first COD initialization
+
+- GIVEN a managed order has reached its deadline and still has no payment
+- WHEN its buyer attempts the first initialization
+- THEN HTTP 409 is returned without creating a payment
+
+#### Scenario: online duplicate initialization
+
+- GIVEN an order already has a pending online payment
+- WHEN the caller requests another online initialization
+- THEN the API returns HTTP 409
+
+Evidence: `nexcart-be/src/modules/payment/payment.service.ts`, `nexcart-be/src/modules/payment/payment.service.spec.ts`
 
 ### PAY-init-owner-and-amount-match
 
@@ -72,44 +84,36 @@ Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/sr
 
 ## Flow
 
-1. **Initialize payment (`POST /payments/init`)**: Guarded by global `ClerkAuthGuard`. `PaymentService.initializePayment` verifies the order exists (`404`), belongs to the caller (`403`), and matches `amount === order.finalPrice` (`400`), checks for an existing pending or completed payment for `orderId` (`409`), creates a `Payment` aggregate in `PENDING` status with internal `order.buyer.userId`, and persists it via `PrismaPaymentRepository.save`. For `COD`, it returns `{ paymentId }` directly. Otherwise it resolves the gateway via `PaymentGatewayFactory.getGateway(method)` and calls `createPaymentIntent(...)`; on gateway failure, it marks the payment `FAILED`, saves, and throws.
-2. **Webhook processing (`POST /payments/webhook/:provider`)**: `@Public()` endpoint returning HTTP `200`. `PaymentService.handleWebhook` resolves the gateway, verifies the signature, extracts `{ eventType, gatewayTransactionId, orderId, status }`, looks up the payment by `orderId` or `gatewayTransactionId`, writes an audit row to `payment_transactions`, applies `complete()`, `fail()`, or `refund()` according to `eventType`, saves `Payment`, and publishes queued domain events via `EventBus.publishAll(...)`.
+1. `POST /payments/init` validates the Clerk buyer, order and final amount. Managed COD accepts VND, creates a pending payment and audit entry in one transaction, and emits the order confirmation event after commit. Equivalent retries return the existing pending or completed payment ID. If the buyer starts after the cutoff, the route returns `409 COD_INIT_EXPIRED`.
+2. Admin confirms COD collection through `PATCH /orders/:id/status` with `SUCCESS`. That transaction sets `COMPLETED` and `paidAt` and records a completed audit entry. Eligible cancellation or failure fails an existing pending payment and records a failed entry.
+3. Legacy online initialization still uses the configured gateway. Webhooks are forwarded through the existing signature and domain event path for online payments. A matched COD payment is skipped before the webhook writes audit or changes payment status.
 
 ## State changes
 
-- `payments`: created in `PENDING` status (`orderId` is `@unique`), then updated to `COMPLETED` (persisting `transactionId` and `paidAt`), `FAILED`, or `REFUNDED` on webhook events or gateway init failures. `PrismaPaymentRepository` hydrates `userId` from `order.buyer.userId`.
-- `payment_transactions`: audit row appended on every matched webhook with `paymentId`, `gatewayTransactionId`, `rawResponse`, and `status`.
+- One `Payment` per order, enforced by a unique `orderId`. COD transitions append `PENDING`, `COMPLETED` or `FAILED` audit rows in `payment_transactions` on the corresponding first transition.
+- A cancelled order that never initialized a payment has no payment or payment audit row.
+- For legacy online providers, a matched webhook saves audit details with the provider reference and may emit events for Sales to apply fulfillment effects.
 
 ## Side effects
 
-- Gateway adapters:
-  - `StripePaymentGateway` (`nexcart-be/src/modules/payment/infrastructure/gateways/stripe-payment.gateway.ts`) is currently a mock returning `pi_mock_*` intents and `true` for `verifyWebhookSignature`.
-  - `CodPaymentGateway` (`nexcart-be/src/modules/payment/infrastructure/gateways/cod-payment.gateway.ts`) returns a synthetic `cod_*` ID and `true` for signature verification.
-  - `MOMO` in `PaymentGatewayFactory` throws `Error('MoMo gateway not implemented yet')`.
-- Domain events published by `PaymentService.handleWebhook` onto `EventBus`: `PaymentCompletedEvent` (handled by `PaymentCompletedEventHandler` in `NotificationModule` and `PaymentEventsOrderHandler` in `SalesModule`), `PaymentFailedEvent`, and `PaymentRefundedEvent` (handled by `PaymentEventsOrderHandler`).
+- Successfully initializing managed COD publishes `OrderPlacedEvent` once through the existing EventBus path. No external payment gateway is called for that setup.
+- Online adapters retain their existing behavior. Stripe remains a development mock and the MoMo adapter is unimplemented.
 
 ## Authorization & constraints
 
-- `POST /payments/init`: requires `ClerkAuthGuard` ([IAM-clerk-auth-guard](iam.md#iam-clerk-auth-guard)), verifies order ownership and exact `amount === order.finalPrice`.
-- `POST /payments/webhook/:provider`: `@Public()`, relies on gateway signature verification.
-- `InitializePaymentDto` requires `orderId` (non-empty string), `amount >= 0`, `method` in `['STRIPE', 'MOMO', 'COD']`, and 3-character `currency` (default `'VND'`).
-- No frontend or admin caller currently invokes `/payments/init` or `/payments/webhook/:provider`.
+- The global Clerk guard protects `POST /payments/init`. The service matches the owner and the exact saved total. The order status endpoint requires Admin when settling collection.
+- The storefront calls `POST /payments/init` after placing an order and consumes the returned `paymentId` from the response envelope.
 
 ## Error paths
 
-- `400 Bad Request`: DTO validation failure (`ValidationPipe`), invalid `orderId` / `amount` mismatch (`PaymentService.initializePayment`), or invalid webhook signature (`PaymentService.handleWebhook`).
-- `401 Unauthorized`: missing or invalid Clerk JWT on `POST /payments/init`.
-- `403 Forbidden`: caller does not own the target order (`PaymentService.initializePayment`).
-- `404 Not Found`: target order does not exist (`PaymentService.initializePayment`).
-- `409 Conflict`: existing `PENDING` or `COMPLETED` payment for `orderId` (`PaymentService.initializePayment`).
-- `200 OK` (no-op): webhook referencing an unknown payment or non-numeric payment ID.
-- `500 Internal Server Error`: unimplemented `MOMO` gateway, unsupported provider, or gateway intent failure.
+- `400` for invalid order ID, amount, managed payment method or COD currency. `401` for missing or invalid Clerk JWT.
+- `403` when the caller does not own the order or COD is requested without a buyer role. `404` for missing or deleted orders.
+- `409` for first COD setup at or past cutoff, ineligible order or payment state, unreconciled legacy COD orders, existing online payment, or exhausted transaction retries.
 
 ## Tests
 
-- `nexcart-be/src/modules/payment/payment.service.spec.ts`
-
-(Verified via Jest 29 `npm run test` covering `404`/`403`/`400`/`409` init checks, COD init, invalid webhook signature rejection, duplicate webhook suppression, and `PaymentCompletedEvent` publication.)
+- `nexcart-be/src/modules/payment/payment.service.spec.ts` covers COD setup, replay and expiry, order authorization, invalid webhook signatures and legacy completion events.
+- `nexcart-be/test/checkout-cod.e2e-spec.ts` covers concurrent COD initialization and cancellation, audit entries, and legacy online order effects.
 
 ## Related
 
@@ -131,3 +135,6 @@ Evidence: `nexcart-be/src/modules/payment/payment.controller.ts`, `nexcart-be/sr
 - `nexcart-be/src/modules/payment/payment.module.ts`
 - `nexcart-be/src/modules/payment/payment.service.spec.ts`
 - `nexcart-be/src/modules/payment/payment.service.ts`
+- `nexcart-be/src/modules/sales/order.service.ts`
+- `nexcart-be/test/checkout-cod.e2e-spec.ts`
+- `nexcart-fe/src/features/payment/payment.service.ts`

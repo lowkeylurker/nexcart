@@ -2,6 +2,8 @@
 
 ## Changes
 
+- [Checkout và vòng đời COD](changes/checkout-cod-lifecycle/design.md) — [tasks](changes/checkout-cod-lifecycle/tasks.md) · [delta](changes/checkout-cod-lifecycle/delta.md)
+
 ## Archived changes
 
 - [Complete Real Buyer Purchase Flow](changes/archive/2026-11-25-complete-buyer-purchase-flow/design.md) — [tasks](changes/archive/2026-11-25-complete-buyer-purchase-flow/tasks.md) · [delta](changes/archive/2026-11-25-complete-buyer-purchase-flow/delta.md)

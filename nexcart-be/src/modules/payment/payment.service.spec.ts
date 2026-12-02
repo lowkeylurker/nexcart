@@ -5,6 +5,7 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { EventBus } from '@nestjs/cqrs'
+import { type Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import {
@@ -22,10 +23,12 @@ describe('PaymentService', () => {
   describe('initializePayment', () => {
     const baseOrder = {
       id: 10,
+      orderCode: 'ORD-10',
+      status: 'PENDING',
       finalPrice: 500000,
       buyer: {
         userId: 'user-uuid-1',
-        user: { id: 'user-uuid-1', clerkId: 'clerk_1' }
+        user: { id: 'user-uuid-1', clerkId: 'clerk_1', role: 'BUYER' }
       }
     }
 
@@ -33,28 +36,36 @@ describe('PaymentService', () => {
       orderRow: unknown = baseOrder,
       existingPayment: unknown = null
     ) {
-      const saveMock = jest.fn((payment: unknown) => Promise.resolve(payment))
+      const saveMock = jest.fn().mockResolvedValue({ getId: () => '52' })
       const paymentRepository = {
         findByOrderId: jest.fn().mockResolvedValue(existingPayment),
         save: saveMock
       } as unknown as IPaymentRepository
 
-      const gatewayFactory = {
-        getGateway: jest.fn().mockReturnValue({
-          createPaymentIntent: jest.fn().mockResolvedValue({
-            paymentUrl: 'https://pay.test/checkout',
-            clientSecret: 'sec_123'
-          })
+      const gatewayMock = jest.fn().mockReturnValue({
+        createPaymentIntent: jest.fn().mockResolvedValue({
+          paymentUrl: 'https://pay.test/checkout',
+          clientSecret: 'sec_123'
         })
+      })
+      const gatewayFactory = {
+        getGateway: gatewayMock
       } as unknown as PaymentGatewayFactory
-
+      const createAuditMock = jest.fn().mockResolvedValue(undefined)
       const prisma = {
+        $transaction: jest.fn(
+          (operation: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+            operation(prisma as unknown as Prisma.TransactionClient)
+        ),
         order: {
-          findUnique: jest.fn().mockResolvedValue(orderRow)
-        }
+          findUnique: jest.fn().mockResolvedValue(orderRow),
+          update: jest.fn().mockResolvedValue(undefined)
+        },
+        paymentTransaction: { create: createAuditMock }
       } as unknown as PrismaService
 
-      const eventBus = { publish: jest.fn() } as unknown as EventBus
+      const publishMock = jest.fn()
+      const eventBus = { publish: publishMock } as unknown as EventBus
 
       return {
         service: new PaymentService(
@@ -63,7 +74,10 @@ describe('PaymentService', () => {
           prisma,
           eventBus
         ),
-        saveMock
+        saveMock,
+        createAuditMock,
+        publishMock,
+        gatewayMock
       }
     }
 
@@ -124,26 +138,87 @@ describe('PaymentService', () => {
           userId: 'clerk_1',
           amount: 500000,
           currency: 'VND',
-          method: 'COD',
+          method: 'STRIPE',
           idempotencyKey: 'idem-4'
         })
       ).rejects.toThrow(ConflictException)
     })
 
-    it('creates COD payment without invoking gateway intent', async () => {
-      const { service, saveMock } = makeService(baseOrder, null)
+    const cod = {
+      orderId: '10',
+      userId: 'clerk_1',
+      amount: 500000,
+      currency: 'VND',
+      method: 'COD',
+      idempotencyKey: 'cod-1'
+    }
 
-      const result = await service.initializePayment({
-        orderId: '10',
-        userId: 'clerk_1',
-        amount: 500000,
-        currency: 'VND',
-        method: 'COD',
-        idempotencyKey: 'idem-5'
+    it('creates COD with audit and publishes the buyer event without a gateway', async () => {
+      const { service, saveMock, createAuditMock, publishMock, gatewayMock } =
+        makeService({
+          ...baseOrder,
+          codInitExpiresAt: new Date(Date.now() + 60_000)
+        })
+
+      await expect(service.initializePayment(cod)).resolves.toEqual({
+        paymentId: '52'
       })
-
-      expect(result.paymentId).toBeDefined()
       expect(saveMock).toHaveBeenCalledTimes(1)
+      expect(createAuditMock).toHaveBeenCalledWith({
+        data: { paymentId: 52, status: 'PENDING' }
+      })
+      expect(publishMock).toHaveBeenCalledTimes(1)
+      expect(gatewayMock).not.toHaveBeenCalled()
+    })
+
+    it.each(['PENDING', 'COMPLETED'])(
+      'replays a %s COD payment after the initialization deadline',
+      async (status) => {
+        const { service, saveMock, publishMock } = makeService({
+          ...baseOrder,
+          codInitExpiresAt: new Date(Date.now() - 1000),
+          payment: {
+            id: 52,
+            method: 'COD',
+            status,
+            currency: 'VND',
+            amount: 500000
+          }
+        })
+        await expect(service.initializePayment(cod)).resolves.toEqual({
+          paymentId: '52'
+        })
+        expect(saveMock).not.toHaveBeenCalled()
+        expect(publishMock).not.toHaveBeenCalled()
+      }
+    )
+
+    it('rejects an order at its cutoff without invoking the payment repository', async () => {
+      const { service, saveMock } = makeService({
+        ...baseOrder,
+        codInitExpiresAt: new Date()
+      })
+      await expect(service.initializePayment(cod)).rejects.toThrow(
+        'COD_INIT_EXPIRED'
+      )
+      expect(saveMock).not.toHaveBeenCalled()
+    })
+
+    it('rejects other currencies, other methods and legacy COD setup', async () => {
+      const { service, saveMock } = makeService({
+        ...baseOrder,
+        codInitExpiresAt: new Date(Date.now() + 60_000)
+      })
+      await expect(
+        service.initializePayment({ ...cod, currency: 'USD' })
+      ).rejects.toThrow(BadRequestException)
+      await expect(
+        service.initializePayment({ ...cod, method: 'STRIPE' })
+      ).rejects.toThrow(BadRequestException)
+      await expect(
+        makeService().service.initializePayment(cod)
+      ).rejects.toThrow(ConflictException)
+      expect(saveMock).not.toHaveBeenCalled()
     })
   })
 

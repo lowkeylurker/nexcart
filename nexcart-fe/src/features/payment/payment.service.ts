@@ -9,16 +9,19 @@ export interface InitializePaymentPayload {
 
 export const initializePaymentApi = async (
   payload: InitializePaymentPayload,
-  idempotencyKey?: string
+  idempotencyKey?: string,
+  token?: string
 ) => {
-  const response = await http.post<{
-    success: boolean
-    data: { paymentId: string }
-  }>('/payments/init', { ...payload }, {
-    credentials: 'include',
-    headers: idempotencyKey
-      ? { 'x-idempotency-key': idempotencyKey }
-      : undefined
-  })
+  const response = await http.post<{ paymentId: string }>(
+    '/payments/init',
+    { ...payload },
+    {
+      credentials: 'include',
+      headers: {
+        ...(idempotencyKey ? { 'x-idempotency-key': idempotencyKey } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    }
+  )
   return response.data
 }

@@ -7,7 +7,9 @@ import {
   Injectable,
   NotFoundException
 } from '@nestjs/common'
+import { type Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
+import { serializableTransaction } from 'prisma/serializable-transaction'
 
 import { Cart } from './domain/aggregates/cart.aggregate'
 import { ICartRepository } from './domain/ports/i-cart.repository'
@@ -54,7 +56,7 @@ export class CartService {
   constructor(
     @Inject('ICartRepository')
     private readonly cartRepository: ICartRepository,
-    private readonly prisma?: PrismaService
+    private readonly prisma: PrismaService
   ) {}
 
   async getCart(
@@ -85,35 +87,45 @@ export class CartService {
   }
 
   async addToCart(input: AddToCartInput): Promise<CartDto> {
-    let cart: Cart | null = null
+    const savedCart = await serializableTransaction(
+      this.prisma,
+      async (tx) => {
+        let cart: Cart | null = null
 
-    if (input.userId) {
-      cart = await this.cartRepository.findByUserId(input.userId)
-    } else if (input.sessionId) {
-      cart = await this.cartRepository.findBySessionId(input.sessionId)
-    } else {
-      throw new HttpException(
-        'Either userId or sessionId must be provided',
-        HttpStatus.BAD_REQUEST
-      )
-    }
+        if (input.userId) {
+          cart = await this.cartRepository.findByUserId(input.userId, tx)
+        } else if (input.sessionId) {
+          cart = await this.cartRepository.findBySessionId(input.sessionId)
+        } else {
+          throw new HttpException(
+            'Either userId or sessionId must be provided',
+            HttpStatus.BAD_REQUEST
+          )
+        }
 
-    if (!cart) {
-      cart = input.userId
-        ? Cart.createForUser(input.userId)
-        : Cart.createForGuest(input.sessionId!)
-      cart = await this.cartRepository.create(cart)
-    }
+        if (!cart) {
+          cart = input.userId
+            ? Cart.createForUser(input.userId)
+            : Cart.createForGuest(input.sessionId!)
+          cart = await this.cartRepository.create(cart, tx)
+        }
 
-    const existingQty =
-      cart
-        .getItems()
-        .find((item) => item.getSku() === input.sku)
-        ?.getQuantity() ?? 0
-    await this.assertStockAvailable(input.sku, existingQty + input.quantity)
+        const existingQty =
+          cart
+            .getItems()
+            .find((item) => item.getSku() === input.sku)
+            ?.getQuantity() ?? 0
+        await this.assertStockAvailable(
+          input.sku,
+          existingQty + input.quantity,
+          tx
+        )
 
-    cart.addItem(input.productId, input.sku, input.quantity)
-    const savedCart = await this.cartRepository.save(cart)
+        cart.addItem(input.productId, input.sku, input.quantity)
+        return this.cartRepository.save(cart, tx)
+      },
+      true
+    )
     return this.toHydratedCartDto(savedCart)
   }
 
@@ -123,21 +135,23 @@ export class CartService {
     quantity: number,
     userId?: string
   ): Promise<void> {
-    const cart = await this.loadOwnedCart(cartId, userId)
+    await serializableTransaction(this.prisma, async (tx) => {
+      const cart = await this.loadOwnedCart(cartId, userId, tx)
 
-    if (quantity > 0) {
-      await this.assertStockAvailable(sku, quantity)
-    }
+      if (quantity > 0) {
+        await this.assertStockAvailable(sku, quantity, tx)
+      }
 
-    try {
-      cart.updateItemQuantity(sku, quantity)
-    } catch (error) {
-      throw new NotFoundException(
-        error instanceof Error ? error.message : 'Cart item not found'
-      )
-    }
+      try {
+        cart.updateItemQuantity(sku, quantity)
+      } catch (error) {
+        throw new NotFoundException(
+          error instanceof Error ? error.message : 'Cart item not found'
+        )
+      }
 
-    await this.cartRepository.save(cart)
+      await this.cartRepository.save(cart, tx)
+    })
   }
 
   async removeFromCart(
@@ -145,20 +159,23 @@ export class CartService {
     sku: string,
     userId?: string
   ): Promise<void> {
-    const cart = await this.loadOwnedCart(cartId, userId)
-    cart.removeItem(sku)
-    await this.cartRepository.save(cart)
+    await serializableTransaction(this.prisma, async (tx) => {
+      const cart = await this.loadOwnedCart(cartId, userId, tx)
+      cart.removeItem(sku)
+      await this.cartRepository.save(cart, tx)
+    })
   }
 
   private async assertStockAvailable(
     sku: string,
-    requestedQty: number
+    requestedQty: number,
+    tx: Prisma.TransactionClient
   ): Promise<void> {
-    if (!this.prisma?.inventoryItem?.findUnique) {
+    if (!tx.inventoryItem?.findUnique) {
       return
     }
 
-    const inventory = await this.prisma.inventoryItem.findUnique({
+    const inventory = await tx.inventoryItem.findUnique({
       where: { sku },
       select: { quantity: true, reserved: true }
     })
@@ -263,8 +280,12 @@ export class CartService {
     }
   }
 
-  private async loadOwnedCart(cartId: string, userId?: string): Promise<Cart> {
-    const cart = await this.cartRepository.findById(cartId)
+  private async loadOwnedCart(
+    cartId: string,
+    userId: string | undefined,
+    tx: Prisma.TransactionClient
+  ): Promise<Cart> {
+    const cart = await this.cartRepository.findById(cartId, tx)
     if (!cart) {
       throw new HttpException('Cart not found', HttpStatus.NOT_FOUND)
     }

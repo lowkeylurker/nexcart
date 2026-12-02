@@ -25,7 +25,7 @@ import { IamModule } from '~/modules/iam/iam.module'
 
     // Re-export imported modules so their exports are available
     ConfigModule,
-    IamModule
+    forwardRef(() => IamModule)
   ]
 })
 export class CommonModule {}

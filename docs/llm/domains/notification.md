@@ -6,15 +6,21 @@ Covers asynchronous notification dispatch via BullMQ/Redis, persistence in Postg
 
 ### NOTIF-async-queue-persist-and-push
 
-The system SHALL process queued notification jobs on BullMQ queue `'notification-jobs'` by persisting the notification with `isRead: false` and emitting `'server:new_notification'` to the recipient's Socket.IO room `user-${userId}`.
+The system SHALL persist queued notifications with `isRead: false` and emit `server:new_notification` to the recipient's Socket.IO room, queuing the buyer's COD order confirmation after the first successful COD initialization.
 
-#### Scenario: queued order notification persisted and pushed
+#### Scenario: initialized COD order notification is pushed
 
-- GIVEN an `OrderPlacedEvent` handled by `OrderCreatedEventHandler` (or a `POST /notifications` manual dispatch)
-- WHEN `NotificationProcessor` consumes the job from `'notification-jobs'`
-- THEN it creates a `Notification` row in PostgreSQL with `isRead: false`, emits `'server:new_notification'` to room `user-${userId}` via `NotificationGateway`, and calls the configured email service
+- GIVEN the buyer's first successful COD initialization has committed
+- WHEN `OrderCreatedEventHandler` enqueues the event and BullMQ consumes the job
+- THEN the recipient's notification is persisted and pushed, and an equivalent COD retry does not enqueue it again
 
-Evidence: `nexcart-be/src/modules/notification/notification.constants.ts`, `nexcart-be/src/modules/notification/infrastructure/queue/notification-queue.service.ts`, `nexcart-be/src/modules/notification/infrastructure/queue/notification.processor.ts`, `nexcart-be/src/modules/notification/infrastructure/push/socket-push.service.ts`, `nexcart-be/src/modules/notification/infrastructure/gateways/notification.gateway.ts`
+#### Scenario: placement without COD remains unconfirmed
+
+- GIVEN a buyer's order is awaiting initial COD setup
+- WHEN the order placement transaction commits
+- THEN the COD order confirmation is not yet queued
+
+Evidence: `nexcart-be/src/modules/payment/payment.service.ts`, `nexcart-be/src/modules/notification/application/events/order-created.event-handler.ts`, `nexcart-be/src/modules/notification/infrastructure/queue/notification.processor.ts`, `nexcart-be/src/modules/notification/infrastructure/gateways/notification.gateway.ts`
 
 ### NOTIF-owner-only-read-and-delete
 
@@ -32,7 +38,7 @@ Evidence: `nexcart-be/src/modules/notification/notification.controller.ts`, `nex
 
 1. **Enqueue triggers**:
    - Manual API: `POST /notifications` enqueues `'manual-dispatch'` on `'notification-jobs'` via `NotificationQueueService`.
-   - Domain events: `OrderCreatedEventHandler` handles `OrderPlacedEvent` (enqueuing `'order-created'`); `PaymentCompletedEventHandler` handles `PaymentCompletedEvent` (enqueuing `'payment-completed'`).
+   - Domain events: `OrderCreatedEventHandler` handles `OrderPlacedEvent` published after initial COD setup (enqueuing `'order-created'`); `PaymentCompletedEventHandler` handles `PaymentCompletedEvent` (enqueuing `'payment-completed'`).
 2. **Background worker (`NotificationProcessor`)**: Starts a BullMQ `Worker` on `'notification-jobs'` in `onModuleInit`. For each job, it persists the `Notification` via `PrismaNotificationRepository.create`, pushes via `SocketPushService` -> `NotificationGateway.emitToUser(userId, persisted)`, and calls `NullEmailService.send(...)` (current no-op stub).
 3. **Read / mark-read / delete**:
    - `GET /notifications` calls `NotificationService.findAll(requireUserId(user))` (`PrismaNotificationRepository.findByUser`) returning notifications ordered by `createdAt desc`.
@@ -66,7 +72,7 @@ Evidence: `nexcart-be/src/modules/notification/notification.controller.ts`, `nex
 
 ## Tests
 
-Tests: none found (verified via repository-wide search across `nexcart-be/`, `nexcart-fe/`, and `nexcart-admin/` for `*.spec.*`, `*.test.*`, and `*.e2e-spec.*`).
+`nexcart-be/test/checkout-cod.e2e-spec.ts` verifies that initial COD setup sends the order confirmation only to the buyer over Socket.IO, using a real Redis job and test identities.
 
 ## Related
 
@@ -91,6 +97,8 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/modules/notification/notification.constants.ts`
 - `nexcart-be/src/modules/notification/notification.controller.ts`
 - `nexcart-be/src/modules/notification/notification.service.ts`
+- `nexcart-be/src/modules/payment/payment.service.ts`
+- `nexcart-be/test/checkout-cod.e2e-spec.ts`
 - `nexcart-fe/src/components/feedback/notification/notification.tsx`
 - `nexcart-fe/src/features/notification/notification.service.ts`
 - `nexcart-fe/src/features/notification/useNotifications.ts`

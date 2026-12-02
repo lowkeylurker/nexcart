@@ -8,13 +8,21 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { EventBus } from '@nestjs/cqrs'
+import {
+  OrderStatus,
+  PaymentMethod as PrismaPaymentMethod,
+  Role,
+  type Prisma
+} from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
+import { serializableTransaction } from 'prisma/serializable-transaction'
 
 import { Payment, PaymentMethod } from './domain/aggregates/payment.aggregate'
 import { IPaymentGateway } from './domain/repositories/payment-gateway.interface'
 import { IPaymentRepository } from './domain/repositories/payment.repository.interface'
 import { Money } from './domain/value-objects/money.vo'
 import { PaymentGatewayFactory } from './infrastructure/gateways/payment-gateway.factory'
+import { OrderPlacedEvent } from '../sales/application/events/order-placed.event'
 
 export interface InitializePaymentInput {
   orderId: string
@@ -83,36 +91,13 @@ export class PaymentService {
   async initializePayment(
     input: InitializePaymentInput
   ): Promise<InitializePaymentResult> {
-    const { orderId, userId, amount, currency, method, idempotencyKey } = input
-
-    const orderIdNum = parseInt(orderId, 10)
-    if (isNaN(orderIdNum)) {
-      throw new BadRequestException('Invalid orderId')
+    if (input.method === 'COD') {
+      return this.initializeCod(input)
     }
-
-    const order = await this.prisma.order.findUnique({
-      where: { id: orderIdNum },
-      include: {
-        buyer: {
-          include: {
-            user: {
-              select: { id: true, clerkId: true }
-            }
-          }
-        }
-      }
-    })
-
-    if (!order) {
-      throw new NotFoundException(`Order ${orderId} not found`)
-    }
-
-    if (order.buyer.user.clerkId !== userId && order.buyer.userId !== userId) {
-      throw new ForbiddenException('You do not own this order')
-    }
-
-    if (amount !== order.finalPrice) {
-      throw new BadRequestException('Payment amount does not match order total')
+    const { orderId, amount, currency, method, idempotencyKey } = input
+    const order = await this.loadOwnedOrder(input, this.prisma)
+    if (order.codInitExpiresAt) {
+      throw new BadRequestException('Only COD is supported for this order')
     }
 
     const existingPayment = await this.paymentRepository.findByOrderId(orderId)
@@ -138,10 +123,6 @@ export class PaymentService {
       paymentId: savedPayment.getId()
     }
 
-    if (method === 'COD') {
-      return result
-    }
-
     const gateway: IPaymentGateway = this.gatewayFactory.getGateway(method)
 
     const gatewayResponse = await gateway.createPaymentIntent(money, orderId, {
@@ -160,6 +141,122 @@ export class PaymentService {
     result.clientSecret = gatewayResponse.clientSecret
 
     return result
+  }
+
+  private async initializeCod(
+    input: InitializePaymentInput
+  ): Promise<InitializePaymentResult> {
+    const { paymentId, placedEvent } = await serializableTransaction(
+      this.prisma,
+      async (tx) => {
+        const order = await this.loadOwnedOrder(input, tx)
+        if (input.currency !== 'VND') {
+          throw new BadRequestException('COD requires VND')
+        }
+        if (!order.codInitExpiresAt) {
+          throw new ConflictException('Legacy order requires reconciliation')
+        }
+        if (order.payment) {
+          const payment = order.payment
+          if (
+            payment.method === PrismaPaymentMethod.COD &&
+            (payment.status === 'PENDING' || payment.status === 'COMPLETED') &&
+            payment.currency === input.currency &&
+            Number(payment.amount) === input.amount
+          )
+            return { paymentId: String(payment.id) }
+
+          if (
+            order.status === OrderStatus.CANCELLED ||
+            order.status === OrderStatus.FAIL
+          ) {
+            throw new ConflictException('Order is no longer awaiting COD')
+          }
+          throw new ConflictException('Existing payment cannot be initialized')
+        }
+        if (order.codInitExpiresAt.getTime() <= Date.now()) {
+          throw new ConflictException('COD_INIT_EXPIRED')
+        }
+        if (order.status !== OrderStatus.PENDING) {
+          throw new ConflictException('Order is no longer awaiting COD')
+        }
+
+        // Write the order row shared by the expiry and fulfillment transactions.
+        await tx.order.update({
+          where: { id: order.id },
+          data: { updatedAt: new Date() }
+        })
+        if (order.codInitExpiresAt.getTime() <= Date.now()) {
+          throw new ConflictException('COD_INIT_EXPIRED')
+        }
+
+        const payment = await this.paymentRepository.save(
+          Payment.create(
+            String(order.id),
+            order.buyer.userId,
+            Money.create(order.finalPrice, 'VND'),
+            PaymentMethod.COD
+          ),
+          tx
+        )
+        await tx.paymentTransaction.create({
+          data: { paymentId: Number(payment.getId()), status: 'PENDING' }
+        })
+
+        return {
+          paymentId: payment.getId(),
+          placedEvent: new OrderPlacedEvent(
+            String(order.id),
+            order.orderCode,
+            order.buyer.userId,
+            order.finalPrice
+          )
+        }
+      },
+      true
+    )
+
+    if (placedEvent) this.eventBus.publish(placedEvent)
+    return { paymentId }
+  }
+
+  private async loadOwnedOrder(
+    input: InitializePaymentInput,
+    db: Prisma.TransactionClient
+  ) {
+    const { orderId, userId, amount } = input
+    const id = Number(orderId)
+    if (
+      !/^\d+$/.test(orderId) ||
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      id > 2_147_483_647
+    ) {
+      throw new BadRequestException('Invalid orderId')
+    }
+
+    const order = await db.order.findUnique({
+      where: { id, isDeleted: false },
+      include: {
+        payment: true,
+        buyer: { include: { user: { select: { clerkId: true, role: true } } } }
+      }
+    })
+    if (!order) {
+      throw new NotFoundException(`Order ${orderId} not found`)
+    }
+    if (order.buyer.user.clerkId !== userId && order.buyer.userId !== userId) {
+      throw new ForbiddenException('You do not own this order')
+    }
+    if (input.method === 'COD' && order.buyer.user.role !== Role.BUYER) {
+      throw new ForbiddenException(
+        'COD initialization requires a buyer account'
+      )
+    }
+    if (amount !== order.finalPrice) {
+      throw new BadRequestException('Payment amount does not match order total')
+    }
+    return order
   }
 
   async handleWebhook(
@@ -196,6 +293,8 @@ export class PaymentService {
       )
       return
     }
+
+    if (payment.getMethod() === PaymentMethod.COD) return
 
     const paymentIdStr = payment.getId()
     const paymentIdNum = parseInt(paymentIdStr, 10)

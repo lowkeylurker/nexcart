@@ -42,7 +42,8 @@ function getItemStock(variant: Cart['cart_items'][number]['product_variant']): n
  */
 export function useCart() {
   const queryClient = useQueryClient()
-  const { isSignedIn } = useAuth()
+  const { isSignedIn, user } = useAuth()
+  const buyerId = user?.id
 
   const {
     localCart,
@@ -60,21 +61,22 @@ export function useCart() {
 
   useEffect(() => {
     if (cartQuery.data && isSignedIn) {
-      setServerCart(mapApiCartToStore(cartQuery.data))
+      setServerCart(mapApiCartToStore(cartQuery.data), buyerId)
     }
-  }, [cartQuery.data, isSignedIn, setServerCart])
+  }, [buyerId, cartQuery.data, isSignedIn, setServerCart])
 
   const addItemMutation = useAddCartItemMutation()
   const updateQuantityMutation = useUpdateCartItemQuantityMutation()
   const removeItemMutation = useDeleteCartItemMutation()
 
-  const currentCart = getCart(!!isSignedIn)
+  const currentCart = getCart(isSignedIn, buyerId)
 
-  const refetchCart = useCallback(() => {
-    if (isSignedIn) {
-      queryClient.invalidateQueries({ queryKey: cartKeys.detail() })
-    }
-  }, [isSignedIn, queryClient])
+  const refetchCart = useCallback(async () => {
+    if (!isSignedIn) return localCart
+    const result = await cartQuery.refetch()
+    if (result.isError || !result.data) return null
+    return mapApiCartToStore(result.data)
+  }, [isSignedIn, localCart, cartQuery.refetch])
 
   const addToCart = useCallback(
     (productVariant: CartProductVariant, quantity: number) => {
@@ -88,8 +90,8 @@ export function useCart() {
           },
           {
             onSuccess: (data) => {
-              if (data) {
-                setServerCart(mapApiCartToStore(data))
+              if (data && data.userId === buyerId) {
+                setServerCart(mapApiCartToStore(data), buyerId)
               }
               toast.success('Đã thêm vào giỏ hàng!')
             },
@@ -111,6 +113,7 @@ export function useCart() {
       isSignedIn,
       addItemMutation,
       addToLocalCart,
+      buyerId,
       setServerCart,
       setUpdating
     ]
@@ -140,8 +143,8 @@ export function useCart() {
           },
           {
             onSuccess: (data) => {
-              if (data) {
-                setServerCart(mapApiCartToStore(data))
+              if (data && data.userId === buyerId) {
+                setServerCart(mapApiCartToStore(data), buyerId)
               }
               toast.success('Đã thêm vào giỏ hàng!')
             },
@@ -173,48 +176,51 @@ export function useCart() {
       isSignedIn,
       addItemMutation,
       addToLocalCart,
+      buyerId,
       setServerCart,
       setUpdating
     ]
   )
 
   const updateCartQuantity = useCallback(
-    (productVariantId: number, quantity: number) => {
-      if (isSignedIn && currentCart) {
-        const target = currentCart.cart_items.find(
-          (item) => item.product_variant.id === productVariantId
-        )
-        if (!target) return
+    async (sku: string, quantity: number) => {
+      if (!isSignedIn || !currentCart.serverId) return false
 
-        setUpdating(true)
-        updateQuantityMutation.mutate(
-          {
-            cartId: getServerCartId(currentCart),
-            sku: target.product_variant.sku,
-            quantity
-          },
-          {
-            onError: (err) => {
-              toast.error(err?.message || 'Không thể cập nhật số lượng')
-            },
-            onSettled: () => setUpdating(false)
-          }
+      setUpdating(true)
+      try {
+        await updateQuantityMutation.mutateAsync({
+          cartId: getServerCartId(currentCart),
+          sku,
+          quantity
+        })
+        return true
+      } catch (error) {
+        await queryClient.invalidateQueries({
+          queryKey: cartKeys.detail(buyerId)
+        })
+        toast.error(
+          error instanceof Error ? error.message : 'Không thể cập nhật số lượng'
         )
-      } else {
-        updateLocalCartQuantity(productVariantId, quantity)
+        return false
+      } finally {
+        setUpdating(false)
       }
     },
     [
+      buyerId,
       currentCart,
       isSignedIn,
+      queryClient,
       setUpdating,
-      updateLocalCartQuantity,
       updateQuantityMutation
     ]
   )
 
   const updateCartQuantityOptimistic = useCallback(
-    (productVariantId: number, increment: boolean) => {
+    (
+      productVariantId: number,
+      increment: boolean
+    ): { cart: Cart; changedItem: CartItem | null } => {
       const cloneCart = cloneDeep(currentCart)!
       let changedCartItem: CartItem | null = null
 
@@ -298,17 +304,17 @@ export function useCart() {
   const clearCart = useCallback(() => {
     clearLocalCart()
     if (isSignedIn) {
-      setServerCart(null)
+      setServerCart(null, buyerId)
     }
-  }, [clearLocalCart, isSignedIn, setServerCart])
+  }, [buyerId, clearLocalCart, isSignedIn, setServerCart])
 
   const setCart = useCallback(
     (cart: Cart) => {
       if (isSignedIn) {
-        setServerCart(cart)
+        setServerCart(cart, buyerId)
       }
     },
-    [isSignedIn, setServerCart]
+    [buyerId, isSignedIn, setServerCart]
   )
 
   return {

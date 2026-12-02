@@ -30,13 +30,19 @@ export class PaymentEventsOrderHandler implements IEventHandler<PaymentEvent> {
   ) {}
 
   async handle(event: PaymentEvent): Promise<void> {
-    const order = await this.orderRepository.findById(event.orderId)
+    // The provider saves Payment before dispatching. Use the previous
+    // fulfillment state to decide whether Sales has applied this event.
+    const order = await this.orderRepository.findById(event.orderId, {
+      forPaymentEvent: true
+    })
     if (!order) {
       this.logger.warn(
         `Order ${event.orderId} not found while handling ${event.constructor.name}`
       )
       return
     }
+
+    if (order.getOrderMetadata()?.codInitExpiresAt) return
 
     const stockItems = order.getItems().map((item) => ({
       sku: item.getSku(),

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { type Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import {
@@ -25,7 +26,10 @@ const PAYMENT_INCLUDE = {
 export class PrismaPaymentRepository implements IPaymentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async save(payment: Payment): Promise<Payment> {
+  async save(
+    payment: Payment,
+    db: Prisma.TransactionClient = this.prisma
+  ): Promise<Payment> {
     const data = {
       orderId: parseInt(payment.getOrderId(), 10),
       amount: payment.getAmount().getAmount(),
@@ -38,12 +42,12 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     }
 
     const persisted = payment.getId()
-      ? await this.prisma.payment.update({
+      ? await db.payment.update({
           where: { id: parseInt(payment.getId(), 10) },
           data,
           include: PAYMENT_INCLUDE
         })
-      : await this.prisma.payment.create({
+      : await db.payment.create({
           data,
           include: PAYMENT_INCLUDE
         })
@@ -91,9 +95,11 @@ export class PrismaPaymentRepository implements IPaymentRepository {
     return transaction ? this.mapToDomain(transaction.payment) : null
   }
 
-  private mapToDomain(raw: any): Payment {
-    const money = Money.create(parseFloat(raw.amount), raw.currency)
-    const status = PaymentStatus[raw.status as keyof typeof PaymentStatus]
+  private mapToDomain(
+    raw: Prisma.PaymentGetPayload<{ include: typeof PAYMENT_INCLUDE }>
+  ): Payment {
+    const money = Money.create(Number(raw.amount), raw.currency)
+    const status = PaymentStatus[raw.status]
     const method = PaymentMethod[raw.method as keyof typeof PaymentMethod]
     const userId = raw.order?.buyer?.userId ?? ''
 

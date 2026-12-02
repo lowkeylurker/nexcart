@@ -1,6 +1,6 @@
 'use client'
 
-import { useUser, useAuth as useClerkAuth, useClerk } from '@clerk/nextjs'
+import { useUser, useSession, useClerk } from '@clerk/nextjs'
 import {
   createContext,
   useContext,
@@ -49,7 +49,12 @@ interface AuthProviderProps {
  */
 export function AuthProvider({ children }: AuthProviderProps) {
   const { user: clerkUser, isSignedIn, isLoaded } = useUser()
-  const { getToken } = useClerkAuth()
+  const { session } = useSession()
+  const userId = clerkUser?.id
+  const getToken = useCallback(async () => {
+    if (!session || session.user.id !== userId) return null
+    return session.getToken()
+  }, [session, userId])
   const clerk = useClerk()
 
   useEffect(() => {

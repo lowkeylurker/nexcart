@@ -7,47 +7,73 @@ import {
   updateCartItemQuantityApi
 } from './cart.service'
 
+import { useAuth } from '@/providers/AuthProvider'
+
 export const cartKeys = {
   all: ['cart'] as const,
-  detail: () => [...cartKeys.all, 'detail'] as const
+  detail: (buyerId?: string) => [...cartKeys.all, 'detail', buyerId] as const
 }
 
-export const useCartQuery = (enabled = true) =>
-  useQuery({
-    queryKey: cartKeys.detail(),
-    queryFn: () => getCartApi(),
-    enabled
+function useCartToken() {
+  const { getToken } = useAuth()
+  return async () => {
+    const token = await getToken()
+    if (!token) throw new Error('Phiên đăng nhập đã hết hạn')
+    return token
+  }
+}
+
+export const useCartQuery = (enabled = true) => {
+  const { user } = useAuth()
+  const getToken = useCartToken()
+  return useQuery({
+    queryKey: cartKeys.detail(user?.id),
+    queryFn: async ({ signal }) => {
+      const token = await getToken()
+      const cart = await getCartApi(token, signal)
+      if (cart.userId !== user?.id)
+        throw new Error('Không thể tải giỏ hàng của tài khoản này')
+      return cart
+    },
+    enabled: enabled && !!user
   })
+}
 
 export const useAddCartItemMutation = () => {
   const queryClient = useQueryClient()
+  const getToken = useCartToken()
 
   return useMutation({
-    mutationFn: addCartItemApi,
+    mutationFn: async (data: Parameters<typeof addCartItemApi>[0]) =>
+      addCartItemApi(data, await getToken()),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: cartKeys.detail() })
+      queryClient.invalidateQueries({ queryKey: cartKeys.all })
     }
   })
 }
 
 export const useUpdateCartItemQuantityMutation = () => {
   const queryClient = useQueryClient()
+  const getToken = useCartToken()
 
   return useMutation({
-    mutationFn: updateCartItemQuantityApi,
+    mutationFn: async (data: Parameters<typeof updateCartItemQuantityApi>[0]) =>
+      updateCartItemQuantityApi(data, await getToken()),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: cartKeys.detail() })
+      queryClient.invalidateQueries({ queryKey: cartKeys.all })
     }
   })
 }
 
 export const useDeleteCartItemMutation = () => {
   const queryClient = useQueryClient()
+  const getToken = useCartToken()
 
   return useMutation({
-    mutationFn: deleteCartItemApi,
+    mutationFn: async (data: Parameters<typeof deleteCartItemApi>[0]) =>
+      deleteCartItemApi(data, await getToken()),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: cartKeys.detail() })
+      queryClient.invalidateQueries({ queryKey: cartKeys.all })
     }
   })
 }

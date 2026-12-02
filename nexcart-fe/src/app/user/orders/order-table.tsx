@@ -36,6 +36,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { useOrdersQuery } from '@/features/order/queries'
+import { useAuth } from '@/providers/AuthProvider'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -241,6 +242,13 @@ const columns: ColumnDef<Order>[] = [
         >
           {MAP_ORDER_STATUS[row.original.status]}
         </Badge>
+        <span className='ml-2 text-xs'>
+          {row.original.payment_status === 'PAID'
+            ? 'Đã thanh toán'
+            : row.original.payment_status === 'REFUNDED'
+              ? 'Đã hoàn tiền'
+              : 'Chưa thanh toán'}
+        </span>
       </div>
     ),
     size: 100,
@@ -269,7 +277,14 @@ const columns: ColumnDef<Order>[] = [
   }
 ]
 
+const EMPTY_ORDERS: ApiOrder[] = []
+
 export default function OrderTable() {
+  const { user } = useAuth()
+  return <BuyerOrderTable key={user?.id ?? 'guest'} />
+}
+
+function BuyerOrderTable() {
   const id = useId()
   const queryClient = useQueryClient()
   const [columnFilters, setColumnFilters] = useState<ColumnFilter[]>([])
@@ -287,10 +302,11 @@ export default function OrderTable() {
     }
   ])
 
-  const { data: rawOrders = [] } = useOrdersQuery()
+  const { data: rawOrders = EMPTY_ORDERS } = useOrdersQuery()
   const [data, setData] = useState<Order[]>([])
 
   useEffect(() => {
+    let active = true
     Promise.all(
       (rawOrders as ApiOrder[]).map(async (raw) => {
         const buyerAddress = {
@@ -301,7 +317,9 @@ export default function OrderTable() {
           ward_code: raw.buyerAddress?.wardCode ?? ''
         }
         const buyerAddressString = buyerAddress.address
-          ? await getAddressString(buyerAddress, queryClient)
+          ? await getAddressString(buyerAddress, queryClient).catch(
+              () => buyerAddress.address
+            )
           : ''
 
         return {
@@ -309,6 +327,7 @@ export default function OrderTable() {
           order_code: raw.orderCode || raw.orderNumber || '',
           final_price: raw.finalPrice ?? raw.totalAmount ?? 0,
           status: raw.status as OrderStatus,
+          payment_status: raw.paymentStatus,
           note: raw.note ?? undefined,
           shipping_fee: raw.shippingFee ?? 0,
           shipping_method: raw.shippingMethod || ShippingMethod.GHN,
@@ -351,7 +370,12 @@ export default function OrderTable() {
           }))
         } as unknown as Order
       })
-    ).then((res) => setData(res))
+    ).then((res) => {
+      if (active) setData(res)
+    })
+    return () => {
+      active = false
+    }
   }, [rawOrders, queryClient])
 
   const handleDeleteRows = () => {

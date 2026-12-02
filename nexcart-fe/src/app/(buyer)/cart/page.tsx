@@ -9,7 +9,7 @@ import {
 import { EllipsisIcon, Trash2Icon } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useCallback, useRef, useEffect, useState } from 'react'
 import { IoMdAdd } from 'react-icons/io'
 import { RiSubtractFill } from 'react-icons/ri'
 import { toast } from 'sonner'
@@ -55,46 +55,59 @@ export default function CartPage() {
     setCart,
     updateCartQuantity,
     removeFromCart,
+    refetchCart,
     updateCartQuantityOptimistic
   } = useCart()
 
-  const [pendingUpdates, setPendingUpdates] = useState<Map<string, CartItem>>(
-    new Map()
-  )
+  const pendingUpdates = useRef(new Map<string, CartItem>())
+  const activeWrite = useRef<Promise<boolean> | null>(null)
+  const navigating = useRef(false)
+  const [updateRevision, setUpdateRevision] = useState(0)
+  const [preparingCheckout, setPreparingCheckout] = useState(false)
+
+  const flushCartUpdates = useCallback(async () => {
+    while (activeWrite.current) {
+      if (!(await activeWrite.current)) return false
+    }
+    if (!pendingUpdates.current.size) return true
+
+    const batch = [...pendingUpdates.current.values()]
+    pendingUpdates.current.clear()
+    const write = Promise.all(
+      batch.map(({ product_variant, quantity }) =>
+        updateCartQuantity(product_variant.sku, quantity)
+      )
+    )
+      .then((results) => results.every(Boolean))
+      .finally(() => {
+        activeWrite.current = null
+      })
+    activeWrite.current = write
+    return write
+  }, [updateCartQuantity])
 
   const handleChangeQuantity = (product_variant_id: number, inc: boolean) => {
+    if (navigating.current) return
     const { cart: cloneCart, changedItem } = updateCartQuantityOptimistic(
       product_variant_id,
       inc
     )
-
-    if (cloneCart) {
-      setCart(cloneCart)
-    }
-
+    if (cloneCart) setCart(cloneCart)
     if (isSignedIn && changedItem) {
-      const newMap = new Map(pendingUpdates)
-      newMap.set(String(product_variant_id), changedItem)
-      setPendingUpdates(newMap)
+      pendingUpdates.current.set(changedItem.product_variant.sku, changedItem)
+      setUpdateRevision((revision) => revision + 1)
     }
   }
 
   useEffect(() => {
-    if (!pendingUpdates.size || !isSignedIn) return
-    const timer = setTimeout(async () => {
-      const updates = Array.from(pendingUpdates.values())
-      await Promise.all(
-        updates.map(({ product_variant, quantity }) =>
-          updateCartQuantity(product_variant.id, quantity)
-        )
-      )
-      setPendingUpdates(new Map())
-    }, 1000)
-
+    if (!pendingUpdates.current.size || !isSignedIn) return
+    const timer = setTimeout(() => void flushCartUpdates(), 1000)
     return () => clearTimeout(timer)
-  }, [pendingUpdates, isSignedIn, updateCartQuantity])
+  }, [flushCartUpdates, isSignedIn, updateRevision])
 
   const handleDeleteItemCart = ({ product_variant }: CartItem) => {
+    if (navigating.current) return
+    pendingUpdates.current.delete(product_variant.sku)
     removeFromCart(product_variant.id)
   }
 
@@ -254,6 +267,7 @@ export default function CartPage() {
   const table = useReactTable({
     data: cart?.cart_items || [],
     columns,
+    getRowId: (item) => item.product_variant.sku,
     getCoreRowModel: getCoreRowModel()
   })
 
@@ -269,16 +283,12 @@ export default function CartPage() {
     }, 0)
   }
 
-  const handleCheckout = () => {
-    const selectedRows = table
-      .getRowModel()
-      .rows.filter((row) => row.getIsSelected())
-      .map((row) => ({
-        product_variant: row.original.product_variant,
-        quantity: row.original.quantity
-      }))
-
-    if (!selectedRows.length) {
+  const handleCheckout = async () => {
+    if (navigating.current) return
+    const selectedSkus = new Set(table.getSelectedRowModel().rows.map(
+      (row) => row.original.product_variant.sku
+    ))
+    if (!selectedSkus.size) {
       toast.error('Bạn chưa chọn sản phẩm!')
       return
     }
@@ -291,6 +301,25 @@ export default function CartPage() {
       return
     }
 
+    navigating.current = true
+    setPreparingCheckout(true)
+    if (!(await flushCartUpdates())) {
+      navigating.current = false
+      setPreparingCheckout(false)
+      return
+    }
+
+    const latestCart = await refetchCart()
+    const selectedRows = latestCart?.cart_items.filter((item) =>
+      selectedSkus.has(item.product_variant.sku)
+    )
+    if (!latestCart || !selectedRows || selectedRows.length !== selectedSkus.size) {
+      toast.error('Giỏ hàng vừa thay đổi. Vui lòng chọn lại sản phẩm.')
+      navigating.current = false
+      setPreparingCheckout(false)
+      return
+    }
+
     const order_items: OrderItem[] = selectedRows.map((item) => ({
       product_variant: item.product_variant,
       quantity: item.quantity,
@@ -300,7 +329,7 @@ export default function CartPage() {
     setOrderItems(order_items)
     setCheckoutDraft({
       mode: 'cart',
-      cartId: cart?.serverId || String(cart?.id || ''),
+      cartId: latestCart.serverId || String(latestCart.id),
       selectedSkus: selectedRows.map((i) => i.product_variant.sku),
       items: selectedRows.map((item) => ({
         productId: String(item.product_variant.product?.id ?? 0),
@@ -452,6 +481,7 @@ export default function CartPage() {
                 </div>
 
                 <Button
+                  disabled={preparingCheckout}
                   onClick={handleCheckout}
                   className='font-display-sport w-full text-base'
                   size='lg'

@@ -28,9 +28,11 @@ import {
   useCreateAddressMutation
 } from '@/features/address/queries'
 import { cartKeys } from '@/features/cart/queries'
-import { usePlaceOrderMutation } from '@/features/order/queries'
+import { orderKeys } from '@/features/order/queries'
+import { placeOrderApi } from '@/features/order/order.service'
 import { initializePaymentApi } from '@/features/payment/payment.service'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { HttpError } from '@/lib/http'
 import { useAuth } from '@/providers/AuthProvider'
 import { ShippingMethod } from '@/types/enums/checkout'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
@@ -63,14 +65,19 @@ const CITY_PRESETS = [
 export default function SinglePageCheckout() {
   const router = useRouter()
   const queryClient = useQueryClient()
-  const { isSignedIn, isLoaded } = useAuth()
+  const { isSignedIn, isLoaded, getToken, user } = useAuth()
   const { currentUser } = useCurrentUser()
-  const { checkoutDraft, setCheckoutDraft, setCompletedOrder } = useOrder()
+  const {
+    checkoutReady,
+    checkoutDraft,
+    checkoutAttempt,
+    setCheckoutAttempt,
+    clearCheckout
+  } = useOrder()
 
   const { data: addresses = [], isLoading: addressesLoading } =
     useAddressesQuery(!!isSignedIn)
   const createAddressMutation = useCreateAddressMutation()
-  const placeOrderMutation = usePlaceOrderMutation()
 
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
     null
@@ -85,11 +92,15 @@ export default function SinglePageCheckout() {
   const [note, setNote] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const idempotencyKeyRef = useRef<string>(
-    typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `ord-${Date.now()}`
-  )
+  const submitting = useRef(false)
+  const mounted = useRef(false)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (addresses.length > 0 && !selectedAddressId) {
@@ -116,7 +127,6 @@ export default function SinglePageCheckout() {
   )
 
   const shippingFee = useMemo(() => {
-    if (itemsSubtotal <= 0) return 0
     if (itemsSubtotal >= FREE_SHIPPING_THRESHOLD) return 0
     return shippingMethod === ShippingMethod.GHTK ? 25_000 : 30_000
   }, [itemsSubtotal, shippingMethod])
@@ -159,75 +169,122 @@ export default function SinglePageCheckout() {
       return
     }
 
-    if (!draftItems.length) {
-      toast.error('Không có sản phẩm để thanh toán')
+    if (submitting.current || !checkoutReady) return
+
+    let attempt = checkoutAttempt
+    if (!attempt && (!draftItems.length || !selectedAddressId)) {
+      toast.error(
+        'Vui lòng chọn sản phẩm và địa chỉ nhận hàng trước khi đặt đơn'
+      )
       return
     }
 
-    if (!selectedAddressId) {
-      toast.error('Vui lòng chọn hoặc tạo địa chỉ nhận hàng trước khi đặt đơn')
-      setShowNewAddressForm(true)
-      return
-    }
-
+    submitting.current = true
     setIsSubmitting(true)
     try {
-      const payload =
-        checkoutDraft?.mode === 'direct'
-          ? {
-              directItems: draftItems.map((i) => ({
-                sku: i.sku,
-                quantity: i.quantity
-              })),
-              buyerAddressId: selectedAddressId,
-              shippingMethod,
-              shippingFee,
-              note: note.trim() || undefined,
-              idempotencyKey: idempotencyKeyRef.current
-            }
-          : {
-              cartId: checkoutDraft?.cartId,
-              selectedSkus:
-                checkoutDraft?.selectedSkus &&
-                checkoutDraft.selectedSkus.length > 0
-                  ? checkoutDraft.selectedSkus
-                  : draftItems.map((i) => i.sku),
-              buyerAddressId: selectedAddressId,
-              shippingMethod,
-              shippingFee,
-              note: note.trim() || undefined,
-              idempotencyKey: idempotencyKeyRef.current
-            }
+      const token = await getToken()
+      if (!mounted.current) return
+      if (!token) throw new Error('Phiên đăng nhập đã hết hạn')
 
-      const placedOrder = await placeOrderMutation.mutateAsync(payload)
+      if (!attempt) {
+        attempt = {
+          payload: {
+            ...(checkoutDraft?.mode === 'direct'
+              ? {
+                  directItems: draftItems.map(({ sku, quantity }) => ({
+                    sku,
+                    quantity
+                  }))
+                }
+              : {
+                  cartId: checkoutDraft?.cartId,
+                  selectedSkus:
+                    checkoutDraft?.selectedSkus ??
+                    draftItems.map(({ sku }) => sku)
+                }),
+            buyerAddressId: selectedAddressId!,
+            shippingMethod,
+            note: note.trim() || undefined,
+            idempotencyKey: crypto.randomUUID()
+          }
+        }
+        setCheckoutAttempt(attempt)
+      }
+
+      let placedOrder = attempt.placedOrder
+      if (!placedOrder) {
+        const order = await placeOrderApi(attempt.payload, token)
+        void queryClient.invalidateQueries({ queryKey: cartKeys.detail(user?.id) })
+        void queryClient.invalidateQueries({ queryKey: orderKeys.list(user?.id) })
+        if (!mounted.current) return
+        placedOrder = {
+          id: String(order.id),
+          orderCode: order.orderCode || order.orderNumber || '',
+          finalPrice: order.finalPrice
+        }
+        attempt = { ...attempt, placedOrder }
+        setCheckoutAttempt(attempt)
+      }
+      void queryClient.invalidateQueries({
+        queryKey: cartKeys.detail(user?.id)
+      })
+      void queryClient.invalidateQueries({ queryKey: orderKeys.list(user?.id) })
+      if (!mounted.current) return
 
       await initializePaymentApi(
         {
-          orderId: String(placedOrder.id),
-          amount: placedOrder.finalPrice ?? finalTotal,
+          orderId: placedOrder.id,
+          amount: placedOrder.finalPrice,
           method: 'COD',
           currency: 'VND'
         },
-        `pay-${idempotencyKeyRef.current}`
+        `pay-${attempt.payload.idempotencyKey}`,
+        token
       )
 
-      setCompletedOrder(placedOrder)
-      setCheckoutDraft(null)
-      await queryClient.invalidateQueries({ queryKey: cartKeys.all })
-      toast.success('Đặt hàng COD thành công!')
-
-      const orderCode = placedOrder.orderCode || placedOrder.orderNumber || ''
+      if (!mounted.current) return
+      clearCheckout()
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+      void queryClient.invalidateQueries({ queryKey: orderKeys.all })
       router.push(
-        `/checkout/complete${orderCode ? `?order=${encodeURIComponent(orderCode)}` : ''}`
+        `/checkout/complete?order=${encodeURIComponent(placedOrder.orderCode)}`
       )
     } catch (error) {
+      if (!mounted.current) return
+      if (
+        error instanceof HttpError &&
+        error.status === 409 &&
+        (error.message === 'COD_INIT_EXPIRED' ||
+          (attempt?.placedOrder &&
+            error.message === 'Order is no longer awaiting COD'))
+      ) {
+        clearCheckout()
+        void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+        toast.error(
+          error.message === 'COD_INIT_EXPIRED'
+            ? 'Đơn COD đã hết hạn giữ hàng. Vui lòng chọn lại sản phẩm.'
+            : 'Đơn COD đã được hủy.'
+        )
+        router.replace('/cart')
+        return
+      }
+      if (
+        !attempt?.placedOrder &&
+        error instanceof HttpError &&
+        ([400, 404].includes(error.status) ||
+          (error.status === 401 &&
+            error.message === 'You do not own this cart'))
+      ) {
+        setCheckoutAttempt(null)
+      }
       toast.error(
         error instanceof Error
           ? error.message
           : 'Không thể hoàn tất đặt hàng, vui lòng thử lại'
       )
     } finally {
-      setIsSubmitting(false)
+      submitting.current = false
+      if (mounted.current) setIsSubmitting(false)
     }
   }
 
@@ -251,6 +308,36 @@ export default function SinglePageCheckout() {
           </Card>
         </Container>
       </div>
+    )
+  }
+
+  if (!isLoaded || !checkoutReady) {
+    return (
+      <Container className='py-12 text-center'>Đang tải thanh toán…</Container>
+    )
+  }
+
+  if (checkoutAttempt) {
+    return (
+      <Container className='py-14'>
+        <Card className='border-rule bg-paper-2 mx-auto max-w-lg rounded-[4px] border'>
+          <CardContent className='space-y-4 p-8 text-center'>
+            <h1 className='font-display-sport text-2xl'>
+              Đơn đang chờ xác nhận COD
+            </h1>
+            {checkoutAttempt.placedOrder && (
+              <p className='font-mono-spec text-sm'>
+                {checkoutAttempt.placedOrder.orderCode} ·{' '}
+                {checkoutAttempt.placedOrder.finalPrice.toLocaleString('vi-VN')}
+                đ
+              </p>
+            )}
+            <Button disabled={isSubmitting} onClick={handlePlaceCodOrder}>
+              {isSubmitting ? 'Đang xử lý…' : 'Tiếp tục xác nhận'}
+            </Button>
+          </CardContent>
+        </Card>
+      </Container>
     )
   }
 

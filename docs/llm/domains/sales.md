@@ -34,35 +34,59 @@ The system SHALL remove an item from the cart when its quantity is updated to `0
 
 Evidence: `nexcart-be/src/modules/sales/cart.controller.ts`, `nexcart-be/src/modules/sales/cart.service.ts`, `nexcart-be/src/modules/sales/domain/aggregates/cart.aggregate.ts`
 
+### SALES-cod-fulfillment-settlement
+
+The system SHALL enforce forward-only Admin transitions on managed COD orders and atomically settle or release the order's reservation once with its payment and audit state.
+
+#### Scenario: shipping is unpaid until collected
+
+- GIVEN a shipping COD order with pending payment and reserved stock
+- WHEN an Admin marks the order SUCCESS after collection
+- THEN the order becomes SUCCESS, the payment becomes COMPLETED with a paid timestamp, audit is recorded and stock is sold once
+
+#### Scenario: failed or cancelled fulfillment releases stock
+
+- GIVEN an order eligible for FAIL or CANCELLED
+- WHEN Admin transitions the order and retries that same transition
+- THEN the first transition releases stock and fails any pending COD payment with one audit entry, and the retry does not change stock or audit
+
+#### Scenario: abandoned reservation expires
+
+- GIVEN a pending order at its COD initialization deadline with no payment
+- WHEN the expiry worker runs
+- THEN the order is cancelled and stock is released atomically
+
+Evidence: `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/src/modules/sales/order.service.spec.ts`, `nexcart-be/test/checkout-cod.e2e-spec.ts`
+
 ### SALES-order-ownership-and-nonempty
 
-The system SHALL support partial cart checkout (`selectedSkus`) and direct checkout (`directItems`) in `POST /orders/place`, rejecting missing/unowned/empty carts (`404`/`401`/`400`), invalid `selectedSkus` (`400`), or empty `directItems` (`400`), while keeping unselected items in the active cart and leaving the cart untouched on direct checkout.
+The system SHALL validate buyer ownership and cart contents and support full cart, partial cart and direct checkout, consuming only purchased cart items.
 
-#### Scenario: placing an order for another user's cart rejected
+#### Scenario: another buyer's cart is rejected
 
-- GIVEN a cart owned by user A
-- WHEN user B calls `POST /orders/place` with that `cartId`
-- THEN `OrderService.placeOrder` throws `HttpException` with HTTP `401 Unauthorized`
+- GIVEN a cart owned by buyer A
+- WHEN buyer B submits its ID
+- THEN the request returns HTTP 401
 
-#### Scenario: placing an order for an empty cart rejected
+#### Scenario: empty cart or invalid selection is rejected
 
-- GIVEN an existing cart owned by the caller with zero items and no `directItems`
-- WHEN `POST /orders/place` is called
-- THEN `OrderService.placeOrder` throws `HttpException` with HTTP `400 Bad Request`
+- GIVEN an empty cart, a missing cart, or a selection of unknown or zero SKUs
+- WHEN its buyer submits a cart checkout
+- THEN a missing cart returns HTTP 404 and invalid content returns HTTP 400
 
-#### Scenario: partial cart checkout preserves unselected cart items
+#### Scenario: checkout consumes the whole cart
 
-- GIVEN a caller's active cart with SKUs `SKU-1` and `SKU-2`
-- WHEN `POST /orders/place` is called with `selectedSkus: ['SKU-1']`
-- THEN the created order contains only `SKU-1` and `SKU-2` remains in the caller's `ACTIVE` cart
+- GIVEN a buyer cart holds one SKU
+- WHEN checkout selects that SKU explicitly or omits the selection field
+- THEN one order is created and the same reusable cart becomes empty
 
-#### Scenario: direct buy-now checkout bypasses cart
+#### Scenario: partial and direct checkout preserve unrelated cart items
 
-- GIVEN a caller with an active cart containing `SKU-1`
-- WHEN `POST /orders/place` is called with `directItems: [{ sku: 'SKU-2', quantity: 1 }]`
-- THEN the created order reserves and contains only `SKU-2` while `SKU-1` remains unchanged in the caller's `ACTIVE` cart
+- GIVEN a buyer cart holds SKU-1 and SKU-2
+- WHEN the buyer checks out SKU-1 only or uses direct checkout
+- THEN partial checkout retains SKU-2 and direct checkout leaves the cart unchanged
 
-Evidence: `nexcart-be/src/modules/sales/order.controller.ts`, `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/src/modules/sales/application/dtos/sales.dto.ts`
+Evidence: `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/src/modules/sales/order.service.spec.ts`
 
 ### SALES-order-placement-response-dto
 
@@ -78,27 +102,51 @@ Evidence: `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/src/modul
 
 ### SALES-order-reserves-stock-before-creation
 
-The system SHALL reserve inventory stock for every item in the cart via `InventoryModule` before converting the cart into an order and publishing `OrderPlacedEvent`.
+The system SHALL commit all SKU reservations and their ledger, the new order and cart changes together.
 
-#### Scenario: out-of-stock item blocks order placement
+#### Scenario: insufficient stock rejects checkout
 
-- GIVEN a non-empty cart containing an item whose requested quantity exceeds available inventory
-- WHEN `POST /orders/place` is called
-- THEN `InventoryServiceAdapter.reserveStock` calls `InventoryService.reserveStock`, fails on insufficient stock, and `OrderService.placeOrder` throws `HttpException` (`400 Bad Request`) without publishing `OrderPlacedEvent`
+- GIVEN a selected SKU is short of the requested available stock
+- WHEN the buyer places the order
+- THEN the request returns HTTP 400 and the order, cart, stock and ledger remain unchanged
 
-Evidence: `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`
+#### Scenario: downstream database error rolls back the checkout
+
+- GIVEN checkout can reserve every SKU but a later cart write fails
+- WHEN the transaction is aborted
+- THEN no order, reservation or cart mutation commits
+
+Evidence: `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`, `nexcart-be/test/checkout-cod.e2e-spec.ts`
 
 ### SALES-order-single-shop-and-compensating-release
 
-The system SHALL assign placed orders (`POST /orders/place`) to the singleton active `Shop` with a valid buyer delivery address, enforce idempotency via `idempotencyKey` when supplied, and release reserved inventory items if reservation/persistence fails or if an admin transitions the order to `CANCELLED` or `FAIL`.
+The system SHALL place orders for the active shop and a valid owned delivery address, scope order replay to the buyer and use database rollback for failed placement.
 
-#### Scenario: post-reservation failure releases reserved stock
+#### Scenario: same buyer retry returns the original order
 
-- GIVEN a valid buyer cart with items `SKU-1` and `SKU-2`
-- WHEN `InventoryServiceAdapter.reserveStock` succeeds for `SKU-1` and fails on `SKU-2` (or `PrismaOrderRepository.create` fails after reservation)
-- THEN the system calls `InventoryService.releaseStock` for `SKU-1` (and `SKU-2` if reserved) before propagating the error
+- GIVEN a committed order with a buyer-scoped key and request fingerprint
+- WHEN that buyer retries with the same key and normalized input
+- THEN the original order is returned without reserving more stock or rereading the mutated cart
 
-Evidence: `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.ts`, `nexcart-be/src/modules/sales/order.controller.ts`
+#### Scenario: changed request is rejected
+
+- GIVEN the same buyer reuses a key with a different normalized request
+- WHEN the order endpoint receives the request
+- THEN the request returns HTTP 409
+
+#### Scenario: other buyers have independent keys
+
+- GIVEN two buyers use the same key with valid inputs
+- WHEN they place orders
+- THEN each receives only their own order
+
+#### Scenario: shipping total is authoritative
+
+- GIVEN an order with a valid carrier selection and a different client-supplied fee
+- WHEN the buyer places the order
+- THEN the saved and returned amount uses the backend fee schedule
+
+Evidence: `nexcart-be/src/modules/sales/order.controller.ts`, `nexcart-be/src/modules/sales/order.service.ts`, `nexcart-be/prisma/schema.prisma`
 
 ### SALES-order-status-transitions
 
@@ -126,51 +174,40 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 
 ## Flow
 
-1. **Cart (`GET /cart`, `POST /cart/items`, `PUT /cart/:cartId/items/:sku`, `DELETE /cart/:cartId/items/:sku`)**: `CartController` resolves `requireClerkId(user)` and delegates to `CartService` (`getCart`, `addToCart`, `updateCartItem`, `removeFromCart`). Both `updateCartItem` and `removeFromCart` verify cart ownership (`ForbiddenException` on mismatch); `PrismaCartRepository` loads the buyer's 1:1 `Cart`, resolves `productVariantId` by `sku`, and saves item changes inside `prisma.$transaction`.
-2. **Place order (`POST /orders/place`)**: Guarded by `ClerkAuthGuard`. `OrderService.placeOrder`:
-   1. Checks `idempotencyKey` (header `idempotency-key` or `dto.idempotencyKey`) via `PrismaOrderRepository.findByOrderNumber` after `idempotencyKey` lookup and returns any matching existing order immediately.
-   2. Loads and validates the cart (exists, owned by caller's `clerkId`, non-empty) and resolves the buyer's delivery `Address` (`buyerAddressId` or default address) plus the singleton active `Shop` (`isDeleted: false`).
-   3. Batch-fetches variant prices and `variantId` by `sku` via `CatalogServiceAdapter`.
-   4. Reserves stock per item via `InventoryServiceAdapter.reserveStock` -> `InventoryService.reserveStock` ([INV-reserve-checks-available](inventory.md#inv-reserve-checks-available)), automatically releasing prior reserved items if a later SKU fails.
-   5. Generates `ORD-<year>-<timestamp>-<rand>`, builds an `Order` via `OrderDomainService.convertCartToOrder`, persists `Order` + `OrderItem` rows (with `idempotencyKey`) inside `prisma.$transaction`, marks the cart `CHECKOUT`, saves the cart, and publishes `OrderPlacedEvent` on `EventBus` (releasing reserved stock if persistence/checkout fails).
-3. **Read orders, Admin COD operations & payment event sync**:
-   - Buyer routes: `GET /orders/user/me` (`OrderService.listUserOrders`) returns non-deleted buyer orders; `GET /orders/:orderNumber` (`OrderService.getOrder`) enforces buyer ownership unless caller role is `Role.ADMIN`.
-   - Admin routes (`@Roles(Role.ADMIN)`): `OrderController` delegates to `OrderService` (`getAdminStats` excluding `CANCELLED`/`FAIL`, `listAdminOrders` paginated by `status` and `search`, and `updateOrderStatus` blocking terminal `CANCELLED`/`SUCCESS` transitions and calling `inventoryAdapter.releaseStock` when marked `CANCELLED` or `FAIL`).
-   - `PaymentEventsOrderHandler` listens to `PaymentCompletedEvent`, `PaymentFailedEvent`, and `PaymentRefundedEvent` on `EventBus` to keep `Order` and `Inventory` synchronized.
+1. Cart reads initialize a reusable cart for the authenticated buyer. Cart mutations in `CartService` read the buyer's cart and save the change in a serializable transaction. Cart checkout shares the same transaction boundary with the cart write.
+2. `POST /orders/place` checks Clerk buyer role, address, cart ownership and item selection. A caller can use the entire cart, pass `selectedSkus` or send `directItems` for buy-now. An optional opaque key in the header or body is unique per buyer. A matching fingerprint replays the existing order before reading its cart contents.
+3. `OrderService.placeOrder` resolves current variant prices. Shipping below a 1,000,000 VND subtotal is 30,000 VND for GHN or 25,000 VND for GHTK. Shipping is free at or above that subtotal. The backend uses those rates even when an older client sends a fee. The order, all SKU reservations, ledger rows and purchased cart lines commit together.
+4. The storefront persists the buyer's checkout payload and key before placing the order, then saves the returned order ID and amount before calling [COD initialization](payment.md#flow). Reloading the same browser tab can resume either step. Receipt lookup uses the order code in the URL. Order detail and buyer history use saved shipping details and the linked payment status.
+5. Admin orders expose `allowedTransitions`. A COD order can move through `PENDING → CONFIRMED → SHIPPING → SUCCESS` once COD is initialized. Admin can cancel pending or confirmed orders and fail shipping orders. The terminal update commits with the associated stock and payment mutations. The worker cancels uninitialized COD orders past their cutoff. The legacy online event handler retains order-derived transition checks for fulfillment side effects.
 
 ## State changes
 
-- `carts` & `cart_items`: created per `Buyer` (`buyerId` unique) and replaced atomically inside `prisma.$transaction` using `productVariantId` resolved by `sku`.
-- `orders` & `order_items`: persisted inside `prisma.$transaction` on placement (`PENDING`), uniquely keyed on optional `idempotencyKey`, and transitioned by Admin (`OrderService.updateOrderStatus`) or `PaymentEventsOrderHandler`.
-- Observed remaining note: `PrismaCartRepository.findBySessionId` always returns `null` (guest carts unsupported).
+- An order starts `PENDING` with a 30-minute cutoff for COD setup. When checkout consumes every cart line, the same cart is still usable for subsequent items.
+- `SUCCESS` marks the pending COD payment `COMPLETED` and deducts the order's reserved stock. `FAIL` and `CANCELLED` release the reservations and fail an existing pending COD payment. The stock and payment audit rows are written with the transition.
+- Older orders retain a null cutoff after migration. The Admin endpoint returns no allowed transitions for older COD orders and older orders without a payment. Checkout requires explicit reconciliation before mutating their stock through an order transition.
 
 ## Side effects
 
-- Invokes `InventoryServiceAdapter.reserveStock` (with compensating `releaseStock` on failure or admin `CANCELLED`/`FAIL`) and `confirmSale` / `releaseStock` on payment events into `InventoryModule`.
-- Publishes `OrderPlacedEvent` on `EventBus`, consumed by `OrderCreatedEventHandler` in `NotificationModule` to enqueue an `ORDER_UPDATE` notification.
+- `PaymentService` publishes `OrderPlacedEvent` on the first successful COD setup after committing the payment and audit record. Notifications use the [existing queue](notification.md#flow).
+- The scheduled sweep checks once a minute for pending orders without a payment at their cutoff and runs the same transactional cancellation used by Admin.
 
 ## Authorization & constraints
 
-- Both `CartController` and `OrderController` are protected by the global `ClerkAuthGuard` and resolve `requireClerkId(user)` or `user.buyerId`/`user.role`; ownership checks are enforced in `CartService.updateCartItem`/`removeFromCart`, `OrderService.placeOrder`, and `OrderService.getOrder` (`ADMIN` exempt on `GET /orders/:orderNumber`). Admin order endpoints (`GET /orders/admin/stats`, `GET /orders/admin`, `PATCH /orders/:id/status`) require `@Roles(Role.ADMIN)`.
-- DTO validation (`nexcart-be/src/modules/sales/application/dtos/sales.dto.ts`): `AddToCartDto` requires `productId`, `sku`, and `quantity >= 1`; `UpdateCartItemDto` requires `quantity >= 0`; `PlaceOrderDto` requires `cartId` and accepts optional `buyerAddressId`, `shippingMethod` (`GHTK | GHN`), `shippingFee >= 0`, `note`, and `idempotencyKey`.
-- Frontend/admin contract notes: `nexcart-fe/src/features/cart/cart.service.ts` posts `{ cart_id, product_variant_id, quantity }` to `POST /cart/items`; `nexcart-fe/src/app/(buyer)/cart/page.tsx` renders an ungrouped single-shop cart table; COD confirmation works without active online payment; `nexcart-admin/src/app/(dashboard)/page.tsx` calls `GET /orders/admin/stats` and `nexcart-admin/src/app/(dashboard)/orders/page.tsx` calls `GET /orders/admin` and `PATCH /orders/:id/status`.
+- The global Clerk guard and route roles protect checkout and Admin operations. Buyer order reads check ownership, while Admin can read across buyers. The checkout and cart mutations check their own cart ownership.
+- `POST /cart/items` accepts `productId`, `sku` and `quantity`. `POST /orders/place` accepts either cart checkout with optional selection or buy-now items, plus address, carrier, note, and optional idempotency key. The current Storefront always supplies the key.
+- The threshold and fees are an internal schedule. Checkout makes no carrier quote request.
 
 ## Error paths
 
-- `400 Bad Request`: missing user/session identifier (`CartService.getCart`/`addToCart`), empty cart, missing active `Shop`, missing/unowned buyer address, insufficient stock (`OrderService.placeOrder`), terminal order transition (`CANCELLED` / `SUCCESS`), missing order identifier (`OrderService.getOrder`), or DTO validation failures.
-- `401 Unauthorized`: invalid/missing Clerk token (`ClerkAuthGuard`) or cart ownership mismatch (`OrderService.placeOrder`).
-- `403 Forbidden`: cart ownership mismatch (`CartService.updateCartItem`/`removeFromCart`), non-owner buyer calling `GET /orders/:orderNumber`, or non-`ADMIN` calling `/orders/admin*` / `PATCH /orders/:id/status`.
-- `404 Not Found`: cart, cart item SKU (`CartService.updateCartItem`), order, or inventory SKU not found.
-- `409 Conflict`: inventory optimistic-lock retry exhaustion during reservation.
-- `500 Internal Server Error`: unhandled domain `Error`.
+- `400` for invalid input, selection, owned-address resolution or insufficient stock. The transaction rolls back all checkout changes when a write fails.
+- `401` for invalid Clerk token or a foreign cart on placement. `403` for an unauthorized status change, unauthorised order read or wrong route role.
+- `404` for missing cart/order or inventory SKU. `409` for conflicting checkout payloads, unsupported status changes, unreconciled legacy orders or exhausted transaction retries.
 
 ## Tests
 
-- `nexcart-be/src/modules/sales/order.service.spec.ts`
-- `nexcart-be/src/modules/sales/application/events/payment-events-order.handler.spec.ts`
-- `nexcart-be/src/modules/sales/infrastructure/adapters/inventory-service.adapter.spec.ts`
-
-(Verified via Jest 29 `npm run test` covering missing cart `404`, `idempotencyKey` dedupe, missing shop/address checks, post-reservation `releaseStock` compensation, `OrderPlacedEvent` emission, and `Payment` event order sync.)
+- `nexcart-be/src/modules/sales/order.service.spec.ts` covers full/partial/direct checkout, shipping prices, replay and validation.
+- `nexcart-be/src/modules/sales/application/events/payment-events-order.handler.spec.ts` covers legacy event transitions.
+- `nexcart-be/test/checkout-cod.e2e-spec.ts` exercises ownership, competing cart and SKU writes, rollback, COD transitions, expiry and legacy online payment events against migrated PostgreSQL.
 
 ## Related
 
@@ -182,9 +219,13 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 
 ## Sources
 
+- `nexcart-admin/src/app/(dashboard)/orders/page.tsx`
+- `nexcart-admin/src/app/(dashboard)/page.tsx`
 - `nexcart-be/prisma/schema.prisma`
+- `nexcart-be/prisma/serializable-transaction.ts`
 - `nexcart-be/src/modules/iam/infrastructure/guards/clerk-auth.guard.ts`
 - `nexcart-be/src/modules/notification/application/events/order-created.event-handler.ts`
+- `nexcart-be/src/modules/payment/payment.service.ts`
 - `nexcart-be/src/modules/sales/application/dtos/sales.dto.ts`
 - `nexcart-be/src/modules/sales/application/events/order-placed.event.ts`
 - `nexcart-be/src/modules/sales/application/events/payment-events-order.handler.spec.ts`
@@ -204,10 +245,11 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 - `nexcart-be/src/modules/sales/order.controller.ts`
 - `nexcart-be/src/modules/sales/order.service.spec.ts`
 - `nexcart-be/src/modules/sales/order.service.ts`
+- `nexcart-be/test/checkout-cod.e2e-spec.ts`
 - `nexcart-fe/src/app/(buyer)/cart/page.tsx`
 - `nexcart-fe/src/app/(buyer)/checkout/[step]/page.tsx`
+- `nexcart-fe/src/app/(buyer)/checkout/complete/page.tsx`
 - `nexcart-fe/src/app/(buyer)/checkout/page.tsx`
+- `nexcart-fe/src/contexts/order-context.tsx`
 - `nexcart-fe/src/features/cart/cart.service.ts`
 - `nexcart-fe/src/features/order/order.service.ts`
-- `nexcart-admin/src/app/(dashboard)/orders/page.tsx`
-- `nexcart-admin/src/app/(dashboard)/page.tsx`

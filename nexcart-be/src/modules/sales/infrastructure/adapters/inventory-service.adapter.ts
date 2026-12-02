@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common'
+import { type Prisma } from '@prisma/client'
 
 import { InventoryService } from '../../../inventory/inventory.service'
 import {
@@ -12,7 +13,10 @@ export class InventoryServiceAdapter implements IInventoryServiceAdapter {
 
   constructor(private readonly inventoryService: InventoryService) {}
 
-  async reserveStock(requests: ReserveStockRequest[]): Promise<void> {
+  async reserveStock(
+    requests: ReserveStockRequest[],
+    tx?: Prisma.TransactionClient
+  ): Promise<void> {
     const reserved: ReserveStockRequest[] = []
 
     try {
@@ -20,12 +24,13 @@ export class InventoryServiceAdapter implements IInventoryServiceAdapter {
         await this.inventoryService.reserveStock(
           request.sku,
           request.amount,
-          request.reason
+          request.reason,
+          ...(tx ? ([tx] as const) : [])
         )
         reserved.push(request)
       }
     } catch (error) {
-      if (reserved.length > 0) {
+      if (!tx && reserved.length > 0) {
         try {
           await this.releaseStock(
             reserved.map((r) => ({
@@ -44,22 +49,30 @@ export class InventoryServiceAdapter implements IInventoryServiceAdapter {
     }
   }
 
-  async releaseStock(requests: ReserveStockRequest[]): Promise<void> {
+  async releaseStock(
+    requests: ReserveStockRequest[],
+    tx?: Prisma.TransactionClient
+  ): Promise<void> {
     for (const request of requests) {
       await this.inventoryService.releaseStock(
         request.sku,
         request.amount,
-        request.reason
+        request.reason,
+        ...(tx ? ([tx] as const) : [])
       )
     }
   }
 
-  async confirmSale(requests: ReserveStockRequest[]): Promise<void> {
+  async confirmSale(
+    requests: ReserveStockRequest[],
+    tx?: Prisma.TransactionClient
+  ): Promise<void> {
     for (const request of requests) {
       await this.inventoryService.confirmSale(
         request.sku,
         request.amount,
-        request.reason
+        request.reason,
+        ...(tx ? ([tx] as const) : [])
       )
     }
   }

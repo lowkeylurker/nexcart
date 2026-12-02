@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -8,19 +9,27 @@ import {
   Logger,
   NotFoundException
 } from '@nestjs/common'
-import { EventBus } from '@nestjs/cqrs'
-import { OrderStatus, Prisma, Role, ShippingMethod } from '@prisma/client'
+import { Cron } from '@nestjs/schedule'
+import {
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  Prisma,
+  Role,
+  ShippingMethod
+} from '@prisma/client'
+import { createHash } from 'node:crypto'
 import { PrismaService } from 'prisma/prisma.service'
+import { serializableTransaction } from 'prisma/serializable-transaction'
 
-import { OrderPlacedEvent } from './application/events/order-placed.event'
 import { Cart } from './domain/aggregates/cart.aggregate'
 import { Order } from './domain/aggregates/order.aggregate'
-import { OutOfStockError } from './domain/errors/out-of-stock.error'
 import { ICartRepository } from './domain/ports/i-cart.repository'
 import { ICatalogServiceAdapter } from './domain/ports/i-catalog-service.adapter'
 import { IInventoryServiceAdapter } from './domain/ports/i-inventory-service.adapter'
 import { IOrderRepository } from './domain/ports/i-order.repository'
 import { OrderDomainService } from './domain/services/order-domain.service'
+import { OrderMapper } from './infrastructure/persistence/order.mapper'
 
 export interface DirectOrderItemInput {
   sku: string
@@ -61,6 +70,7 @@ export interface OrderDto {
   note: string | null
   status: string
   paymentStatus: string
+  codInitialized: boolean
   items: OrderItemDto[]
   createdAt: Date
   updatedAt: Date
@@ -89,240 +99,253 @@ export class OrderService {
     private readonly inventoryAdapter: IInventoryServiceAdapter,
     @Inject('ICatalogServiceAdapter')
     private readonly catalogAdapter: ICatalogServiceAdapter,
-    private readonly eventBus: EventBus,
     private readonly prisma: PrismaService
   ) {}
 
   async placeOrder(input: PlaceOrderInput): Promise<OrderDto> {
-    if (input.idempotencyKey && this.prisma.order?.findUnique) {
-      const existing = await this.prisma.order.findUnique({
-        where: { idempotencyKey: input.idempotencyKey }
-      })
-      if (existing) {
-        const mapped = await this.orderRepository.findByOrderNumber(
-          existing.orderCode
-        )
-        if (mapped) {
-          return this.toOrderDto(mapped, {
-            shippingFee: existing.shippingFee ?? 0,
-            shippingMethod: existing.shippingMethod ?? ShippingMethod.GHN,
-            note: existing.note ?? null
-          })
-        }
-      }
+    if (
+      input.directItems != null &&
+      (input.cartId != null || input.selectedSkus != null)
+    ) {
+      throw new BadRequestException('Choose cart checkout or direct checkout')
     }
 
-    let cart: Cart | null = null
-    let checkoutItems: Array<{ sku: string; quantity: number }> = []
-
-    if (input.directItems !== undefined) {
-      if (!Array.isArray(input.directItems) || input.directItems.length === 0) {
-        throw new BadRequestException('Direct checkout items cannot be empty')
+    let cartId: string | undefined
+    if (input.cartId != null) {
+      const parsedCartId = Number(input.cartId)
+      if (
+        !/^\d+$/.test(input.cartId) ||
+        parsedCartId <= 0 ||
+        parsedCartId > 2_147_483_647
+      ) {
+        throw new BadRequestException('Invalid cartId')
       }
+      cartId = String(parsedCartId)
+    }
 
-      const aggregated = new Map<string, number>()
-      for (const item of input.directItems) {
-        if (!item.sku || !item.sku.trim() || item.quantity < 1) {
+    const directItems =
+      input.directItems == null
+        ? undefined
+        : this.normalizeDirectItems(input.directItems)
+    const selectedSkus =
+      input.selectedSkus == null
+        ? undefined
+        : Array.from(
+            new Set(input.selectedSkus.map((sku) => sku.trim()))
+          ).sort()
+    const shippingMethod = input.shippingMethod ?? ShippingMethod.GHN
+    const note = input.note?.trim() || null
+    const fingerprint =
+      input.idempotencyKey != null
+        ? createHash('sha256')
+            .update(
+              JSON.stringify({
+                cartId: cartId ?? null,
+                selectedSkus: selectedSkus ?? null,
+                directItems: directItems ?? null,
+                buyerAddressId: input.buyerAddressId ?? null,
+                shippingMethod,
+                note
+              })
+            )
+            .digest('hex')
+        : undefined
+
+    return serializableTransaction(
+      this.prisma,
+      async (tx) => {
+        const buyer = await tx.buyer.findFirst({
+          where: { user: { clerkId: input.userId } },
+          include: { addresses: true }
+        })
+        if (!buyer) {
+          throw new BadRequestException('Buyer profile not found')
+        }
+
+        if (input.idempotencyKey != null) {
+          const existing = await tx.order.findUnique({
+            where: {
+              buyerId_idempotencyKey: {
+                buyerId: buyer.id,
+                idempotencyKey: input.idempotencyKey
+              }
+            }
+          })
+          if (existing) {
+            if (existing.checkoutFingerprint !== fingerprint) {
+              throw new ConflictException('Checkout key already used')
+            }
+            const order = await this.orderRepository.findByOrderNumber(
+              existing.orderCode,
+              tx
+            )
+            if (!order) throw new NotFoundException('Order not found')
+            return this.toOrderDto(order)
+          }
+        }
+
+        const cart = directItems
+          ? null
+          : await this.loadCheckoutCart(input.userId, cartId, tx)
+        const checkoutItems =
+          directItems ?? this.selectCartItems(cart!, selectedSkus)
+        const address =
+          input.buyerAddressId != null
+            ? buyer.addresses.find(
+                (candidate) => candidate.id === input.buyerAddressId
+              )
+            : (buyer.addresses.find((candidate) => candidate.isDefault) ??
+              buyer.addresses[0])
+        if (!address) {
           throw new BadRequestException(
-            'Each direct order item requires a valid SKU and quantity >= 1'
+            'Valid buyer delivery address is required to place an order'
           )
         }
-        const sku = item.sku.trim()
-        aggregated.set(sku, (aggregated.get(sku) ?? 0) + item.quantity)
-      }
-      checkoutItems = Array.from(aggregated.entries()).map(
-        ([sku, quantity]) => ({ sku, quantity })
-      )
-    } else {
-      cart = input.cartId
-        ? await this.cartRepository.findById(input.cartId)
-        : await this.cartRepository.findByUserId(input.userId)
 
-      if (!cart) {
-        throw new HttpException('Cart not found', HttpStatus.NOT_FOUND)
-      }
-
-      if (cart.getUserId() !== input.userId) {
-        throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED)
-      }
-
-      if (cart.isEmpty()) {
-        throw new HttpException('Cart is empty', HttpStatus.BAD_REQUEST)
-      }
-
-      const cartItems = cart.getItems()
-      if (input.selectedSkus !== undefined) {
-        const selectedSet = Array.from(new Set(input.selectedSkus))
-        if (selectedSet.length === 0) {
-          throw new BadRequestException(
-            'At least one cart item must be selected'
-          )
-        }
-        const cartItemBySku = new Map(cartItems.map((i) => [i.getSku(), i]))
-        checkoutItems = selectedSet.map((sku) => {
-          const matched = cartItemBySku.get(sku)
-          if (!matched) {
+        const skus = checkoutItems.map((item) => item.sku)
+        const productPrices = await this.catalogAdapter.getProductPrices(
+          skus,
+          tx
+        )
+        for (const sku of skus) {
+          if (!productPrices.has(sku)) {
             throw new BadRequestException(
-              `Selected SKU not found in cart: ${sku}`
+              `Price info not found for SKU: ${sku}`
             )
           }
-          return { sku, quantity: matched.getQuantity() }
-        })
-      } else {
-        checkoutItems = cartItems.map((item) => ({
-          sku: item.getSku(),
-          quantity: item.getQuantity()
-        }))
-      }
-    }
-
-    const skus = checkoutItems.map((item) => item.sku)
-    const productPrices = await this.catalogAdapter.getProductPrices(skus)
-
-    for (const sku of skus) {
-      if (!productPrices.has(sku)) {
-        throw new BadRequestException(`Price info not found for SKU: ${sku}`)
-      }
-    }
-
-    const itemsSubtotal = checkoutItems.reduce(
-      (sum, item) => sum + productPrices.get(item.sku)!.price * item.quantity,
-      0
-    )
-    const shippingMethod = input.shippingMethod ?? ShippingMethod.GHN
-    const shippingFee =
-      input.shippingFee !== undefined
-        ? Math.max(0, Math.round(input.shippingFee))
-        : itemsSubtotal >= 1_000_000
-          ? 0
-          : shippingMethod === ShippingMethod.GHTK
-            ? 25_000
-            : 30_000
-
-    const firstInfo = Array.from(productPrices.values())[0]
-    if (!firstInfo) {
-      throw new BadRequestException('No price info resolved for order items')
-    }
-    let shopId = firstInfo.shopId
-    if (!shopId && this.prisma.shop?.findFirst) {
-      const activeShop = await this.prisma.shop.findFirst({
-        where: { isDeleted: false },
-        orderBy: { id: 'asc' },
-        select: { id: true }
-      })
-      shopId = activeShop?.id ?? null
-    }
-    if (!shopId) {
-      throw new BadRequestException('No active store found for order placement')
-    }
-
-    const buyer = await this.prisma.buyer.findFirst({
-      where: { user: { clerkId: input.userId } },
-      include: { addresses: true }
-    })
-
-    if (!buyer) {
-      throw new BadRequestException('Buyer profile not found')
-    }
-
-    const selectedAddress = input.buyerAddressId
-      ? buyer.addresses.find((addr) => addr.id === input.buyerAddressId)
-      : (buyer.addresses.find((addr) => addr.isDefault) ?? buyer.addresses[0])
-
-    if (!selectedAddress) {
-      throw new BadRequestException(
-        'Valid buyer delivery address is required to place an order'
-      )
-    }
-
-    const reservationRequests = checkoutItems.map((item) => ({
-      sku: item.sku,
-      amount: item.quantity,
-      reason: `Order checkout for user ${input.userId}`
-    }))
-
-    try {
-      await this.inventoryAdapter.reserveStock(reservationRequests)
-    } catch (error) {
-      if (error instanceof OutOfStockError) {
-        throw new HttpException(
-          {
-            message: error.message,
-            sku: error.sku,
-            requested: error.requested,
-            available: error.available
-          },
-          HttpStatus.BAD_REQUEST
-        )
-      }
-      throw error
-    }
-
-    try {
-      const orderNumber = this.generateOrderNumber()
-
-      const order = OrderDomainService.convertItemsToOrder(
-        input.userId,
-        checkoutItems,
-        orderNumber,
-        productPrices,
-        {
-          buyerId: buyer.id,
-          shopId,
-          buyerAddressId: selectedAddress.id,
-          shippingMethod,
-          shippingFee,
-          note: input.note,
-          idempotencyKey: input.idempotencyKey
         }
-      )
 
-      const savedOrder = await this.orderRepository.create(order)
+        const shop = await tx.shop.findFirst({
+          where: { isDeleted: false, status: 'ACTIVE' },
+          orderBy: { id: 'asc' },
+          select: { id: true }
+        })
+        if (!shop) {
+          throw new BadRequestException(
+            'No active store found for order placement'
+          )
+        }
 
-      if (cart) {
-        if (input.selectedSkus !== undefined) {
+        const itemsSubtotal = checkoutItems.reduce(
+          (sum, item) =>
+            sum + productPrices.get(item.sku)!.price * item.quantity,
+          0
+        )
+        const shippingFee =
+          itemsSubtotal >= 1_000_000
+            ? 0
+            : shippingMethod === ShippingMethod.GHTK
+              ? 25_000
+              : 30_000
+        const orderNumber = this.generateOrderNumber()
+        const order = OrderDomainService.convertItemsToOrder(
+          input.userId,
+          checkoutItems,
+          orderNumber,
+          productPrices,
+          {
+            buyerId: buyer.id,
+            shopId: shop.id,
+            buyerAddressId: address.id,
+            shippingMethod,
+            shippingFee,
+            note: note ?? undefined,
+            idempotencyKey: input.idempotencyKey,
+            checkoutFingerprint: fingerprint,
+            codInitExpiresAt: new Date(Date.now() + 30 * 60 * 1000)
+          }
+        )
+
+        await this.inventoryAdapter.reserveStock(
+          checkoutItems.map((item) => ({
+            sku: item.sku,
+            amount: item.quantity,
+            reason: `Reserve for order ${orderNumber}`
+          })),
+          tx
+        )
+
+        const savedOrder = await this.orderRepository.create(order, tx)
+        if (cart) {
           for (const item of checkoutItems) {
             cart.removeItem(item.sku)
           }
-          if (cart.isEmpty()) {
-            cart.markAsCheckout()
-          }
-        } else {
-          cart.markAsCheckout()
+          await this.cartRepository.save(cart, tx)
         }
-        await this.cartRepository.save(cart)
-      }
 
-      this.eventBus.publish(
-        new OrderPlacedEvent(
-          savedOrder.getId(),
-          savedOrder.getOrderNumber(),
-          buyer.userId,
-          savedOrder.getTotalAmount().getAmount()
-        )
-      )
+        return this.toOrderDto(savedOrder)
+      },
+      true
+    )
+  }
 
-      return this.toOrderDto(savedOrder, {
-        shippingFee,
-        shippingMethod,
-        note: input.note ?? null
-      })
-    } catch (error) {
-      try {
-        await this.inventoryAdapter.releaseStock(
-          reservationRequests.map((r) => ({
-            ...r,
-            reason: `Compensating release after order placement failure: ${r.reason}`
-          }))
-        )
-      } catch (releaseError) {
-        this.logger.error(
-          'Failed compensating stock release in OrderService.placeOrder',
-          releaseError
-        )
-      }
-      throw error
+  private normalizeDirectItems(
+    items: DirectOrderItemInput[]
+  ): DirectOrderItemInput[] {
+    if (items.length === 0) {
+      throw new BadRequestException('Direct checkout items cannot be empty')
     }
+    const aggregated = new Map<string, number>()
+    for (const item of items) {
+      const sku = item.sku?.trim()
+      if (!sku || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
+        throw new BadRequestException(
+          'Each direct order item requires a valid SKU and quantity >= 1'
+        )
+      }
+      const quantity = (aggregated.get(sku) ?? 0) + item.quantity
+      if (!Number.isSafeInteger(quantity)) {
+        throw new BadRequestException('Invalid checkout quantity')
+      }
+      aggregated.set(sku, quantity)
+    }
+    return [...aggregated.keys()].sort().map((sku) => ({
+      sku,
+      quantity: aggregated.get(sku)!
+    }))
+  }
+
+  private async loadCheckoutCart(
+    userId: string,
+    cartId: string | undefined,
+    tx: Prisma.TransactionClient
+  ): Promise<Cart> {
+    const cart = cartId
+      ? await this.cartRepository.findById(cartId, tx)
+      : await this.cartRepository.findByUserId(userId, tx)
+    if (!cart) {
+      throw new NotFoundException('Cart not found')
+    }
+    if (cart.getUserId() !== userId) {
+      throw new HttpException(
+        'You do not own this cart',
+        HttpStatus.UNAUTHORIZED
+      )
+    }
+    if (cart.isEmpty()) {
+      throw new BadRequestException('Cart is empty')
+    }
+    return cart
+  }
+
+  private selectCartItems(
+    cart: Cart,
+    selectedSkus?: string[]
+  ): DirectOrderItemInput[] {
+    const items = new Map(
+      cart.getItems().map((item) => [item.getSku(), item.getQuantity()])
+    )
+    const skus = selectedSkus ?? [...items.keys()].sort()
+    if (skus.length === 0) {
+      throw new BadRequestException('At least one cart item must be selected')
+    }
+    return skus.map((sku) => {
+      const quantity = items.get(sku)
+      if (quantity === undefined) {
+        throw new BadRequestException(`Selected SKU not found in cart: ${sku}`)
+      }
+      return { sku, quantity }
+    })
   }
 
   async getAdminStats() {
@@ -441,7 +464,10 @@ export class OrderService {
     ])
 
     return {
-      orders,
+      orders: orders.map((order) => ({
+        ...order,
+        allowedTransitions: this.allowedTransitions(order)
+      })),
       total,
       page: pageNum,
       limit: limitNum,
@@ -450,43 +476,146 @@ export class OrderService {
   }
 
   async updateOrderStatus(id: number, status: OrderStatus) {
-    const existing = await this.prisma.order.findFirst({
-      where: { id, isDeleted: false },
-      include: {
-        orderItems: {
-          include: { productVariant: { select: { sku: true } } }
+    return this.transitionOrder(id, status)
+  }
+
+  @Cron('0 * * * * *', { waitForCompletion: true })
+  async expireCodReservations() {
+    const deadline = new Date()
+    let cursor = 0
+    while (true) {
+      const orders = await this.prisma.order.findMany({
+        where: {
+          id: { gt: cursor },
+          status: OrderStatus.PENDING,
+          isDeleted: false,
+          codInitExpiresAt: { lte: deadline },
+          payment: { is: null }
+        },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+        take: 100
+      })
+      for (const order of orders) {
+        try {
+          await this.transitionOrder(order.id, OrderStatus.CANCELLED, deadline)
+        } catch (error) {
+          this.logger.error(`Could not expire COD order ${order.id}`, error)
         }
       }
-    })
-    if (!existing) {
-      throw new NotFoundException('Order not found')
+      if (orders.length < 100) return
+      cursor = orders[orders.length - 1].id
     }
+  }
 
-    if (
-      existing.status === OrderStatus.CANCELLED ||
-      existing.status === OrderStatus.SUCCESS
-    ) {
-      throw new BadRequestException(
-        `Cannot transition order already in ${existing.status} state`
-      )
-    }
+  private async transitionOrder(
+    id: number,
+    status: OrderStatus,
+    expiryCutoff?: Date
+  ) {
+    return serializableTransaction(this.prisma, async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id, isDeleted: false },
+        include: {
+          payment: true,
+          orderItems: {
+            include: { productVariant: { select: { sku: true } } }
+          }
+        }
+      })
+      if (!order) throw new NotFoundException('Order not found')
+      if (expiryCutoff) {
+        if (
+          order.status !== OrderStatus.PENDING ||
+          order.payment ||
+          !order.codInitExpiresAt ||
+          order.codInitExpiresAt > expiryCutoff
+        )
+          return order
+      }
+      const { orderItems, payment, ...snapshot } = order
+      if (
+        !order.codInitExpiresAt &&
+        (!payment || payment.method === PaymentMethod.COD)
+      ) {
+        throw new ConflictException('Legacy order requires reconciliation')
+      }
+      if (order.status === status) return snapshot
+      if (!this.allowedTransitions(order).includes(status)) {
+        throw new ConflictException(
+          `Cannot transition order from ${order.status} to ${status}`
+        )
+      }
 
-    const updated = await this.prisma.order.update({
-      where: { id },
-      data: { status }
-    })
-
-    if (status === OrderStatus.CANCELLED || status === OrderStatus.FAIL) {
-      await this.inventoryAdapter.releaseStock(
-        existing.orderItems.map((item) => ({
+      const updated = await tx.order.update({ where: { id }, data: { status } })
+      const stockItems = orderItems
+        .map((item) => ({
           sku: item.productVariant.sku,
           amount: item.quantity,
-          reason: `Admin marked order ${existing.orderCode} as ${status}`
+          reason: `Order ${order.orderCode}: ${expiryCutoff ? 'COD initialization expired' : status}`
         }))
+        .sort((a, b) => (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0))
+      const failure =
+        status === OrderStatus.CANCELLED || status === OrderStatus.FAIL
+      const collected = order.codInitExpiresAt && status === OrderStatus.SUCCESS
+
+      if (failure) {
+        await this.inventoryAdapter.releaseStock(stockItems, tx)
+      } else if (collected) {
+        await this.inventoryAdapter.confirmSale(stockItems, tx)
+      }
+      if (order.codInitExpiresAt && payment && (failure || collected)) {
+        const paymentStatus = collected
+          ? PaymentStatus.COMPLETED
+          : PaymentStatus.FAILED
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: paymentStatus,
+            ...(collected ? { paidAt: new Date() } : {})
+          }
+        })
+        await tx.paymentTransaction.create({
+          data: { paymentId: payment.id, status: paymentStatus }
+        })
+      }
+      return updated
+    })
+  }
+
+  private allowedTransitions(order: {
+    status: OrderStatus
+    codInitExpiresAt: Date | null
+    payment: { method: PaymentMethod; status: PaymentStatus } | null
+  }): OrderStatus[] {
+    const { status, codInitExpiresAt, payment } = order
+    if (!codInitExpiresAt) {
+      if (!payment || payment.method === PaymentMethod.COD) return []
+      if (status === OrderStatus.CANCELLED || status === OrderStatus.SUCCESS)
+        return []
+      return Object.values(OrderStatus).filter(
+        (candidate) => candidate !== status
       )
     }
-
-    return updated
+    const pendingCod =
+      payment?.method === PaymentMethod.COD &&
+      payment.status === PaymentStatus.PENDING
+    switch (status) {
+      case OrderStatus.PENDING:
+        return pendingCod
+          ? [OrderStatus.CONFIRMED, OrderStatus.CANCELLED]
+          : [OrderStatus.CANCELLED]
+      case OrderStatus.CONFIRMED:
+        return pendingCod
+          ? [OrderStatus.SHIPPING, OrderStatus.CANCELLED]
+          : [OrderStatus.CANCELLED]
+      case OrderStatus.SHIPPING:
+        return pendingCod
+          ? [OrderStatus.SUCCESS, OrderStatus.FAIL]
+          : [OrderStatus.FAIL]
+      default:
+        return []
+    }
   }
 
   async listUserOrders(userId: string) {
@@ -506,6 +635,7 @@ export class OrderService {
         isDeleted: false
       },
       include: {
+        payment: true,
         orderItems: {
           include: {
             productVariant: {
@@ -539,6 +669,8 @@ export class OrderService {
       id: order.id,
       orderCode: order.orderCode,
       status: order.status,
+      paymentStatus: OrderMapper.mapPaymentStatus(order),
+      codInitialized: order.payment?.method === PaymentMethod.COD,
       finalPrice: order.finalPrice,
       shippingFee: order.shippingFee,
       shippingMethod: order.shippingMethod,
@@ -586,14 +718,7 @@ export class OrderService {
     return this.toOrderDto(order)
   }
 
-  private toOrderDto(
-    order: Order,
-    meta?: {
-      shippingFee?: number
-      shippingMethod?: ShippingMethod
-      note?: string | null
-    }
-  ): OrderDto {
+  private toOrderDto(order: Order): OrderDto {
     const orderMeta = order.getOrderMetadata?.()
     const totalAmount = order.getTotalAmount?.()?.getAmount?.() ?? 0
     const items = (order.getItems?.() ?? []).map((item) => ({
@@ -613,12 +738,12 @@ export class OrderService {
       userId: order.getUserId?.() ?? '',
       totalAmount,
       finalPrice: totalAmount,
-      shippingFee: meta?.shippingFee ?? orderMeta?.shippingFee ?? 0,
-      shippingMethod:
-        meta?.shippingMethod ?? orderMeta?.shippingMethod ?? ShippingMethod.GHN,
-      note: meta?.note ?? orderMeta?.note ?? null,
+      shippingFee: orderMeta?.shippingFee ?? 0,
+      shippingMethod: orderMeta?.shippingMethod ?? ShippingMethod.GHN,
+      note: orderMeta?.note ?? null,
       status: order.getStatus?.() ?? 'PENDING_PAYMENT',
       paymentStatus: order.getPaymentStatus?.() ?? 'UNPAID',
+      codInitialized: orderMeta?.codInitialized ?? false,
       items,
       createdAt: order.getCreatedAt?.() ?? new Date(),
       updatedAt: order.getUpdatedAt?.() ?? new Date()

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -31,17 +32,26 @@ export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
   @Post('place')
+  @Roles(Role.BUYER)
   async placeOrder(
     @Body() dto: PlaceOrderDto,
     @User() user: AuthenticatedUser,
     @Headers('idempotency-key') idempotencyKey?: string
   ) {
+    const bodyKey = dto.idempotencyKey
+    if (
+      idempotencyKey != null &&
+      bodyKey != null &&
+      idempotencyKey !== bodyKey
+    ) {
+      throw new BadRequestException('Checkout idempotency keys do not match')
+    }
     return this.orderService.placeOrder({
       userId: requireClerkId(user),
       cartId: dto.cartId,
       selectedSkus: dto.selectedSkus,
       directItems: dto.directItems,
-      idempotencyKey: idempotencyKey || dto.idempotencyKey,
+      idempotencyKey: idempotencyKey ?? bodyKey ?? undefined,
       buyerAddressId: dto.buyerAddressId,
       shippingMethod: dto.shippingMethod,
       shippingFee: dto.shippingFee,

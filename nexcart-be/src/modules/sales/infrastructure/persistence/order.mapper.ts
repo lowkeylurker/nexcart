@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common'
 import {
   Order as PrismaOrder,
+  Payment as PrismaPayment,
+  PaymentMethod,
+  PaymentStatus as PrismaPaymentStatus,
   OrderItem as PrismaOrderItem,
   OrderStatus as PrismaOrderStatus,
   ProductVariant,
@@ -21,6 +24,7 @@ type PrismaOrderItemWithVariant = PrismaOrderItem & {
 
 type PrismaOrderWithItems = PrismaOrder & {
   orderItems?: PrismaOrderItemWithVariant[]
+  payment?: PrismaPayment | null
 }
 
 @Injectable()
@@ -32,9 +36,19 @@ export class OrderMapper {
       prismaOrder.buyerId,
       new Money(prismaOrder.finalPrice),
       this.mapStatusToDomain(prismaOrder.status),
-      this.mapPaymentStatusFromOrderStatus(prismaOrder.status),
+      this.mapPaymentStatus(prismaOrder),
       prismaOrder.createdAt,
-      prismaOrder.updatedAt
+      prismaOrder.updatedAt,
+      {
+        buyerId: prismaOrder.buyerId,
+        shopId: prismaOrder.shopId,
+        buyerAddressId: prismaOrder.buyerAddressId,
+        shippingFee: prismaOrder.shippingFee,
+        shippingMethod: prismaOrder.shippingMethod,
+        note: prismaOrder.note ?? undefined,
+        codInitExpiresAt: prismaOrder.codInitExpiresAt ?? undefined,
+        codInitialized: prismaOrder.payment?.method === PaymentMethod.COD
+      }
     )
 
     if (prismaOrder.orderItems) {
@@ -76,6 +90,21 @@ export class OrderMapper {
       COMPLETED: 'SUCCESS'
     }
     return statusMap[status] || 'PENDING'
+  }
+
+  static mapPaymentStatus(
+    order: Pick<PrismaOrderWithItems, 'status' | 'codInitExpiresAt' | 'payment'>
+  ): PaymentStatus {
+    if (order.payment?.status === PrismaPaymentStatus.COMPLETED) {
+      return PaymentStatus.PAID
+    }
+    if (order.payment?.status === PrismaPaymentStatus.REFUNDED) {
+      return PaymentStatus.REFUNDED
+    }
+    if (order.payment || order.codInitExpiresAt) {
+      return PaymentStatus.UNPAID
+    }
+    return this.mapPaymentStatusFromOrderStatus(order.status)
   }
 
   static mapPaymentStatusFromOrderStatus(

@@ -120,11 +120,13 @@ export type AddCartItemPayload = {
   quantity: number
 }
 
+const EMPTY_SERVER_CART: Cart = { id: 0, cart_items: [] }
+
 interface CartState {
   // Local cart for guest users
   localCart: Cart
   // Server cart for authenticated users
-  serverCart: Cart | null
+  serverCarts: Record<string, Cart | null>
   // Loading states
   isLoading: boolean
   isUpdating: boolean
@@ -137,13 +139,13 @@ interface CartActions {
   removeFromLocalCart: (productVariantId: number) => void
   clearLocalCart: () => void
   // Server cart sync
-  setServerCart: (cart: Cart | null) => void
+  setServerCart: (cart: Cart | null, buyerId?: string) => void
   // Loading states
   setLoading: (loading: boolean) => void
   setUpdating: (updating: boolean) => void
   // Computed
-  getCart: (isAuthenticated: boolean) => Cart
-  getCartItemCount: (isAuthenticated: boolean) => number
+  getCart: (isAuthenticated: boolean, buyerId?: string) => Cart
+  getCartItemCount: (isAuthenticated: boolean, buyerId?: string) => number
 }
 
 // -----------------------------
@@ -154,7 +156,7 @@ export const useCartStore = create<CartState & CartActions>()(
     (set, get) => ({
       // Initial state
       localCart: { id: 0, cart_items: [] },
-      serverCart: null,
+      serverCarts: {},
       isLoading: false,
       isUpdating: false,
 
@@ -206,22 +208,27 @@ export const useCartStore = create<CartState & CartActions>()(
       clearLocalCart: () => set({ localCart: { id: 0, cart_items: [] } }),
 
       // Server cart sync
-      setServerCart: (cart) => set({ serverCart: cart }),
+      setServerCart: (cart, buyerId) => {
+        if (buyerId) {
+          set((state) => ({
+            serverCarts: { ...state.serverCarts, [buyerId]: cart }
+          }))
+        }
+      },
 
       // Loading states
       setLoading: (loading) => set({ isLoading: loading }),
       setUpdating: (updating) => set({ isUpdating: updating }),
 
       // Computed helpers
-      getCart: (isAuthenticated) => {
+      getCart: (isAuthenticated, buyerId) => {
         const state = get()
-        return isAuthenticated && state.serverCart
-          ? state.serverCart
-          : state.localCart
+        if (!isAuthenticated) return state.localCart
+        return (buyerId && state.serverCarts[buyerId]) || EMPTY_SERVER_CART
       },
 
-      getCartItemCount: (isAuthenticated) => {
-        const cart = get().getCart(isAuthenticated)
+      getCartItemCount: (isAuthenticated, buyerId) => {
+        const cart = get().getCart(isAuthenticated, buyerId)
         return cart.cart_items.length
       }
     }),

@@ -46,6 +46,8 @@ interface AdminOrderRow {
   id: number;
   orderCode: string;
   status: OrderStatusType;
+  allowedTransitions: OrderStatusType[];
+  payment: { method: string } | null;
   finalPrice: number;
   shippingFee: number;
   shippingMethod: string;
@@ -88,7 +90,7 @@ const ORDER_STATUSES: OrderStatusType[] = [
 ];
 
 export default function OrdersPage() {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [pagination, setPagination] = useState<TablePaginationConfig>({
@@ -135,6 +137,7 @@ export default function OrdersPage() {
     },
     onError: () => {
       message.error("Không thể chuyển trạng thái đơn hàng này");
+      refetch();
     },
   });
 
@@ -175,32 +178,45 @@ export default function OrdersPage() {
     {
       title: "Method",
       dataIndex: "shippingMethod",
-      render: (m: string) => <Tag>{m} · COD</Tag>,
+      render: (method: string, record) => (
+        <Tag>{method}{record.payment ? ` · ${record.payment.method}` : ""}</Tag>
+      ),
     },
     {
       title: "Status",
       dataIndex: "status",
-      render: (status: OrderStatusType, record) => {
-        const locked = status === "CANCELLED" || status === "SUCCESS";
-        return (
-          <Select
-            size="small"
-            value={status}
-            disabled={locked || statusMutation.isPending}
-            style={{ width: 130 }}
-            onChange={(nextStatus) =>
-              statusMutation.mutate({
-                id: record.id,
-                status: nextStatus as OrderStatusType,
-              })
-            }
-            options={ORDER_STATUSES.map((s) => ({
-              label: <Tag color={statusColors[s]}>{s}</Tag>,
-              value: s,
-            }))}
-          />
-        );
-      },
+      render: (status: OrderStatusType, record) => (
+        <Space wrap>
+          <Tag color={statusColors[status]}>{status}</Tag>
+          {record.allowedTransitions?.length > 0 && (
+            <Select<OrderStatusType>
+              size="small"
+              placeholder="Cập nhật"
+              disabled={statusMutation.isPending}
+              style={{ width: 120 }}
+              onChange={(nextStatus) => {
+                const update = { id: record.id, status: nextStatus };
+                if (nextStatus === "SUCCESS" && record.payment?.method === "COD") {
+                  modal.confirm({
+                    title: "Xác nhận đã giao hàng và thu tiền COD",
+                    content: `Đã thu ${record.finalPrice.toLocaleString("vi-VN")}đ cho đơn ${record.orderCode}?`,
+                    okText: "Đã thu tiền",
+                    cancelText: "Quay lại",
+                    onOk: () => statusMutation.mutateAsync(update),
+                  });
+                  return;
+                }
+                statusMutation.mutate(update);
+              }}
+              value={null}
+              options={record.allowedTransitions.map((nextStatus) => ({
+                label: nextStatus,
+                value: nextStatus,
+              }))}
+            />
+          )}
+        </Space>
+      ),
     },
     {
       title: "Created",

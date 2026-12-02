@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { type Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { InventoryMapper } from './inventory.mapper'
@@ -28,8 +29,11 @@ export class PrismaInventoryRepository implements IInventoryRepository {
     return InventoryMapper.toDomain(item)
   }
 
-  async findBySku(sku: string): Promise<InventoryItem | null> {
-    const item = await this.prisma.inventoryItem.findFirst({
+  async findBySku(
+    sku: string,
+    db: Prisma.TransactionClient = this.prisma
+  ): Promise<InventoryItem | null> {
+    const item = await db.inventoryItem.findFirst({
       where: { sku },
       include: {
         stockTransactions: {
@@ -60,40 +64,44 @@ export class PrismaInventoryRepository implements IInventoryRepository {
     return items.map((item) => InventoryMapper.toDomain(item))
   }
 
-  async save(item: InventoryItem): Promise<void> {
+  async save(
+    item: InventoryItem,
+    tx?: Prisma.TransactionClient
+  ): Promise<void> {
+    if (!tx) {
+      return this.prisma.$transaction((db) => this.save(item, db))
+    }
     const { inventoryItem, transactions } = InventoryMapper.toPersistence(item)
 
     const currentVersion = item.getVersion()
 
-    await this.prisma.$transaction(async (tx) => {
-      const result = await tx.inventoryItem.updateMany({
-        where: {
-          id: inventoryItem.id,
-          version: currentVersion - 1
-        },
-        data: {
-          quantity: inventoryItem.quantity,
-          reserved: inventoryItem.reserved,
-          version: currentVersion,
-          location: inventoryItem.location
-        }
-      })
-
-      if (result.count === 0) {
-        throw new ConcurrencyError(inventoryItem.id!, currentVersion)
-      }
-
-      if (transactions.length > 0) {
-        await tx.stockTransaction.createMany({
-          data: transactions.map((t) => ({
-            inventoryItemId: inventoryItem.id!,
-            type: t.type,
-            delta: t.delta,
-            reason: t.reason
-          }))
-        })
+    const result = await tx.inventoryItem.updateMany({
+      where: {
+        id: inventoryItem.id,
+        version: currentVersion - 1
+      },
+      data: {
+        quantity: inventoryItem.quantity,
+        reserved: inventoryItem.reserved,
+        version: currentVersion,
+        location: inventoryItem.location
       }
     })
+
+    if (result.count === 0) {
+      throw new ConcurrencyError(inventoryItem.id!, currentVersion)
+    }
+
+    if (transactions.length > 0) {
+      await tx.stockTransaction.createMany({
+        data: transactions.map((t) => ({
+          inventoryItemId: inventoryItem.id!,
+          type: t.type,
+          delta: t.delta,
+          reason: t.reason
+        }))
+      })
+    }
   }
 
   async create(item: InventoryItem): Promise<InventoryItem> {

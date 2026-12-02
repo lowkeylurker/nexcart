@@ -1,6 +1,5 @@
 import { BadRequestException, HttpException } from '@nestjs/common'
-import { EventBus } from '@nestjs/cqrs'
-import { ShippingMethod } from '@prisma/client'
+import { type Prisma, ShippingMethod } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { Cart, CartStatus } from './domain/aggregates/cart.aggregate'
@@ -14,7 +13,7 @@ import { OrderService } from './order.service'
 describe('OrderService', () => {
   function makeCart(skus = ['SKU-1']): Cart {
     const cart = new Cart(
-      'cart-1',
+      '1',
       'clerk_1',
       null,
       CartStatus.ACTIVE,
@@ -45,26 +44,21 @@ describe('OrderService', () => {
     prices?: Map<string, unknown>
     buyer?: unknown
     activeShop?: { id: number } | null
-    existingIdempotentOrder?: { orderCode: string } | null
     createOrderError?: Error
   }) {
+    const cart = options && 'cart' in options ? options.cart : makeCart()
     const saveCartMock = jest.fn().mockResolvedValue(undefined)
     const cartRepository = {
-      findById: jest
-        .fn()
-        .mockResolvedValue(
-          options && 'cart' in options ? options.cart : makeCart()
-        ),
+      findById: jest.fn().mockResolvedValue(cart),
+      findByUserId: jest.fn().mockResolvedValue(cart),
       save: saveCartMock
     } as unknown as ICartRepository
 
-    const createOrderMock = options?.createOrderError
-      ? jest.fn().mockRejectedValue(options.createOrderError)
-      : jest.fn((order: Order) => Promise.resolve(order))
-    const findByOrderNumberMock = jest.fn().mockResolvedValue({
-      getId: () => '99',
-      getOrderNumber: () => 'ORD-IDEMP-1'
-    })
+    const createOrderMock = jest.fn((order: Order) => Promise.resolve(order))
+    if (options?.createOrderError)
+      createOrderMock.mockRejectedValue(options.createOrderError)
+    const findByOrderNumberMock = jest.fn()
+    const findOrderMock = jest.fn().mockResolvedValue(null)
     const orderRepository = {
       create: createOrderMock,
       findByOrderNumber: findByOrderNumberMock
@@ -83,15 +77,12 @@ describe('OrderService', () => {
         .mockResolvedValue(options?.prices ?? makePriceMap(['SKU-1']))
     } as unknown as ICatalogServiceAdapter
 
-    const publishEventMock = jest.fn()
-    const eventBus = { publish: publishEventMock } as unknown as EventBus
-
     const prisma = {
-      order: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue(options?.existingIdempotentOrder ?? null)
-      },
+      $transaction: jest.fn(
+        (operation: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+          operation(prisma as unknown as Prisma.TransactionClient)
+      ),
+      order: { findUnique: findOrderMock },
       shop: {
         findFirst: jest
           .fn()
@@ -118,14 +109,15 @@ describe('OrderService', () => {
         orderRepository,
         inventoryAdapter,
         catalogAdapter,
-        eventBus,
         prisma
       ),
       reserveStockMock,
       releaseStockMock,
       createOrderMock,
       saveCartMock,
-      publishEventMock
+      findOrderMock,
+      findByOrderNumberMock,
+      cart
     }
   }
 
@@ -133,24 +125,60 @@ describe('OrderService', () => {
     const { service } = setup({ cart: null })
 
     await expect(
-      service.placeOrder({ userId: 'clerk_1', cartId: 'missing-cart' })
+      service.placeOrder({ userId: 'clerk_1', cartId: '100' })
     ).rejects.toThrow(HttpException)
   })
 
-  it('returns existing order when idempotencyKey matches', async () => {
-    const { service, reserveStockMock, createOrderMock } = setup({
-      existingIdempotentOrder: { orderCode: 'ORD-IDEMP-1' }
-    })
-
-    const result = await service.placeOrder({
+  it('replays an owned checkout after the cart changes and rejects reusing the key for another request', async () => {
+    const {
+      service,
+      reserveStockMock,
+      createOrderMock,
+      findOrderMock,
+      findByOrderNumberMock
+    } = setup()
+    const input = {
       userId: 'clerk_1',
-      cartId: 'cart-1',
+      cartId: '1',
       idempotencyKey: 'idem-key-1'
+    }
+    const first = await service.placeOrder(input)
+    const order = createOrderMock.mock.calls[0][0]
+    findOrderMock.mockResolvedValue({
+      orderCode: first.orderCode,
+      checkoutFingerprint: order.getOrderMetadata()?.checkoutFingerprint
     })
+    findByOrderNumberMock.mockResolvedValue(order)
 
-    expect(result.orderNumber).toBe('ORD-IDEMP-1')
+    await expect(
+      service.placeOrder({ ...input, shippingFee: 1 })
+    ).resolves.toEqual(first)
+    await expect(
+      service.placeOrder({ ...input, note: 'different' })
+    ).rejects.toThrow('Checkout key already used')
+
+    expect(findOrderMock).toHaveBeenCalledWith({
+      where: {
+        buyerId_idempotencyKey: {
+          buyerId: 'buyer-uuid-1',
+          idempotencyKey: 'idem-key-1'
+        }
+      }
+    })
+    expect(reserveStockMock).toHaveBeenCalledTimes(1)
+    expect(createOrderMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects replay of a legacy order missing a fingerprint', async () => {
+    const { service, findOrderMock, reserveStockMock } = setup()
+    findOrderMock.mockResolvedValue({
+      orderCode: 'OLD',
+      checkoutFingerprint: null
+    })
+    await expect(
+      service.placeOrder({ userId: 'clerk_1', idempotencyKey: 'old' })
+    ).rejects.toThrow('Checkout key already used')
     expect(reserveStockMock).not.toHaveBeenCalled()
-    expect(createOrderMock).not.toHaveBeenCalled()
   })
 
   it('rejects when no active single-shop record exists before reserving stock', async () => {
@@ -160,7 +188,7 @@ describe('OrderService', () => {
     })
 
     await expect(
-      service.placeOrder({ userId: 'clerk_1', cartId: 'cart-1' })
+      service.placeOrder({ userId: 'clerk_1', cartId: '1' })
     ).rejects.toThrow(BadRequestException)
     expect(reserveStockMock).not.toHaveBeenCalled()
   })
@@ -171,12 +199,12 @@ describe('OrderService', () => {
     })
 
     await expect(
-      service.placeOrder({ userId: 'clerk_1', cartId: 'cart-1' })
+      service.placeOrder({ userId: 'clerk_1', cartId: '1' })
     ).rejects.toThrow(BadRequestException)
     expect(reserveStockMock).not.toHaveBeenCalled()
   })
 
-  it('releases reserved stock when order persistence fails after reservation', async () => {
+  it('propagates failure for the shared transaction to roll back without a second stock mutation', async () => {
     const { service, reserveStockMock, releaseStockMock } = setup({
       createOrderError: new Error('DB write failed')
     })
@@ -184,7 +212,7 @@ describe('OrderService', () => {
     await expect(
       service.placeOrder({
         userId: 'clerk_1',
-        cartId: 'cart-1',
+        cartId: '1',
         shippingMethod: ShippingMethod.GHN,
         shippingFee: 15000,
         note: 'Fast delivery'
@@ -192,24 +220,38 @@ describe('OrderService', () => {
     ).rejects.toThrow('DB write failed')
 
     expect(reserveStockMock).toHaveBeenCalledTimes(1)
-    expect(releaseStockMock).toHaveBeenCalledTimes(1)
+    expect(releaseStockMock).not.toHaveBeenCalled()
   })
 
-  it('persists order, checks out cart, and publishes OrderPlacedEvent on success', async () => {
-    const { service, createOrderMock, saveCartMock, publishEventMock } = setup()
+  it.each([{ selectedSkus: undefined }, { selectedSkus: ['SKU-1'] }])(
+    'consumes the entire cart with selection %j',
+    async ({ selectedSkus }) => {
+      const { service, createOrderMock, saveCartMock, cart } = setup()
+      const result = await service.placeOrder({
+        userId: 'clerk_1',
+        cartId: '1',
+        selectedSkus
+      })
 
-    const result = await service.placeOrder({
+      expect(result.orderCode).toMatch(/^ORD-/)
+      expect(result.shippingFee).toBe(30000)
+      expect(result.finalPrice).toBe(130000)
+      expect(createOrderMock).toHaveBeenCalledTimes(1)
+      expect(saveCartMock).toHaveBeenCalledTimes(1)
+      expect(cart?.getItems()).toEqual([])
+      expect(cart?.getStatus()).toBe(CartStatus.ACTIVE)
+    }
+  )
+
+  it('uses server pricing and grants free shipping at one million dong', async () => {
+    const { service } = setup()
+    const order = await service.placeOrder({
       userId: 'clerk_1',
-      cartId: 'cart-1'
+      directItems: [{ sku: 'SKU-1', quantity: 10 }],
+      shippingFee: 45000
     })
-
-    expect(result.orderNumber).toMatch(/^ORD-/)
-    expect(result.orderCode).toBe(result.orderNumber)
-    expect(result.shippingFee).toBe(30000)
-    expect(result.finalPrice).toBe(130000)
-    expect(createOrderMock).toHaveBeenCalledTimes(1)
-    expect(saveCartMock).toHaveBeenCalledTimes(1)
-    expect(publishEventMock).toHaveBeenCalledTimes(1)
+    expect(order.shippingFee).toBe(0)
+    expect(order.finalPrice).toBe(1_000_000)
   })
 
   it('supports partial cart checkout (selectedSkus) while preserving unselected items', async () => {
@@ -221,7 +263,7 @@ describe('OrderService', () => {
 
     const result = await service.placeOrder({
       userId: 'clerk_1',
-      cartId: 'cart-1',
+      cartId: '1',
       selectedSkus: ['SKU-1']
     })
 
@@ -247,9 +289,10 @@ describe('OrderService', () => {
     expect(result.items[0].sku).toBe('SKU-DIRECT')
     expect(result.items[0].quantity).toBe(2)
     expect(result.shippingFee).toBe(25000)
-    expect(reserveStockMock).toHaveBeenCalledWith([
-      expect.objectContaining({ sku: 'SKU-DIRECT', amount: 2 })
-    ])
+    expect(reserveStockMock).toHaveBeenCalledWith(
+      [expect.objectContaining({ sku: 'SKU-DIRECT', amount: 2 })],
+      expect.anything()
+    )
     expect(saveCartMock).not.toHaveBeenCalled()
   })
 })

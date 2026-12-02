@@ -40,6 +40,7 @@ export interface ApiOrder {
   orderCode: string
   status: string
   paymentStatus?: string
+  codInitialized?: boolean
   finalPrice: number
   totalAmount?: number
   shippingFee: number
@@ -69,6 +70,7 @@ export interface Order {
   order_code: string
   final_price: number
   status: OrderStatus
+  payment_status?: string
   note?: string
   shipping_fee: number
   shipping_method: string

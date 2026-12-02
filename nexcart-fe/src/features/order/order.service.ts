@@ -41,27 +41,39 @@ export type ClusterOrderPayload = {
   }[]
 }
 
-export const getOrdersApi = async () => {
+export const getOrdersApi = async (token?: string, signal?: AbortSignal) => {
   const response = await http.get<ApiOrder[]>(`${ORDER_API_PREFIX}/user/me`, {
-    credentials: 'include'
+    credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      signal
   })
   return response.data
 }
 
-export const getOrderByNumberApi = async (orderNumber: string) => {
+export const getOrderByNumberApi = async (orderNumber: string, token?: string, signal?: AbortSignal) => {
   const response = await http.get<ApiOrder>(
     `${ORDER_API_PREFIX}/${encodeURIComponent(orderNumber)}`,
     {
-      credentials: 'include'
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      signal
     }
   )
   return response.data
 }
 
-export const placeOrderApi = async (data: PlaceOrderPayload) => {
-  const response = await http.post<ApiOrder>(`${ORDER_API_PREFIX}/place`, data, {
-    credentials: 'include'
-  })
+export const placeOrderApi = async (
+  data: PlaceOrderPayload,
+  token?: string
+) => {
+  const response = await http.post<ApiOrder>(
+    `${ORDER_API_PREFIX}/place`,
+    data,
+    {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined
+    }
+  )
   return response.data
 }
 

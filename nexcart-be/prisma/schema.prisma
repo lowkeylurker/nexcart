@@ -207,7 +207,9 @@ model Order {
   finalPrice     Int            @map("final_price")
   isDeleted      Boolean        @default(false) @map("is_deleted")
   orderCode      String         @unique @map("order_code")
-  idempotencyKey String?        @unique @map("idempotency_key")
+  idempotencyKey         String?        @map("idempotency_key")
+  checkoutFingerprint    String?        @map("checkout_fingerprint")
+  codInitExpiresAt        DateTime?      @map("cod_init_expires_at")
   shippingFee    Int            @default(0) @map("shipping_fee")
   shippingMethod ShippingMethod @map("shipping_method")
   updatedAt      DateTime       @updatedAt @map("updated_at")
@@ -227,8 +229,10 @@ model Order {
   orderItems OrderItem[]
   payment    Payment?
 
+  @@unique([buyerId, idempotencyKey])
   @@index([buyerId])
   @@index([shopId])
+  @@index([status, codInitExpiresAt])
   @@map("orders")
 }
 

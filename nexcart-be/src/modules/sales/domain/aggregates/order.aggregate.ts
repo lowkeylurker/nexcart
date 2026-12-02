@@ -11,6 +11,9 @@ export interface OrderPersistenceMetadata {
   shippingFee: number
   note?: string
   idempotencyKey?: string
+  checkoutFingerprint?: string
+  codInitExpiresAt?: Date
+  codInitialized?: boolean
 }
 
 export enum OrderStatus {
@@ -28,7 +31,6 @@ export enum PaymentStatus {
 
 export class Order {
   private items: OrderItem[] = []
-  private orderMetadata?: OrderPersistenceMetadata
 
   constructor(
     private readonly id: string,
@@ -38,7 +40,8 @@ export class Order {
     private status: OrderStatus,
     private paymentStatus: PaymentStatus,
     private readonly createdAt: Date,
-    private updatedAt: Date
+    private updatedAt: Date,
+    private orderMetadata?: OrderPersistenceMetadata
   ) {}
 
   getId(): string {

@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common'
+import { type Prisma } from '@prisma/client'
 import { PrismaService } from 'prisma/prisma.service'
 
 import { CartService } from './cart.service'
@@ -96,6 +97,10 @@ describe('CartService', () => {
     } as unknown as ICartRepository
 
     const prisma = {
+      $transaction: jest.fn(
+        (operation: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+          operation(prisma as unknown as Prisma.TransactionClient)
+      ),
       inventoryItem: {
         findUnique: jest.fn().mockResolvedValue({ quantity: 4, reserved: 1 })
       }

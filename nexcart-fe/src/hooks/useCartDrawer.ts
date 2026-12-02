@@ -20,13 +20,14 @@ import type { CartProductVariant } from '@/types/entities/product'
  */
 export function useCartDrawer() {
   const queryClient = useQueryClient()
-  const { isSignedIn } = useAuth()
+  const { isSignedIn, user } = useAuth()
+  const buyerId = user?.id
 
   const { isCartDrawerOpen, openCartDrawer, closeCartDrawer } = useUIStore()
 
   const {
     localCart,
-    serverCart,
+    serverCarts,
     setServerCart,
     addToLocalCart,
     updateLocalCartQuantity,
@@ -37,19 +38,20 @@ export function useCartDrawer() {
     setUpdating
   } = useCartStore()
 
+  const serverCart = buyerId ? serverCarts[buyerId] : null
   const cartQuery = useCartQuery(!!isSignedIn)
 
   useEffect(() => {
     if (cartQuery.data && isSignedIn) {
-      setServerCart(mapApiCartToStore(cartQuery.data))
+      setServerCart(mapApiCartToStore(cartQuery.data), buyerId)
     }
-  }, [cartQuery.data, isSignedIn, setServerCart])
+  }, [buyerId, cartQuery.data, isSignedIn, setServerCart])
 
   const addItemMutation = useAddCartItemMutation()
   const updateQuantityMutation = useUpdateCartItemQuantityMutation()
   const removeItemMutation = useDeleteCartItemMutation()
 
-  const currentCart = getCart(!!isSignedIn)
+  const currentCart = getCart(isSignedIn, buyerId)
 
   const addItem = useCallback(
     (productVariant: CartProductVariant, quantity: number) => {
@@ -63,8 +65,8 @@ export function useCartDrawer() {
           },
           {
             onSuccess: (data) => {
-              if (data) {
-                setServerCart(mapApiCartToStore(data))
+              if (data && data.userId === buyerId) {
+                setServerCart(mapApiCartToStore(data), buyerId)
               }
               toast.success('Đã thêm vào giỏ hàng!')
             },
@@ -86,6 +88,7 @@ export function useCartDrawer() {
       addItemMutation,
       addToLocalCart,
       isSignedIn,
+      buyerId,
       setServerCart,
       setUpdating
     ]
@@ -177,7 +180,7 @@ export function useCartDrawer() {
         })
       }
       clearLocalCart()
-      queryClient.invalidateQueries({ queryKey: cartKeys.detail() })
+      queryClient.invalidateQueries({ queryKey: cartKeys.all })
     }
   }, [
     addItemMutation,

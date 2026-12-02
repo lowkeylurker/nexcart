@@ -46,14 +46,16 @@ function normalizeAddress(raw: ApiAddress | Address): Address {
   }
 }
 
-export const getAddressesApi = async (): Promise<Address[]> => {
+export const getAddressesApi = async (token?: string, signal?: AbortSignal): Promise<Address[]> => {
   const response = await http.get<ApiAddress[]>(ADDRESS_API_PREFIX, {
-    credentials: 'include'
+    credentials: 'include',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    signal
   })
   return (response.data || []).map(normalizeAddress)
 }
 
-export const createAddressApi = async (data: CreateAddressPayload) => {
+export const createAddressApi = async (data: CreateAddressPayload, token?: string) => {
   const payload = {
     address: data.address,
     provinceId: data.provinceId ?? data.province_id ?? 202,
@@ -64,7 +66,7 @@ export const createAddressApi = async (data: CreateAddressPayload) => {
   const response = await http.post<ApiAddress[]>(
     `${ADDRESS_API_PREFIX}/create`,
     payload,
-    { credentials: 'include' }
+    { credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : undefined }
   )
   return (response.data || []).map(normalizeAddress)
 }

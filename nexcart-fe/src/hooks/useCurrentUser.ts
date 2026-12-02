@@ -75,7 +75,7 @@ function mapProfileToUser(
  * Uses custom AuthProvider for authentication and fetches user data from the API.
  */
 export function useCurrentUser() {
-  const { isSignedIn, isLoaded: isAuthLoaded } = useAuth()
+  const { isSignedIn, isLoaded: isAuthLoaded, user: account, getToken } = useAuth()
   const api = useApiClient()
 
   const {
@@ -84,15 +84,17 @@ export function useCurrentUser() {
     error,
     refetch
   } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: async () => {
+    queryKey: ['currentUser', account?.id],
+    queryFn: async ({ signal }) => {
+      const token = await getToken()
+      if (!token) throw new Error('Phiên đăng nhập đã hết hạn')
       const [profile, addresses] = await Promise.all([
         api.get<ApiBuyerProfile | User>('/users/profile'),
-        getAddressesApi().catch(() => [] as Address[])
+        getAddressesApi(token, signal).catch(() => [] as Address[])
       ])
       return mapProfileToUser(profile, addresses)
     },
-    enabled: isSignedIn === true,
+    enabled: isSignedIn && !!account,
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: false
   })
