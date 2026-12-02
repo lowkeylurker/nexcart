@@ -1,11 +1,16 @@
 // Core hooks
 export { useCurrentUser } from './useCurrentUser'
 export {
+  useProductDetails,
   useProducts,
   useProductsWithFilters
 } from './useProducts'
-export { useNotifications } from './useNotifications'
-export { useUpdateUser } from './useUpdateUser'
+export {
+  useHasNewNotification,
+  useMarkNotificationRead,
+  useNotifications
+} from './useNotifications'
+export { useUpdateUser, useUploadAvatar } from './useUpdateUser'
 
 // Cart & Navigation hooks
 export { useCart } from './useCart'
@@ -14,11 +19,21 @@ export { useCartDrawer } from './useCartDrawer'
 export { useProductList } from './useProductList'
 
 // Utility hooks
-export { useDebounceFn } from './use-debounce'
-export { useFileUpload } from './use-file-upload'
-export { useImageUpload } from './use-image-upload'
-export { useMinioUpload, useMinioDelete } from './use-minio-upload'
-export { useIsMobile } from './use-mobile'
-export { usePagination } from './use-pagination'
-export { useSocket } from './use-socket'
-export { useTimeCount } from './use-time-count'
+export { useDebounceFn } from './useDebounceFn'
+export { useFileUpload } from './useFileUpload'
+export { useImageUpload } from './useImageUpload'
+export { useMinioUpload, useMinioDelete } from './useMinioUpload'
+export { useIsMobile } from './useIsMobile'
+export { usePagination } from './usePagination'
+export { useSocket } from './useSocket'
+export { useTimeCount } from './useTimeCount'
+export { useAiChat } from './useAiChat'
+export { useChat } from './useChat'
+export {
+  useNotificationSocket,
+  useOrderSocketEvents,
+  useSocketEmit,
+  useSocketEvent
+} from './useSocketEvents'
+export { default as useTableHooks } from './useTableHooks'
+export { useViewHistory } from './useViewHistory'

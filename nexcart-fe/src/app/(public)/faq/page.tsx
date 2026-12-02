@@ -8,10 +8,10 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger
-} from '@/components/ui/accordion'
-import { Badge } from '@/components/ui/badge'
-import { Container } from '@/components/ui/container'
-import { Input } from '@/components/ui/input'
+} from '@/components/ui/Accordion'
+import { Badge } from '@/components/ui/Badge'
+import { Container } from '@/components/ui/Container'
+import { Input } from '@/components/ui/Input'
 import {
   FAQ_CATEGORIES,
   FAQ_DATA,

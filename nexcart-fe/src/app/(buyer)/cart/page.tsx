@@ -24,12 +24,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Container } from '@/components/ui/container'
-import { Separator } from '@/components/ui/separator'
+} from '@/components/ui/AlertDialog'
+import { Button } from '@/components/ui/Button'
+import { Card, CardContent } from '@/components/ui/Card'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { Container } from '@/components/ui/Container'
+import { Separator } from '@/components/ui/Separator'
 import {
   Table,
   TableBody,
@@ -38,8 +38,8 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from '@/components/ui/table'
-import { useOrder } from '@/contexts/order-context'
+} from '@/components/ui/Table'
+import { useOrder } from '@/contexts/OrderProvider'
 import { useCart } from '@/hooks/useCart'
 import { useAuth } from '@/providers/AuthProvider'
 import type { CartItem } from '@/stores/useCartStore'

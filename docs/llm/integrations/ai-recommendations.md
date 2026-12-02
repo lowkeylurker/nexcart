@@ -60,7 +60,7 @@ Evidence: `nexcart-be/src/modules/recommendation/infrastructure/recommendation.r
 
 ## Flow
 
-1. **RAG Chat (`POST /ai/chat`, `GET /ai/status`)**: Public endpoints in `AiController`. `AiChatService.processUserQuery` embeds the user query with Gemini `text-embedding-004` (768-dim vector), queries top-5 non-deleted products via pgvector cosine distance (`pe.vector <=> $vector::vector`) in `PrismaVectorStore.searchSimilar`, injects product context into a Vietnamese prompt, and generates a reply with `gemini-1.5-flash`. `GET /ai/status` reports Gemini readiness and `product_embeddings` count. Called by `nexcart-fe/src/components/ai-chat/ai-chat-widget.tsx`.
+1. **RAG Chat (`POST /ai/chat`, `GET /ai/status`)**: Public endpoints in `AiController`. `AiChatService.processUserQuery` embeds the user query with Gemini `text-embedding-004` (768-dim vector), queries top-5 non-deleted products via pgvector cosine distance (`pe.vector <=> $vector::vector`) in `PrismaVectorStore.searchSimilar`, injects product context into a Vietnamese prompt, and generates a reply with `gemini-1.5-flash`. `GET /ai/status` reports Gemini readiness and `product_embeddings` count. Called by `nexcart-fe/src/components/ai-chat/AiChatWidget.tsx`.
 2. **Offline embedding seed**: `nexcart-be/src/modules/ai/scripts/seed-embeddings.ts` embeds non-deleted products via `text-embedding-004` (with a 2-second rate-limit pause per product) and upserts rows into `product_embeddings`.
 3. **Recommendations (`GET /recommendations/similar/:productId`, `POST /recommendations/for-you`, `GET /recommendations/best-sellers`)**: Public read-only endpoints in `RecommendationController`:
    - `similar/:productId`: queries pgvector cosine similarity from `product_embeddings`, falling back to `fallbackByCategoryOrBrand` when no embedding exists or an error occurs.
@@ -113,9 +113,9 @@ Evidence: `nexcart-be/src/modules/recommendation/infrastructure/recommendation.r
 - `nexcart-be/src/modules/recommendation/infrastructure/recommendation.repository.ts`
 - `nexcart-be/src/modules/recommendation/recommendation.controller.ts`
 - `nexcart-be/src/modules/recommendation/recommendation.module.ts`
-- `nexcart-fe/src/components/ai-chat/ai-chat-widget.tsx`
-- `nexcart-fe/src/components/features/recommendation/recommended-for-you.tsx`
-- `nexcart-fe/src/components/features/recommendation/similar-products.tsx`
+- `nexcart-fe/src/components/ai-chat/AiChatWidget.tsx`
+- `nexcart-fe/src/components/features/recommendation/RecommendedForYou.tsx`
+- `nexcart-fe/src/components/features/recommendation/SimilarProducts.tsx`
 - `nexcart-fe/src/features/ai/ai.service.ts`
 - `nexcart-fe/src/features/ai/useAiChat.ts`
 - `nexcart-fe/src/features/recommendation/recommendation.service.ts`

@@ -1,7 +1,7 @@
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/Sidebar'
 
-import UserSidebar from './_components/sidebar'
-import ClientUserLayout from './client-layout'
+import UserSidebar from './_components/UserSidebar'
+import ClientUserLayout from './ClientUserLayout'
 
 export default function UserLayout({
   children

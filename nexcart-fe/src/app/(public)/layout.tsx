@@ -1,4 +1,4 @@
-import { Container } from '@/components/ui/container'
+import { Container } from '@/components/ui/Container'
 
 export default function PublicLayout({
   children

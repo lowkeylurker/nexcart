@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/Card'
 import { POLICIES, POLICY_SLUGS } from '@/lib/constants/policies'
 
 interface PolicyPageProps {

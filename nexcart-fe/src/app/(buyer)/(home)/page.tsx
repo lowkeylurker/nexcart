@@ -8,7 +8,7 @@ import { productKeys } from '@/features/product/queries'
 import { createQueryClient } from '@/lib/react-query'
 import { HydrateClient } from '@/providers/HydrateClient'
 
-import HomeClient from './home-client'
+import HomeClient from './HomeClient'
 
 export const metadata: Metadata = {
   title: 'Cửa hàng dụng cụ cầu lông chính hãng'

@@ -61,7 +61,7 @@ Evidence: `nexcart-be/src/modules/notification/notification.controller.ts`, `nex
 - `NotificationGateway` is guarded by `WsAuthGuard` (`nexcart-be/src/common/guards/ws-auth.guard.ts`).
 - FE contract alignment:
   - `nexcart-fe/src/features/notification/useNotifications.ts` and `nexcart-fe/src/hooks/useNotifications.ts` send `PATCH /notifications/:id/read` (matching `NotificationController`).
-  - `nexcart-fe/src/components/feedback/notification/notification.tsx` listens for `'server:new_notification'` (matching `NotificationGateway`).
+  - `nexcart-fe/src/components/feedback/notification/Notification.tsx` listens for `'server:new_notification'` (matching `NotificationGateway`).
 - `CreateNotificationDto` validates `userId` (UUID, overwritten by `requireUserId(user)` in controller), `type` (`ORDER_UPDATE | PROMOTION | SYSTEM | ENGAGEMENT`), and non-empty `title` and `message`.
 
 ## Error paths
@@ -99,6 +99,6 @@ Evidence: `nexcart-be/src/modules/notification/notification.controller.ts`, `nex
 - `nexcart-be/src/modules/notification/notification.service.ts`
 - `nexcart-be/src/modules/payment/payment.service.ts`
 - `nexcart-be/test/checkout-cod.e2e-spec.ts`
-- `nexcart-fe/src/components/feedback/notification/notification.tsx`
+- `nexcart-fe/src/components/feedback/notification/Notification.tsx`
 - `nexcart-fe/src/features/notification/notification.service.ts`
 - `nexcart-fe/src/features/notification/useNotifications.ts`

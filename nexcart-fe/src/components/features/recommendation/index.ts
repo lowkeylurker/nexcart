@@ -1,3 +1,3 @@
-export { SimilarProducts } from './similar-products'
-export { RecommendedForYou } from './recommended-for-you'
-export { ProductViewTracker } from './product-view-tracker'
+export { SimilarProducts } from './SimilarProducts'
+export { RecommendedForYou } from './RecommendedForYou'
+export { ProductViewTracker } from './ProductViewTracker'

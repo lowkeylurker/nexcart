@@ -72,7 +72,7 @@ Result: Jest và HTTP E2E kiểm tra init lặp, cutoff khi init phải chờ kh
 
 ### Task 4 — Nối lại Storefront và thao tác Admin
 
-Files: `nexcart-fe/src/contexts/order-context.tsx::OrderProvider`, `nexcart-fe/src/app/(buyer)/checkout/page.tsx::SinglePageCheckout`, `nexcart-fe/src/app/(buyer)/checkout/complete/page.tsx::CheckoutCompletePage`, `nexcart-fe/src/app/user/orders/order-table.tsx::OrderTable`, `nexcart-fe/src/features/order/types.ts::Order`, `nexcart-fe/src/features/order/order.service.ts::placeOrderApi`, `nexcart-fe/src/features/payment/payment.service.ts::initializePaymentApi`, `nexcart-admin/src/app/(dashboard)/orders/page.tsx::OrdersPage`.
+Files: `nexcart-fe/src/contexts/OrderProvider.tsx::OrderProvider`, `nexcart-fe/src/app/(buyer)/checkout/page.tsx::SinglePageCheckout`, `nexcart-fe/src/app/(buyer)/checkout/complete/page.tsx::CheckoutCompletePage`, `nexcart-fe/src/app/user/orders/OrderTable.tsx::OrderTable`, `nexcart-fe/src/features/order/types.ts::Order`, `nexcart-fe/src/features/order/order.service.ts::placeOrderApi`, `nexcart-fe/src/features/payment/payment.service.ts::initializePaymentApi`, `nexcart-admin/src/app/(dashboard)/orders/page.tsx::OrdersPage`.
 
 Interfaces: Dùng response và lỗi của Task 2/3. Giữ envelope hiện tại và lấy phí/tổng tiền cuối từ backend thay cho phí gửi từ UI.
 

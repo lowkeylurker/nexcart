@@ -1,4 +1,4 @@
-import { ClusterOrderListItem } from '@/contexts/order-context'
+import { ClusterOrderListItem } from '@/contexts/OrderProvider'
 import http from '@/lib/http'
 import { ApiOrder, Order } from '@/types/entities/order'
 import { ShippingMethod } from '@/types/enums/checkout'

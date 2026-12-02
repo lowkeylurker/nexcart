@@ -3,8 +3,8 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { useEffect } from 'react'
 
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/Button'
+import { Card, CardContent } from '@/components/ui/Card'
 
 interface ErrorProps {
   error: Error & { digest?: string }

@@ -7,7 +7,7 @@ import { productKeys } from '@/features/product/queries'
 import { createQueryClient } from '@/lib/react-query'
 import { HydrateClient } from '@/providers/HydrateClient'
 
-import ProductListClient from './product-list-client'
+import ProductListClient from './ProductListClient'
 
 export const metadata: Metadata = {
   title: 'Tất cả sản phẩm'

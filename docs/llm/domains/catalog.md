@@ -104,7 +104,7 @@ The storefront home page SHALL link buyers to the available racket, shoe, string
 - WHEN the buyer opens the homepage
 - THEN the shoe shortcut is omitted and the all-products link remains available
 
-Evidence: `nexcart-fe/src/app/(buyer)/(home)/home-client.tsx`
+Evidence: `nexcart-fe/src/app/(buyer)/(home)/HomeClient.tsx`
 
 ### CAT-storefront-racket-comparison
 
@@ -122,7 +122,7 @@ The racket category SHALL show available weight/grip, balance, shaft stiffness, 
 - WHEN the buyer reads its listing
 - THEN the maximum tension is shown as unavailable
 
-Evidence: `nexcart-fe/src/app/(buyer)/category/[slug]/page.tsx`, `nexcart-fe/src/app/(buyer)/category/[slug]/category-detail-client.tsx`
+Evidence: `nexcart-fe/src/app/(buyer)/category/[slug]/page.tsx`, `nexcart-fe/src/app/(buyer)/category/[slug]/CategoryDetailClient.tsx`
 
 ### CAT-variant-invariants
 
@@ -195,12 +195,12 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 - `nexcart-be/src/modules/catalog/review.service.spec.ts`
 - `nexcart-be/src/modules/catalog/review.service.ts`
 - `nexcart-fe/src/app/(buyer)/product/[slug]/page.tsx`
-- `nexcart-fe/src/app/(buyer)/product/[slug]/review-section.tsx`
+- `nexcart-fe/src/app/(buyer)/product/[slug]/ReviewSection.tsx`
 - `nexcart-fe/src/features/review/review.service.ts`
 - `nexcart-fe/src/features/product/product.service.ts`
 - `nexcart-admin/src/app/(dashboard)/catalog/brands/page.tsx`
 - `nexcart-admin/src/app/(dashboard)/catalog/categories/page.tsx`
 - `nexcart-admin/src/app/(dashboard)/catalog/products/page.tsx`
-- `nexcart-fe/src/app/(buyer)/(home)/home-client.tsx`
+- `nexcart-fe/src/app/(buyer)/(home)/HomeClient.tsx`
 - `nexcart-fe/src/app/(buyer)/category/[slug]/page.tsx`
-- `nexcart-fe/src/app/(buyer)/category/[slug]/category-detail-client.tsx`
+- `nexcart-fe/src/app/(buyer)/category/[slug]/CategoryDetailClient.tsx`

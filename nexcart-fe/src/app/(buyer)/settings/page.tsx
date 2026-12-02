@@ -5,25 +5,25 @@ import { useTheme } from 'next-themes'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/Button'
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle
-} from '@/components/ui/card'
-import { Container } from '@/components/ui/container'
+} from '@/components/ui/Card'
+import { Container } from '@/components/ui/Container'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
-import { Switch } from '@/components/ui/switch'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+} from '@/components/ui/Select'
+import { Separator } from '@/components/ui/Separator'
+import { Switch } from '@/components/ui/Switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import http from '@/lib/http'
 

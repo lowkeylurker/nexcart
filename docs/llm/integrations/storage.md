@@ -36,7 +36,7 @@ Evidence: `nexcart-be/src/common/controllers/storage.controller.ts`, `nexcart-be
 
 ## Flow
 
-1. **Direct upload**: Frontend callers (`useMinioUpload` in `nexcart-fe/src/hooks/use-minio-upload.ts`) send `POST /storage/presigned-url` with `{ folder, filename, contentType }`. `StorageController` delegates to `StorageService.getPresignedUrl`, which returns `{ uploadUrl, publicUrl, key }`. The browser then uploads the binary directly to MinIO via `PUT <uploadUrl>`.
+1. **Direct upload**: Frontend callers (`useMinioUpload` in `nexcart-fe/src/hooks/useMinioUpload.ts`) send `POST /storage/presigned-url` with `{ folder, filename, contentType }`. `StorageController` delegates to `StorageService.getPresignedUrl`, which returns `{ uploadUrl, publicUrl, key }`. The browser then uploads the binary directly to MinIO via `PUT <uploadUrl>`.
 2. **Delete file**: Frontend callers (`useMinioDelete`) send `DELETE /storage/file?key=<key>`. `StorageService.deleteFile` issues `DeleteObjectCommand` to MinIO/S3.
 
 ## State changes
@@ -50,7 +50,7 @@ Evidence: `nexcart-be/src/common/controllers/storage.controller.ts`, `nexcart-be
 
 ## Authorization & constraints
 
-- `StorageController` endpoints (`POST /storage/presigned-url`, `DELETE /storage/file`) require Clerk JWT authentication via the global `ClerkAuthGuard` ([IAM-clerk-auth-guard](../domains/iam.md#iam-clerk-auth-guard)); `useMinioUpload` and `useMinioDelete` in `nexcart-fe/src/hooks/use-minio-upload.ts` attach the Bearer token and unwrap `ResponseInterceptor` envelopes.
+- `StorageController` endpoints (`POST /storage/presigned-url`, `DELETE /storage/file`) require Clerk JWT authentication via the global `ClerkAuthGuard` ([IAM-clerk-auth-guard](../domains/iam.md#iam-clerk-auth-guard)); `useMinioUpload` and `useMinioDelete` in `nexcart-fe/src/hooks/useMinioUpload.ts` attach the Bearer token and unwrap `ResponseInterceptor` envelopes.
 - `PresignedUrlDto` restricts `folder` to `/^[a-zA-Z0-9-_]+$/` and `contentType` to `/^(image|video|application)\/.+$/`; presigned URLs expire after `300` seconds.
 - `DeleteFileDto` requires a non-empty `key` query parameter.
 
@@ -76,4 +76,4 @@ Tests: none found (verified via repository-wide search across `nexcart-be/`, `ne
 - `nexcart-be/src/common/controllers/storage.dto.ts`
 - `nexcart-be/src/common/providers/storage.service.ts`
 - `nexcart-be/src/config/env.config.ts`
-- `nexcart-fe/src/hooks/use-minio-upload.ts`
+- `nexcart-fe/src/hooks/useMinioUpload.ts`

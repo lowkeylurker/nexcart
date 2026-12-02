@@ -1,4 +1,4 @@
-import { Container } from '@/components/ui/container'
+import { Container } from '@/components/ui/Container'
 import { ProductDetailSkeleton } from '@/components/skeletons/ProductSkeleton'
 
 export default function ProductDetailLoading() {

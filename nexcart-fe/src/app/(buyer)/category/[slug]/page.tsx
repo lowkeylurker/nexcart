@@ -10,7 +10,7 @@ import { createQueryClient } from '@/lib/react-query'
 import { HydrateClient } from '@/providers/HydrateClient'
 import { DEFAULT_PAGE } from '@/utils/constants'
 
-import CategoryDetailClient from './category-detail-client'
+import CategoryDetailClient from './CategoryDetailClient'
 
 export async function generateMetadata({
   params

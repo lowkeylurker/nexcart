@@ -14,7 +14,7 @@ import {
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
 
-import { Container } from '@/components/ui/container'
+import { Container } from '@/components/ui/Container'
 
 // Stats Counter Animation
 function AnimatedCounter({

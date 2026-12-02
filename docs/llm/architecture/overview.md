@@ -23,7 +23,7 @@ Nexcart is a multi-application e-commerce platform composed of a NestJS + Prisma
 | Payment | Payment processing and payment transactions | `nexcart-be`: `/payments` |
 | Promotion | Coupon schema models exist in Prisma (`Coupon`, `CouponUser`, `CouponProduct`); no backend module or HTTP controller is registered yet | `nexcart-fe`: seller promotion UI pruned |
 | Social | Retired social feed, video reviews, comments, and reactions (`SocialModule` and Prisma models removed) | None (retired) |
-| Chat | Buyer–store conversations and real-time messaging | `nexcart-be`: `/chat`, `ChatGateway` (WebSocket); `nexcart-fe`: chat widget (`chat-widget.tsx`) |
+| Chat | Buyer–store conversations and real-time messaging | `nexcart-be`: `/chat`, `ChatGateway` (WebSocket); `nexcart-fe`: chat widget (`ChatWidget.tsx`) |
 | Notification | User notifications and real-time push gateway | `nexcart-be`: `/notifications`, `NotificationGateway` (WebSocket) |
 | AI & Recommendations | AI assistant endpoints and vector-based product recommendations (`ProductEmbedding`) | `nexcart-be`: `/ai`, `/recommendations` |
 | Common / Storage | Shared auth/role guards, exception filter, and S3/MinIO storage endpoints | `nexcart-be`: `/storage`; `docker-compose.yml` |

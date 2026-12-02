@@ -1,1 +1,1 @@
-export { default as BuyerHeader } from './buyer-header/buyer-header'
+export { BuyerHeader, MenuBar } from './buyer-header'

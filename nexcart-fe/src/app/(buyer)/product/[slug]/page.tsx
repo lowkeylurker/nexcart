@@ -12,7 +12,7 @@ import { createQueryClient } from '@/lib/react-query'
 import { HydrateClient } from '@/providers/HydrateClient'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 
-import ProductDetailClient from './product-detail-client'
+import ProductDetailClient from './ProductDetailClient'
 
 // Generate dynamic metadata for SEO
 export async function generateMetadata({

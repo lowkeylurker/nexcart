@@ -1,9 +1,9 @@
-import Footer from '@/components/layout/footer/footer'
+import { Footer } from '@/components/layout/footer'
 import { BuyerHeader } from '@/components/layout/header'
-import { LoadingProvider } from '@/contexts/loading-context'
-import { OrderProvider } from '@/contexts/order-context'
+import { LoadingProvider } from '@/contexts/LoadingProvider'
+import { OrderProvider } from '@/contexts/OrderProvider'
 
-import ClientBuyerLayout from './client-layout'
+import ClientBuyerLayout from './ClientBuyerLayout'
 
 export default async function BuyerLayout({
   children

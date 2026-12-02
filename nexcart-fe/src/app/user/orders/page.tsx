@@ -6,9 +6,9 @@ import { useMemo } from 'react'
 import { useOrdersQuery } from '@/features/order/queries'
 import { OrderStatus } from '@/types/enums/order-status'
 
-import UserHeader from '../_components/header'
+import UserHeader from '../_components/UserHeader'
 
-import OrderTable from './order-table'
+import OrderTable from './OrderTable'
 
 function UserOrder() {
   const { data: orders = [] } = useOrdersQuery()

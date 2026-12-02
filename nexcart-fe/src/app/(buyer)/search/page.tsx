@@ -6,18 +6,18 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { ProductCard } from '@/components/features/product'
-import { FilterSidebar } from '@/components/features/search/filter-sidebar'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Container } from '@/components/ui/container'
+import { FilterSidebar } from '@/components/features/search'
+import { Button } from '@/components/ui/Button'
+import { Card, CardContent } from '@/components/ui/Card'
+import { Container } from '@/components/ui/Container'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
+} from '@/components/ui/Select'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { useProductsWithFiltersQuery } from '@/features/product/queries'
 
 type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'best_selling'

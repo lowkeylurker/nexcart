@@ -250,6 +250,6 @@ Evidence: `nexcart-be/src/modules/sales/application/events/payment-events-order.
 - `nexcart-fe/src/app/(buyer)/checkout/[step]/page.tsx`
 - `nexcart-fe/src/app/(buyer)/checkout/complete/page.tsx`
 - `nexcart-fe/src/app/(buyer)/checkout/page.tsx`
-- `nexcart-fe/src/contexts/order-context.tsx`
+- `nexcart-fe/src/contexts/OrderProvider.tsx`
 - `nexcart-fe/src/features/cart/cart.service.ts`
 - `nexcart-fe/src/features/order/order.service.ts`

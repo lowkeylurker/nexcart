@@ -1,8 +1,8 @@
 import { SearchX } from 'lucide-react'
 import Link from 'next/link'
 
-import { ThemeProvider } from '@/components/providers/theme-provider'
-import { Button } from '@/components/ui/button'
+import { ThemeProvider } from '@/components/providers/ThemeProvider'
+import { Button } from '@/components/ui/Button'
 
 export default function NotFound() {
   return (

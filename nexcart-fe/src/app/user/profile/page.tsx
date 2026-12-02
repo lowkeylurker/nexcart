@@ -5,19 +5,18 @@ import Link from 'next/link'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 
-import UploadImage from '@/components/shared/upload-image'
-import { Button } from '@/components/ui/button'
-import { Ratings } from '@/components/ui/ratings'
+import UploadImage from '@/components/shared/UploadImage'
+import { Button } from '@/components/ui/Button'
+import { Ratings } from '@/components/ui/Ratings'
 import { useProductsQuery } from '@/features/product/queries'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useUploadAvatar } from '@/hooks/useUpdateUser'
 import { useViewHistory } from '@/hooks/useViewHistory'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 
-import UserHeader from '../_components/header'
+import UserHeader from '../_components/UserHeader'
 
-import ProfileLeftForm from './left-form'
-import ProfileRightForm from './right-form'
+import { ProfileLeftForm, ProfileRightForm } from '.'
 
 export default function UserProfile() {
   const { currentUser } = useCurrentUser()

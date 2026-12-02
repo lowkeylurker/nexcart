@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 
 import { getProductsWithFiltersApi } from '@/features/product/product.service'
 import { productKeys } from '@/features/product/queries'
-import { useDebounceFn } from '@/hooks/use-debounce'
+import { useDebounceFn } from '@/hooks/useDebounceFn'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useAuth } from '@/providers/AuthProvider'
 import { useUIStore, useCartStore } from '@/stores'
