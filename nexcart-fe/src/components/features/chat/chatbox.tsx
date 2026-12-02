@@ -72,7 +72,7 @@ export default function ChatBox({
       </Button>
       {isOpen && (
         <div className='bg-section border-border fixed right-20 bottom-0 z-10 flex h-[450px] w-[330px] flex-col overflow-hidden rounded-tl-xl rounded-tr-xl border border-b-0'>
-          <div className='bg-mainColor1-400 flex items-center justify-between px-3 py-2'>
+          <div className='bg-paper-2 flex items-center justify-between px-3 py-2'>
             <div className='flex items-center gap-2'>
               <Image
                 src={DEFAULT_IMAGE_URL}
@@ -88,11 +88,11 @@ export default function ChatBox({
             </div>
             <div className='flex items-center gap-2'>
               <Minus
-                className='hover:bg-muted/40 cursor-pointer rounded-md p-1 transition-all duration-300 ease-in-out'
+                className='hover:bg-muted/40 cursor-pointer rounded-md p-1 transition-colors duration-300 ease-in-out'
                 size={30}
               />
               <X
-                className='hover:bg-muted/40 cursor-pointer rounded-md p-1 transition-all duration-300 ease-in-out'
+                className='hover:bg-muted/40 cursor-pointer rounded-md p-1 transition-colors duration-300 ease-in-out'
                 size={30}
                 onClick={() => setOpen(false)}
               />
@@ -103,7 +103,7 @@ export default function ChatBox({
             ref={chatBoxRef}
           >
             <div className='flex items-center justify-end'>
-              <div className='bg-mainColor1-600 w-fit max-w-4/5 rounded-2xl px-3 py-1.5'>
+              <div className='bg-paper-3 w-fit max-w-4/5 rounded-2xl px-3 py-1.5'>
                 Hello Lorem ipsum dolor sit amet consectetur adipisicing elit.
                 Ipsa temporibus eligendi necessitatibus! Veniam reiciendis,
                 numquam quod itaque sunt, harum ducimus atque illo similique,
@@ -116,7 +116,7 @@ export default function ChatBox({
               </div>
             </div>
             <div className='flex items-center justify-end'>
-              <div className='bg-mainColor1-600 w-fit max-w-4/5 rounded-2xl px-3 py-1.5'>
+              <div className='bg-paper-3 w-fit max-w-4/5 rounded-2xl px-3 py-1.5'>
                 Hello Lorem ipsum dolor sit amet consectetur adipisicing elit.
                 Ipsa temporibus eligendi necessitatibus! Veniam reiciendis,
                 numquam quod itaque sunt, harum ducimus atque illo similique,
@@ -139,7 +139,7 @@ export default function ChatBox({
             </Tooltip>
             <div className='relative w-full'>
               <Input
-                className='peer focus-visible:border-border rounded-full pe-9 focus-visible:ring-0'
+                className='peer focus-visible:border-border rounded-control pe-9 focus-visible:ring-0'
                 type='text'
                 placeholder='Nhập tin nhắn...'
                 onFocus={() => setTyping(true)}
@@ -170,7 +170,7 @@ export default function ChatBox({
                       onEmojiClick={(emoji) => handlePickEmoji(emoji)}
                     />
                     <PopoverArrow
-                      className='relative left-[126px] fill-[#363636]'
+                      className='relative left-[126px] fill-ink'
                       width={20}
                       height={15}
                     />

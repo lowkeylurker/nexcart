@@ -28,21 +28,21 @@ export function AiChatWidget({ className }: AiChatWidgetProps) {
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    messagesEndRef.current?.scrollIntoView({ block: 'end' })
   }, [messages])
 
   return (
-    <div className={cn('fixed right-4 bottom-4 z-50', className)}>
+    <div className={cn('pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end', className)}>
       {/* Chat window */}
       {isOpen && (
         <div
           className={cn(
-            'bg-background mb-4 flex flex-col overflow-hidden rounded-xl border shadow-2xl transition-all',
-            isMinimized ? 'h-14 w-[350px]' : 'h-[500px] w-[350px]'
+            'bg-background pointer-events-auto mb-4 flex w-full max-w-[23rem] flex-col overflow-hidden rounded-panel border shadow-overlay',
+            isMinimized ? 'h-14' : 'h-[min(500px,72svh)]'
           )}
         >
           {/* Header */}
-          <div className='flex items-center justify-between bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-3 text-white'>
+          <div className='flex items-center justify-between bg-chrome px-4 py-3 text-on-chrome'>
             <div className='flex items-center gap-2'>
               <Sparkles className='h-5 w-5' />
               <h3 className='font-semibold'>NexCart AI</h3>
@@ -52,7 +52,7 @@ export function AiChatWidget({ className }: AiChatWidgetProps) {
                 variant='ghost'
                 size='icon'
                 onClick={clearMessages}
-                className='h-7 w-7 text-white hover:bg-white/20'
+                className='h-7 w-7 text-on-chrome hover:bg-on-chrome/20 hover:text-on-chrome'
                 title='Xóa lịch sử'
               >
                 <RotateCcw className='h-4 w-4' />
@@ -61,7 +61,7 @@ export function AiChatWidget({ className }: AiChatWidgetProps) {
                 variant='ghost'
                 size='icon'
                 onClick={() => setIsMinimized(!isMinimized)}
-                className='h-7 w-7 text-white hover:bg-white/20'
+                className='h-7 w-7 text-on-chrome hover:bg-on-chrome/20 hover:text-on-chrome'
               >
                 {isMinimized ? (
                   <Maximize2 className='h-4 w-4' />
@@ -73,7 +73,7 @@ export function AiChatWidget({ className }: AiChatWidgetProps) {
                 variant='ghost'
                 size='icon'
                 onClick={() => setIsOpen(false)}
-                className='h-7 w-7 text-white hover:bg-white/20'
+                className='h-7 w-7 text-on-chrome hover:bg-on-chrome/20 hover:text-on-chrome'
               >
                 <X className='h-4 w-4' />
               </Button>
@@ -91,24 +91,11 @@ export function AiChatWidget({ className }: AiChatWidgetProps) {
                 {/* Typing indicator */}
                 {isLoading && (
                   <div className='flex items-center gap-2'>
-                    <div className='flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500'>
+                    <div className='flex h-8 w-8 items-center justify-center rounded-full bg-signal'>
                       <span className='text-sm'>🤖</span>
                     </div>
                     <div className='bg-muted rounded-2xl px-4 py-2'>
-                      <div className='flex space-x-1'>
-                        <span
-                          className='bg-muted-foreground h-2 w-2 animate-bounce rounded-full'
-                          style={{ animationDelay: '0ms' }}
-                        />
-                        <span
-                          className='bg-muted-foreground h-2 w-2 animate-bounce rounded-full'
-                          style={{ animationDelay: '150ms' }}
-                        />
-                        <span
-                          className='bg-muted-foreground h-2 w-2 animate-bounce rounded-full'
-                          style={{ animationDelay: '300ms' }}
-                        />
-                      </div>
+                      <span role='status' className='text-muted-ink text-sm'>Đang soạn tin…</span>
                     </div>
                   </div>
                 )}
@@ -127,12 +114,14 @@ export function AiChatWidget({ className }: AiChatWidgetProps) {
       <Button
         onClick={() => setIsOpen(!isOpen)}
         size='icon'
-        className='relative h-14 w-14 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 shadow-lg transition-transform hover:scale-105'
+        aria-label={isOpen ? 'Đóng tư vấn NexCart AI' : 'Mở tư vấn NexCart AI'}
+        aria-expanded={isOpen}
+        className='pointer-events-auto relative h-14 w-14 rounded-full bg-chrome shadow-overlay transition-colors hover:bg-chrome/90'
       >
         {isOpen ? (
-          <X className='h-6 w-6 text-white' />
+          <X className='h-6 w-6 text-on-chrome' />
         ) : (
-          <Sparkles className='h-6 w-6 text-white' />
+          <Sparkles className='h-6 w-6 text-on-chrome' />
         )}
       </Button>
     </div>

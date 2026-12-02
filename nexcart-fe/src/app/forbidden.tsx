@@ -1,28 +1,28 @@
 'use client'
 
-import { AlertTriangle } from 'lucide-react'
+import { LockKeyhole } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
+import { ThemeProvider } from '@/components/providers/theme-provider'
 import { Button } from '@/components/ui/button'
 
 export default function Forbidden() {
   const router = useRouter()
 
   return (
-    <div className='flex h-[80vh] flex-col items-center justify-center px-4 text-center'>
-      <div className='mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-red-600'>
-        <AlertTriangle className='h-8 w-8' />
-      </div>
-      <h1 className='text-4xl font-bold text-red-600'>
-        403 - Không có quyền truy cập
-      </h1>
-      <p className='mt-4 max-w-md text-gray-600'>
-        Bạn không được phép truy cập vào trang này. Vui lòng kiểm tra lại quyền
-        hoặc liên hệ quản trị viên nếu cần thiết.
-      </p>
-      <Button onClick={() => router.back()} className='mt-6'>
-        Quay lại trang trước
-      </Button>
-    </div>
+    <ThemeProvider>
+      <section className='bg-paper flex min-h-[70svh] items-center justify-center px-4 py-12'>
+        <div className='bg-paper-2 border-rule rounded-panel w-full max-w-lg space-y-4 border p-6 text-center sm:p-10'>
+          <LockKeyhole aria-hidden='true' className='text-destructive mx-auto size-8' />
+          <h1 className='text-3xl'>403 — Không có quyền truy cập</h1>
+          <p className='text-muted-ink'>Tài khoản hiện tại không có quyền mở trang này.</p>
+          <div className='flex flex-wrap justify-center gap-2'>
+            <Button onClick={() => router.back()}>Quay lại</Button>
+            <Button asChild variant='outline'><Link href='/'>Về trang chủ</Link></Button>
+          </div>
+        </div>
+      </section>
+    </ThemeProvider>
   )
 }

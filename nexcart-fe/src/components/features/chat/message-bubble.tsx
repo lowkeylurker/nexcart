@@ -68,7 +68,7 @@ export function MessageBubble({
         <div
           className={cn(
             'max-w-[70%] rounded-2xl p-3',
-            isCurrentUser ? 'bg-mainColor1-600 text-white' : 'bg-muted'
+            isCurrentUser ? 'bg-ink-2 text-paper' : 'bg-muted'
           )}
         >
           <Link
@@ -176,7 +176,7 @@ export function MessageBubble({
       <div
         className={cn(
           'max-w-[70%] rounded-2xl px-4 py-2',
-          isCurrentUser ? 'bg-mainColor1-600 text-white' : 'bg-muted'
+          isCurrentUser ? 'bg-ink-2 text-paper' : 'bg-muted'
         )}
       >
         <p className='text-sm break-words whitespace-pre-wrap'>

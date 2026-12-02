@@ -186,7 +186,7 @@ const columns: ColumnDef<Order>[] = [
                   alt={item.product_variant.name || ''}
                   width={40}
                   height={40}
-                  className='size-10 rounded-md border border-gray-300 object-cover p-0.5'
+                  className='size-10 rounded-md border border-rule object-cover p-0.5'
                 />
               </div>
               <div className='flex-1'>

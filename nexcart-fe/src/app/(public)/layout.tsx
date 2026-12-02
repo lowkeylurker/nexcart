@@ -6,6 +6,6 @@ export default function PublicLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className='min-h-screen bg-gray-50 dark:bg-gray-950'>{children}</div>
+    <div className='min-h-screen bg-paper'>{children}</div>
   )
 }

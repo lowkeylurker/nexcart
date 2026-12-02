@@ -139,7 +139,7 @@ export default function ProfileLeftForm() {
                 </div>
                 <FormControl>
                   <Input
-                    className={`placeholder:text-opacity-50 rounded-full border-[1px] placeholder:text-sm placeholder:text-green-50 focus:border-[2px] focus:outline-none ${
+                    className={`placeholder:text-opacity-50 rounded-control border placeholder:text-sm placeholder:text-muted-ink focus:border-[2px] focus:outline-none ${
                       !!leftForm.formState.errors['name'] && 'border-red-500'
                     }`}
                     placeholder='Vd: Nguyễn Văn A'
@@ -166,7 +166,7 @@ export default function ProfileLeftForm() {
                 <FormControl>
                   <Input
                     placeholder='VD: 0123456789'
-                    className={`placeholder:text-opacity-5 rounded-full border-[1px] placeholder:text-sm placeholder:text-green-50 focus:border-[2px] focus:outline-none ${
+                    className={`placeholder:text-opacity-5 rounded-control border placeholder:text-sm placeholder:text-muted-ink focus:border-[2px] focus:outline-none ${
                       !!leftForm.formState.errors['phone'] && 'border-red-500'
                     }`}
                     {...field}
@@ -215,7 +215,7 @@ export default function ProfileLeftForm() {
           <div className='flex justify-center'>
             <Button
               type='submit'
-              className='bg-mainColor2-800 tex-lg w-[70%] rounded-full text-white uppercase'
+              className='bg-mainColor2-800 tex-lg w-full rounded-control text-paper'
             >
               Cập nhật
             </Button>

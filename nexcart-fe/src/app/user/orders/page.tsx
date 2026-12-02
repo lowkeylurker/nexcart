@@ -41,15 +41,15 @@ function UserOrder() {
 
   return (
     <div className='px-4'>
-      <div className='bg-background relative flex h-[100vh] items-center overflow-auto rounded-lg'>
-        <div className='h-full w-full px-2'>
+      <div className='bg-background relative rounded-panel'>
+        <div className='min-w-0 w-full px-2 pb-6'>
           <UserHeader />
 
           <div className='mb-6'>
-            <div className='text-mainColor1-800 text-3xl font-semibold uppercase'>
+            <div className='text-mainColor1-800 text-3xl font-semibold'>
               Đơn hàng
             </div>
-            <p className='text-sm text-gray-500'>
+            <p className='text-sm text-muted-ink'>
               Theo dõi lịch sử đặt hàng COD và trạng thái giao hàng của bạn.
             </p>
           </div>
@@ -58,7 +58,7 @@ function UserOrder() {
             <div className='bg-section w-full rounded-lg border py-3'>
               <div className='text-md text-mainColor1-600 flex items-center justify-between rounded-lg px-4 py-1 font-medium'>
                 <span>Tổng số đơn hàng</span>
-                <div className='rounded-full bg-[#F7F7FE] p-2'>
+                <div className='bg-paper-2 rounded-control p-2'>
                   <Package />
                 </div>
               </div>
@@ -72,7 +72,7 @@ function UserOrder() {
             <div className='bg-section w-full rounded-lg border py-3'>
               <div className='text-md text-mainColor2-800/90 flex items-center justify-between rounded-lg px-4 py-1 font-medium'>
                 <span>Đơn đang xử lý</span>
-                <div className='rounded-full bg-[#F9F6FE] p-2'>
+                <div className='bg-pending/10 text-pending rounded-control p-2'>
                   <Loader />
                 </div>
               </div>
@@ -84,9 +84,9 @@ function UserOrder() {
             </div>
 
             <div className='bg-section w-full rounded-lg border py-3'>
-              <div className='text-md flex items-center justify-between rounded-lg px-4 py-1 font-medium text-amber-600'>
+              <div className='text-md flex items-center justify-between rounded-lg px-4 py-1 font-medium text-delivering'>
                 <span>Đơn đang vận chuyển</span>
-                <div className='rounded-full bg-[#FEF6F5] p-2'>
+                <div className='bg-delivering/10 text-delivering rounded-control p-2'>
                   <Truck />
                 </div>
               </div>
@@ -98,9 +98,9 @@ function UserOrder() {
             </div>
 
             <div className='bg-section w-full rounded-lg border py-3'>
-              <div className='text-md flex items-center justify-between rounded-lg px-4 py-1 font-medium text-green-600'>
+              <div className='text-md flex items-center justify-between rounded-lg px-4 py-1 font-medium text-delivered'>
                 <span>Đơn đã giao</span>
-                <div className='rounded-full bg-[#F3FEF8] p-2'>
+                <div className='bg-delivered/10 text-delivered rounded-control p-2'>
                   <CheckCheck />
                 </div>
               </div>

@@ -12,3 +12,10 @@ export const useBrandsQuery = () =>
     queryKey: brandKeys.list(),
     queryFn: () => getBrandsApi()
   })
+
+export const useCategoryBrandsQuery = (categoryId?: number) =>
+  useQuery({
+    queryKey: [...brandKeys.list(), categoryId],
+    queryFn: () => getBrandsApi(categoryId),
+    enabled: categoryId !== undefined
+  })

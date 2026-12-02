@@ -143,7 +143,7 @@ export default function ChooseProductVariant({
 
         {discount > 0 && (
           <>
-            <span className='bg-signal text-ink font-mono-spec rounded-[4px] px-2 py-0.5 text-xs font-semibold'>
+            <span className='bg-signal text-accent-ink font-mono-spec rounded-control px-2 py-0.5 text-xs font-semibold'>
               -{discount}%
             </span>
             <div className='font-mono-spec text-muted-ink text-sm line-through'>
@@ -168,7 +168,7 @@ export default function ChooseProductVariant({
                 {Array.from(value).map((item) => (
                   <label
                     key={item}
-                    className='border-rule has-data-[state=checked]:border-ink has-data-[state=checked]:bg-paper-2 relative flex cursor-pointer flex-col items-center gap-2 rounded-[4px] border px-3 py-2.5 text-center transition-colors has-data-[state=checked]:border-2'
+                    className='border-rule has-data-[state=checked]:border-ink has-data-[state=checked]:bg-paper-2 relative flex cursor-pointer flex-col items-center gap-2 rounded-control border px-3 py-2.5 text-center transition-colors has-data-[state=checked]:border-2'
                   >
                     <RadioGroupItem
                       id={String(item)}
@@ -200,9 +200,9 @@ export default function ChooseProductVariant({
                     key={variant.id}
                     type='button'
                     onClick={() => setProductVariantId(variant.id)}
-                    className={`rounded-[4px] border px-3.5 py-2 text-left transition-colors ${
+                    className={`rounded-control border px-3.5 py-2 text-left transition-colors ${
                       isSelected
-                        ? 'border-ink bg-ink text-paper'
+                        ? 'border-ink bg-chrome text-on-chrome'
                         : 'border-rule bg-paper text-ink hover:border-ink'
                     } ${isOutOfStock ? 'opacity-50' : ''}`}
                   >

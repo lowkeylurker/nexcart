@@ -3,9 +3,11 @@
 import { useMemo } from 'react'
 
 import { ProductCard } from '@/components/features/product'
+import { CatalogFilterPanel } from '@/components/features/product/catalog-filter-panel'
+import { Container } from '@/components/ui/container'
 import PaginationComponent from '@/components/shared/pagination'
 import { useProductsWithFiltersQuery } from '@/features/product/queries'
-import { DEFAULT_ITEMS_PER_PAGE, DEFAULT_PAGE } from '@/utils/constants'
+import { DEFAULT_PAGE } from '@/utils/constants'
 
 import ProductFilterForm from './filter-form'
 
@@ -56,31 +58,20 @@ export default function ProductListClient({
   const brands = data?.brands || []
 
   return (
-    <div className='container mx-auto py-8'>
-      <div className='relative flex h-full flex-col gap-6 lg:flex-row'>
-        <aside className='border-rule bg-paper-2 h-full w-full rounded-[4px] border px-5 py-4 lg:sticky lg:top-28 lg:w-[240px] lg:shrink-0'>
-          <h2 className='font-display-sport text-ink border-ink border-b-2 pb-2 text-xl'>
-            Bộ lọc sản phẩm
-          </h2>
-
-          <div className='mt-4'>
-            <ProductFilterForm categories={categories} brands={brands} />
-          </div>
-        </aside>
-
-        <div className='flex-1'>
+    <Container className='space-y-5 py-6 sm:py-8'>
+      <h1 className='font-display-sport text-4xl'>
+        {keyword ? `Kết quả tìm kiếm: "${keyword}"` : 'Tất cả sản phẩm'}
+      </h1>
+      <div className='grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]'>
+        <CatalogFilterPanel>
+          <ProductFilterForm
+            key={searchPath}
+            categories={categories}
+            brands={brands}
+          />
+        </CatalogFilterPanel>
+        <div className='min-w-0'>
           <div>
-            <div className='border-ink mb-5 flex items-end justify-between border-b-2 pb-3'>
-              <h1 className='font-display-sport text-ink text-3xl'>
-                {keyword
-                  ? `Kết quả tìm kiếm: "${keyword}"`
-                  : 'Tất cả sản phẩm'}
-              </h1>
-              <span className='font-mono-spec text-muted-ink text-xs'>
-                Trang {page}
-              </span>
-            </div>
-
             <div className='grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4'>
               {!products?.length ? (
                 <div className='text-muted-ink col-span-full py-16 text-center'>
@@ -93,26 +84,25 @@ export default function ProductListClient({
                 </div>
               ) : (
                 <>
-                  {products.map((product, index) => (
+                  {products.map((product) => (
                     <ProductCard
                       product={product}
                       loading={false}
-                      key={index}
+                      key={product.id}
                     />
                   ))}
                 </>
               )}
             </div>
 
-            <div className='my-6 flex flex-row-reverse'>
-              <PaginationComponent
-                currentPage={Number(page || DEFAULT_PAGE)}
-                totalPages={Math.ceil(totalProducts / DEFAULT_ITEMS_PER_PAGE)}
-              />
-            </div>
+            {data && totalProducts > data.meta.limit && (
+              <div className='mt-6'>
+                <PaginationComponent currentPage={page} totalPages={Math.ceil(totalProducts / data.meta.limit)} />
+              </div>
+            )}
           </div>
         </div>
       </div>
-    </div>
+    </Container>
   )
 }

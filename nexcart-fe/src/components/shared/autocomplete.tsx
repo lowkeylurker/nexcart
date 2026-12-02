@@ -61,7 +61,7 @@ export default function Autocomplete({
             variant='outline'
             role='combobox'
             aria-expanded={open}
-            className={`placeholder:text-opacity-50 flex w-full justify-between rounded-xl border placeholder:text-sm placeholder:text-green-50 focus:border-[2px] focus:outline-none ${
+            className={`placeholder:text-opacity-50 flex w-full justify-between rounded-control border placeholder:text-sm placeholder:text-muted-ink focus:border-[2px] focus:outline-none ${
               error ? 'border-red-400!' : 'border-mainColor1-100/50!'
             }`}
           >

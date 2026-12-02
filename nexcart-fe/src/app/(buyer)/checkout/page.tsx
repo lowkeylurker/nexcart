@@ -292,7 +292,7 @@ export default function SinglePageCheckout() {
     return (
       <div className='bg-paper text-ink'>
         <Container className='py-14'>
-          <Card className='border-ink bg-paper-2 mx-auto max-w-lg rounded-[4px] border'>
+          <Card className='border-ink bg-paper-2 mx-auto max-w-lg border'>
             <CardContent className='space-y-4 p-8 text-center'>
               <h1 className='font-display-sport text-2xl'>
                 Đăng nhập để thanh toán
@@ -320,7 +320,7 @@ export default function SinglePageCheckout() {
   if (checkoutAttempt) {
     return (
       <Container className='py-14'>
-        <Card className='border-rule bg-paper-2 mx-auto max-w-lg rounded-[4px] border'>
+        <Card className='border-rule bg-paper-2 mx-auto max-w-lg border'>
           <CardContent className='space-y-4 p-8 text-center'>
             <h1 className='font-display-sport text-2xl'>
               Đơn đang chờ xác nhận COD
@@ -345,7 +345,7 @@ export default function SinglePageCheckout() {
     return (
       <div className='bg-paper text-ink'>
         <Container className='py-14'>
-          <Card className='border-rule bg-paper-2 mx-auto max-w-lg rounded-[4px] border'>
+          <Card className='border-rule bg-paper-2 mx-auto max-w-lg border'>
             <CardContent className='space-y-4 p-8 text-center'>
               <Package className='text-muted-ink mx-auto h-10 w-10' />
               <h1 className='font-display-sport text-2xl'>
@@ -375,7 +375,7 @@ export default function SinglePageCheckout() {
       <Container className='py-10'>
         <div className='border-ink mb-8 flex flex-wrap items-baseline justify-between gap-2 border-b-2 pb-3'>
           <div>
-            <span className='bg-signal text-ink font-mono-spec mb-2 inline-block rounded-[4px] px-2 py-0.5 text-xs font-semibold'>
+            <span className='bg-signal text-accent-ink font-mono-spec mb-2 inline-block rounded-control px-2 py-0.5 text-xs font-semibold'>
               COD CHECKOUT
             </span>
             <h1 className='font-display-sport text-ink text-3xl'>
@@ -391,7 +391,7 @@ export default function SinglePageCheckout() {
         <div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
           <div className='space-y-6 lg:col-span-2'>
             {/* Buyer & Address */}
-            <Card className='border-rule bg-paper rounded-[4px] border'>
+            <Card className='border-rule bg-paper border'>
               <CardContent className='space-y-4 p-6'>
                 <div className='flex flex-wrap items-center justify-between gap-2'>
                   <div className='flex items-center gap-2'>
@@ -412,7 +412,7 @@ export default function SinglePageCheckout() {
                 </div>
 
                 {currentUser && (
-                  <div className='bg-paper-2 border-rule flex flex-wrap gap-x-6 gap-y-1 rounded-[4px] border px-4 py-3 text-sm'>
+                  <div className='bg-paper-2 border-rule flex flex-wrap gap-x-6 gap-y-1 rounded-control border px-4 py-3 text-sm'>
                     <div>
                       <span className='text-muted-ink'>Người nhận: </span>
                       <span className='font-medium'>
@@ -435,7 +435,7 @@ export default function SinglePageCheckout() {
                     {addresses.map((addr) => (
                       <label
                         key={addr.id}
-                        className={`flex cursor-pointer items-start gap-3 rounded-[4px] border p-3.5 transition-colors ${
+                        className={`flex cursor-pointer items-start gap-3 rounded-control border p-3.5 transition-colors ${
                           selectedAddressId === addr.id
                             ? 'border-ink bg-paper-2 border-2'
                             : 'border-rule hover:border-ink'
@@ -449,7 +449,7 @@ export default function SinglePageCheckout() {
                           <div className='flex items-center gap-2 font-medium'>
                             <span>{addr.address}</span>
                             {(addr.isDefault || addr.is_default) && (
-                              <span className='bg-signal text-ink font-mono-spec rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold'>
+                              <span className='bg-signal text-accent-ink font-mono-spec rounded-control px-1.5 py-0.5 text-[10px] font-semibold'>
                                 Mặc định
                               </span>
                             )}
@@ -463,7 +463,7 @@ export default function SinglePageCheckout() {
                 {showNewAddressForm && (
                   <form
                     onSubmit={handleCreateInlineAddress}
-                    className='border-rule bg-paper-2 space-y-3 rounded-[4px] border p-4'
+                    className='border-rule bg-paper-2 space-y-3 rounded-control border p-4'
                   >
                     <div className='text-sm font-semibold'>
                       Thêm địa chỉ giao hàng mới
@@ -478,7 +478,7 @@ export default function SinglePageCheckout() {
                           onChange={(e) =>
                             setSelectedPresetIdx(Number(e.target.value))
                           }
-                          className='border-rule bg-paper text-ink h-9 w-full rounded-[4px] border px-2.5 text-sm'
+                          className='border-rule bg-paper text-ink h-9 w-full rounded-control border px-2.5 text-sm'
                         >
                           {CITY_PRESETS.map((preset, idx) => (
                             <option key={preset.label} value={idx}>
@@ -515,7 +515,7 @@ export default function SinglePageCheckout() {
             </Card>
 
             {/* Shipping carrier + Note */}
-            <Card className='border-rule bg-paper rounded-[4px] border'>
+            <Card className='border-rule bg-paper border'>
               <CardContent className='space-y-4 p-6'>
                 <div className='flex items-center gap-2'>
                   <Truck className='text-ink h-5 w-5' />
@@ -540,7 +540,7 @@ export default function SinglePageCheckout() {
                     return (
                       <label
                         key={option.value}
-                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-[4px] border p-4 transition-colors ${
+                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-control border p-4 transition-colors ${
                           selected
                             ? 'border-ink bg-paper-2 border-2'
                             : 'border-rule hover:border-ink'
@@ -586,7 +586,7 @@ export default function SinglePageCheckout() {
             </Card>
 
             {/* COD Payment */}
-            <Card className='border-rule bg-paper rounded-[4px] border'>
+            <Card className='border-rule bg-paper border'>
               <CardContent className='space-y-3 p-6'>
                 <div className='flex items-center gap-2'>
                   <ShieldCheck className='text-ink h-5 w-5' />
@@ -594,7 +594,7 @@ export default function SinglePageCheckout() {
                     3. Phương thức thanh toán
                   </h2>
                 </div>
-                <div className='border-ink bg-paper-2 flex items-start gap-3 rounded-[4px] border-2 p-4'>
+                <div className='border-ink bg-paper-2 flex items-start gap-3 rounded-control border-2 p-4'>
                   <CheckCircle2 className='text-ink mt-0.5 h-5 w-5 shrink-0' />
                   <div>
                     <div className='text-sm font-semibold'>
@@ -612,7 +612,7 @@ export default function SinglePageCheckout() {
 
           {/* Order Summary Sidebar */}
           <div className='lg:col-span-1'>
-            <Card className='border-ink bg-paper-2 sticky top-28 rounded-[4px] border'>
+            <Card className='border-ink bg-paper-2 border lg:sticky lg:top-28'>
               <CardContent className='space-y-4 p-6'>
                 <h2 className='font-display-sport border-ink border-b-2 pb-2 text-xl'>
                   Đơn hàng ({draftItems.length} mục)
@@ -629,7 +629,7 @@ export default function SinglePageCheckout() {
                         alt={item.productName}
                         width={56}
                         height={56}
-                        className='border-rule bg-paper size-14 shrink-0 rounded-[4px] border object-cover'
+                        className='border-rule bg-paper size-14 shrink-0 rounded-control border object-cover'
                       />
                       <div className='min-w-0 flex-1'>
                         <div className='line-clamp-1 text-sm font-medium'>

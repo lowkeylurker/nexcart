@@ -242,6 +242,11 @@ describe('CatalogService', () => {
 
   describe('listProducts', () => {
     it('filters by effective price range, sorting, and returns categories and brands', async () => {
+      const findSpecifications = jest
+        .fn()
+        .mockResolvedValue([
+          { productId: 2, field: 'Điểm cân bằng', content: '295 mm' }
+        ])
       const prisma = {
         product: {
           findMany: jest.fn().mockResolvedValue([
@@ -310,6 +315,9 @@ describe('CatalogService', () => {
         },
         inventoryItem: {
           findMany: jest.fn().mockResolvedValue([])
+        },
+        productSpecification: {
+          findMany: findSpecifications
         }
       } as unknown as PrismaService
 
@@ -326,6 +334,42 @@ describe('CatalogService', () => {
       expect(res.products[0].price).toBe(2250000)
       expect(res.categories).toHaveLength(1)
       expect(res.brands).toHaveLength(1)
+      expect(res.products[0]).not.toHaveProperty('specifications')
+      expect(findSpecifications).not.toHaveBeenCalled()
+
+      const withSpecs = await service.listProducts({
+        includeSpecifications: true
+      })
+      expect(
+        withSpecs.products.map((product) => product.specifications)
+      ).toEqual([[], [{ field: 'Điểm cân bằng', content: '295 mm' }]])
+      expect(findSpecifications).toHaveBeenCalledTimes(1)
+
+      findSpecifications.mockClear()
+      const filteredPage = await service.listProducts({
+        includeSpecifications: true,
+        page: 1,
+        limit: 1,
+        minPrice: 2000000,
+        maxPrice: 3000000,
+        sort: 'price_asc'
+      })
+      expect(filteredPage.products[0].id).toBe(2)
+      expect(findSpecifications).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { productId: { in: [2] } }
+        })
+      )
+
+      findSpecifications.mockClear()
+      const emptyPage = await service.listProducts({
+        includeSpecifications: true,
+        page: 2,
+        limit: 1,
+        maxPrice: 3000000
+      })
+      expect(emptyPage.products).toEqual([])
+      expect(findSpecifications).not.toHaveBeenCalled()
     })
   })
 })

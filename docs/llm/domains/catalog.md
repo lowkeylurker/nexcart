@@ -28,6 +28,24 @@ The system SHALL include per-variant available inventory stock (`stock = Math.ma
 
 Evidence: `nexcart-be/src/modules/catalog/catalog.service.ts`
 
+### CAT-product-list-specifications
+
+The catalog list SHALL return product specifications on the current page when the request includes `includeSpecifications=true`.
+
+#### Scenario: specifications requested for a page
+
+- GIVEN a matching product with stored specifications and a matching product without specifications
+- WHEN a caller requests the page containing both products with `includeSpecifications=true`
+- THEN each product includes a specifications array of field and content pairs, empty for the product without specifications
+
+#### Scenario: existing list callers
+
+- GIVEN a caller using the existing catalog list query
+- WHEN the caller omits `includeSpecifications`
+- THEN the list response retains its existing fields
+
+Evidence: `nexcart-be/src/modules/catalog/catalog.controller.ts`, `nexcart-be/src/modules/catalog/catalog.service.ts`, `nexcart-be/src/modules/catalog/catalog.service.spec.ts`
+
 ### CAT-product-publish-requires-variant
 
 The system SHALL restrict publishing (`POST /catalog/products/:id/publish`) to `Role.ADMIN` (`403`) while rejecting a non-existent product (`404`) or a product with zero variants (`400`).
@@ -70,6 +88,42 @@ The system SHALL restrict product (`POST /catalog/products`, `PUT /catalog/produ
 
 Evidence: `nexcart-be/src/modules/catalog/catalog.controller.ts`, `nexcart-be/src/modules/catalog/category.controller.ts`, `nexcart-be/src/modules/catalog/brand.controller.ts`
 
+### CAT-storefront-category-entry
+
+The storefront home page SHALL link buyers to the available racket, shoe, string, and shuttlecock categories before the featured product.
+
+#### Scenario: mobile catalog entry
+
+- GIVEN the shop has all four categories
+- WHEN a buyer opens the homepage on a narrow screen
+- THEN category links appear after the header and before the court image, and link to the respective category pages
+
+#### Scenario: a category is unavailable
+
+- GIVEN the category list does not contain the shoe category
+- WHEN the buyer opens the homepage
+- THEN the shoe shortcut is omitted and the all-products link remains available
+
+Evidence: `nexcart-fe/src/app/(buyer)/(home)/home-client.tsx`
+
+### CAT-storefront-racket-comparison
+
+The racket category SHALL show available weight/grip, balance, shaft stiffness, and maximum tension beside each listed racket.
+
+#### Scenario: racket specifications available
+
+- GIVEN a racket with stored specifications
+- WHEN a buyer opens its racket category page
+- THEN the listing shows the stored specifications and links to the racket detail for variant selection
+
+#### Scenario: specification omitted
+
+- GIVEN a racket without a stored maximum tension
+- WHEN the buyer reads its listing
+- THEN the maximum tension is shown as unavailable
+
+Evidence: `nexcart-fe/src/app/(buyer)/category/[slug]/page.tsx`, `nexcart-fe/src/app/(buyer)/category/[slug]/category-detail-client.tsx`
+
 ### CAT-variant-invariants
 
 The system SHALL enforce unique variant SKUs, discount percentages between `0` and `100`, and positive variant weight (`weight > 0`) on product creation.
@@ -84,10 +138,12 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 
 ## Flow
 
-1. **List & view products**: `GET /catalog/products` (`CatalogService.listProducts`) queries non-deleted `Product` rows with optional `categoryId` / `categoryIds`, `brandId` / `brandIds`, `minPrice`, `maxPrice`, `rating`, `sort` (`newest` | `price_asc` | `price_desc` | `best_selling`), `status`, `search` (matching product name, SKU, or specification content), and pagination (`page=1`, `limit=20`), returning `defaultSku`, variant `totalStock`, lowest effective variant price `price * (1 - discount / 100)`, and active `categories` / `brands` filter options. `GET /catalog/products/:slug` (`CatalogService.getProductDetails`) returns product details with category, brand, variants (with live `stock` inventory), and specifications.
+1. **List & view products**: `GET /catalog/products` (`CatalogService.listProducts`) queries non-deleted `Product` rows with optional `categoryId` / `categoryIds`, `brandId` / `brandIds`, `minPrice`, `maxPrice`, `rating`, `sort` (`newest` | `price_asc` | `price_desc` | `best_selling`), `status`, `search` (matching product name, SKU, or specification content), and pagination (`page=1`, `limit=20`), returning `defaultSku`, variant `totalStock`, lowest effective variant price `price * (1 - discount / 100)`, and active `categories` / `brands` filter options. `includeSpecifications=true` adds the stored field and content pairs for products in the returned page. `GET /catalog/products/:slug` (`CatalogService.getProductDetails`) returns product details with category, brand, variants (with live `stock` inventory), and specifications.
 2. **Manage & publish products (`@Roles(Role.ADMIN)`)**: `POST /catalog/products` (`CatalogService.createProduct`) checks slug uniqueness (`409`), validates unique variant SKUs (in-payload `400` and DB `409`), `discount` (`0..100`), and `weight > 0`, and persists `Product` + `ProductVariant` rows directly via `PrismaService` (setting variant price to `priceOverride ?? price`). `PUT /catalog/products/:id` (`CatalogService.updateProduct`) updates product fields (`UpdateProductRequestDto`) and optional default variant price/discount; `DELETE /catalog/products/:id` (`CatalogService.deleteProduct`) soft-deletes (`isDeleted: true`). `POST /catalog/products/:id/publish` (`CatalogService.publishProduct`) parses `:id` via `ParseIntPipe`, requires `role === Role.ADMIN` and at least one variant (`400`), and returns `{ ...product, published: true }`.
-3. **Categories & brands**: `GET /categories` (`CategoryService.listCategories`) lists non-deleted categories filtered by `parentId ?? null` with 1-level children; `GET /categories/:slug` (`CategoryService.getCategoryBySlug`) fetches a single active category; `GET /brands` (`BrandService.listBrands`) lists non-deleted brands ordered by `name asc`. `POST/PUT/DELETE /categories` (`CategoryService`) and `POST/PUT/DELETE /brands` (`BrandService`) are guarded by `@Roles(Role.ADMIN)`.
+3. **Categories & brands**: `GET /categories` (`CategoryService.listCategories`) lists non-deleted categories filtered by `parentId ?? null` with 1-level children; `GET /categories/:slug` (`CategoryService.getCategoryBySlug`) fetches a single active category; `GET /brands` (`BrandService.listBrands`) lists non-deleted brands ordered by `name asc`. With `categoryId`, a brand must also have at least one non-deleted product assigned to that category. `POST/PUT/DELETE /categories` (`CategoryService`) and `POST/PUT/DELETE /brands` (`BrandService`) are guarded by `@Roles(Role.ADMIN)`.
 4. **Product reviews**: `ReviewController` exposes `@Public()` `GET /reviews/:productId` (`ReviewService.listProductReviews`, paginated `reviewList`, `total`, `ratingAverage`) and `@Roles(Role.BUYER, Role.ADMIN)` `POST /reviews/create` (`ReviewService.createReview`), which inserts a `Review` linked to the buyer and product variant and recalculates `products.rating`.
+
+5. **Storefront discovery**: The homepage links to available racket, shoe, string and shuttlecock categories and highlights an in-stock racket from the loaded catalog. The header category menu links to racket brands from the scoped brand list and passes `brandId` to the racket category. The racket category uses the opt-in list projection and presents stored specifications by product. Its brand, price, rating and page parameters drive the same request on the server and client. Variant selection continues on the product detail route.
 
 ## State changes
 
@@ -113,7 +169,7 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 
 ## Tests
 
-- `nexcart-be/src/modules/catalog/catalog.service.spec.ts` (covers `CatalogService.createProduct` duplicate request/DB SKU validation and `priceOverride` default, plus `CatalogService.publishProduct` `404`, `403` non-admin check, `400` zero-variant check, and `ADMIN` publish under Jest 29) and `nexcart-be/src/modules/catalog/review.service.spec.ts` (covers `ReviewService.listProductReviews`, `404` missing product, review creation + average rating recalculation, and out-of-range rating validation).
+- `nexcart-be/src/modules/catalog/catalog.service.spec.ts` (covers `CatalogService.createProduct` duplicate request/DB SKU validation and `priceOverride` default, plus `CatalogService.publishProduct` `404`, `403` non-admin check, `400` zero-variant check, and `ADMIN` publish under Jest 29, plus the list specification option, empty results and pagination) and `nexcart-be/src/modules/catalog/review.service.spec.ts` (covers `ReviewService.listProductReviews`, `404` missing product, review creation + average rating recalculation, and out-of-range rating validation).
 
 ## Related
 
@@ -145,3 +201,6 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 - `nexcart-admin/src/app/(dashboard)/catalog/brands/page.tsx`
 - `nexcart-admin/src/app/(dashboard)/catalog/categories/page.tsx`
 - `nexcart-admin/src/app/(dashboard)/catalog/products/page.tsx`
+- `nexcart-fe/src/app/(buyer)/(home)/home-client.tsx`
+- `nexcart-fe/src/app/(buyer)/category/[slug]/page.tsx`
+- `nexcart-fe/src/app/(buyer)/category/[slug]/category-detail-client.tsx`

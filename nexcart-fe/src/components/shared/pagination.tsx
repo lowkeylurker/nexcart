@@ -8,12 +8,12 @@ import {
 } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 
+import { Button } from '@/components/ui/button'
 import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
-  PaginationItem,
-  PaginationLink
+  PaginationItem
 } from '@/components/ui/pagination'
 import { usePagination } from '@/hooks/use-pagination'
 
@@ -50,37 +50,33 @@ export default function PaginationComponent({
 
   return (
     <Pagination className='justify-end'>
-      <PaginationContent>
+      <PaginationContent className='flex-wrap justify-end'>
         {/* First page button */}
         <PaginationItem>
-          <PaginationLink
-            className='aria-disabled:pointer-events-none aria-disabled:opacity-50'
-            aria-label='Go to first page'
-            aria-disabled={currentPage === 1 ? true : undefined}
-            role={currentPage === 1 ? 'link' : undefined}
+          <Button size='icon' variant='ghost'
+            aria-label='Trang đầu'
+            disabled={currentPage <= 1}
             onClick={() => {
               if (currentPage === 1) return
               handlePaginate(1)
             }}
           >
             <ChevronFirstIcon size={16} aria-hidden='true' />
-          </PaginationLink>
+          </Button>
         </PaginationItem>
 
         {/* Previous page button */}
         <PaginationItem>
-          <PaginationLink
-            className='aria-disabled:pointer-events-none aria-disabled:opacity-50'
-            aria-label='Go to previous page'
-            aria-disabled={currentPage === 1 ? true : undefined}
-            role={currentPage === 1 ? 'link' : undefined}
+          <Button size='icon' variant='ghost'
+            aria-label='Trang trước'
+            disabled={currentPage <= 1}
             onClick={() => {
               if (currentPage === 1) return
               handlePaginate(currentPage - 1)
             }}
           >
             <ChevronLeftIcon size={16} aria-hidden='true' />
-          </PaginationLink>
+          </Button>
         </PaginationItem>
 
         {/* Left ellipsis (...) */}
@@ -93,12 +89,12 @@ export default function PaginationComponent({
         {/* Page number links */}
         {pages.map((page) => (
           <PaginationItem key={page}>
-            <PaginationLink
-              isActive={page === currentPage}
+            <Button size='icon' variant={page === currentPage ? 'outline' : 'ghost'}
+              aria-current={page === currentPage ? 'page' : undefined}
               onClick={() => handlePaginate(page)}
             >
               {page}
-            </PaginationLink>
+            </Button>
           </PaginationItem>
         ))}
 
@@ -111,34 +107,30 @@ export default function PaginationComponent({
 
         {/* Next page button */}
         <PaginationItem>
-          <PaginationLink
-            className='aria-disabled:pointer-events-none aria-disabled:opacity-50'
-            aria-label='Go to next page'
-            aria-disabled={currentPage === totalPages ? true : undefined}
-            role={currentPage === totalPages ? 'link' : undefined}
+          <Button size='icon' variant='ghost'
+            aria-label='Trang sau'
+            disabled={currentPage >= totalPages}
             onClick={() => {
               if (currentPage === totalPages) return
               handlePaginate(currentPage + 1)
             }}
           >
             <ChevronRightIcon size={16} aria-hidden='true' />
-          </PaginationLink>
+          </Button>
         </PaginationItem>
 
         {/* Last page button */}
         <PaginationItem>
-          <PaginationLink
-            className='aria-disabled:pointer-events-none aria-disabled:opacity-50'
-            aria-label='Go to last page'
-            aria-disabled={currentPage === totalPages ? true : undefined}
-            role={currentPage === totalPages ? 'link' : undefined}
+          <Button size='icon' variant='ghost'
+            aria-label='Trang cuối'
+            disabled={currentPage >= totalPages}
             onClick={() => {
               if (currentPage === totalPages) return
               handlePaginate(totalPages)
             }}
           >
             <ChevronLastIcon size={16} aria-hidden='true' />
-          </PaginationLink>
+          </Button>
         </PaginationItem>
       </PaginationContent>
     </Pagination>

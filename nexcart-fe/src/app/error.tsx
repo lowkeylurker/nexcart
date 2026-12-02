@@ -23,7 +23,7 @@ export default function Error({ error, reset }: ErrorProps) {
 
   return (
     <div className='flex min-h-[60vh] items-center justify-center px-4'>
-      <Card className='border-border/40 w-full max-w-md shadow-sm'>
+      <Card className='border-border/40 w-full max-w-md'>
         <CardContent className='flex flex-col items-center p-8 text-center'>
           {/* Icon */}
           <div className='bg-destructive/10 mb-6 flex h-16 w-16 items-center justify-center rounded-full'>
@@ -44,7 +44,7 @@ export default function Error({ error, reset }: ErrorProps) {
           {/* Error Details (only in development) */}
           {process.env.NODE_ENV === 'development' && (
             <div className='bg-muted mb-6 w-full rounded-md p-4 text-left'>
-              <p className='text-muted-foreground font-mono text-xs break-all'>
+              <p className='text-muted-foreground text-xs break-all'>
                 {error.message}
               </p>
               {error.digest && (

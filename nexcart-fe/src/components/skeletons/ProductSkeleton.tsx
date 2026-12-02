@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
  */
 export function ProductCardSkeleton() {
   return (
-    <Card className='border-border/40 overflow-hidden shadow-sm'>
+    <Card className='border-border/40 overflow-hidden'>
       <CardContent className='p-0'>
         {/* Image */}
         <Skeleton className='aspect-square w-full' />
@@ -68,7 +68,7 @@ export function ProductDetailSkeleton() {
       <div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
         {/* Left Column - Gallery */}
         <div className='lg:col-span-1'>
-          <Card className='border-border/40 shadow-sm'>
+          <Card className='border-border/40'>
             <CardContent className='p-4'>
               <Skeleton className='aspect-square w-full rounded-lg' />
               <div className='mt-4 flex gap-2'>
@@ -83,7 +83,7 @@ export function ProductDetailSkeleton() {
         {/* Right Column - Product Info */}
         <div className='space-y-6 lg:col-span-2'>
           {/* Basic Info Card */}
-          <Card className='border-border/40 shadow-sm'>
+          <Card className='border-border/40'>
             <CardContent className='space-y-4 p-6'>
               <Skeleton className='h-6 w-20' />
               <Skeleton className='h-8 w-full' />
@@ -119,7 +119,7 @@ export function ProductDetailSkeleton() {
           </Card>
 
           {/* Seller Info Card */}
-          <Card className='border-border/40 shadow-sm'>
+          <Card className='border-border/40'>
             <CardContent className='flex items-center gap-4 p-6'>
               <Skeleton className='h-16 w-16 rounded-full' />
               <div className='space-y-2'>
@@ -135,7 +135,7 @@ export function ProductDetailSkeleton() {
       </div>
 
       {/* Description Section */}
-      <Card className='border-border/40 shadow-sm'>
+      <Card className='border-border/40'>
         <CardContent className='space-y-4 p-6'>
           <Skeleton className='h-6 w-32' />
           <Skeleton className='h-4 w-full' />

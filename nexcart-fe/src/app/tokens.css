@@ -1,39 +1,42 @@
-/* Hallmark · genre: editorial · shape: catalogue · theme: Sport (by request) · posture: restrained · redesign: full · hero: stage · nav: bar · footer: ledger */
+/* Hallmark · genre: editorial · shape: catalogue · theme: Sân Xanh · posture: restrained · redesign: restyle · hero: stage · nav: bar · footer: ledger */
 :root {
   color-scheme: light;
 
-  /* Sport Theme Roles (locked in DESIGN.md) */
-  --color-paper: oklch(98% 0.005 250);
-  --color-paper-2: oklch(95% 0.006 250);
-  --color-paper-3: oklch(91.5% 0.007 250);
-  --color-ink: oklch(16% 0.08 260);
-  --color-ink-2: oklch(22% 0.06 258);
-  --color-muted: oklch(50% 0.02 250);
-  --color-rule: oklch(78% 0.008 250);
-  --color-rule-2: oklch(36% 0.06 255);
-  --color-accent: oklch(88% 0.2 120); /* Volt fill only — ink text sits on it */
-  --color-accent-ink: oklch(16% 0.08 260); /* Deep blue-black ink on Volt */
-  --color-accent-deep: oklch(58% 0.145 125); /* Hover underline & active link */
+  /* Sân Xanh storefront colors */
+  --color-paper: #f4f1e8;
+  --color-paper-2: #e8e5dc;
+  --color-paper-3: #dcded3;
+  --color-ink: #182c24;
+  --color-ink-2: #254638;
+  --color-muted: #43554c;
+  --color-rule: #a7b2a9;
+  --color-rule-2: #61776a;
+  --color-accent: #d7eea2;
+  --color-accent-ink: #162917;
+  --color-accent-deep: #276645;
   --color-signal: var(--color-accent);
-  --color-focus: oklch(58% 0.145 125);
-  --color-slot: oklch(76% 0.07 258);
+  --color-focus: var(--color-accent-deep);
+  --color-slot: #a7b2a9;
+  --color-chrome: #182c24;
+  --color-chrome-raised: #254638;
+  --color-on-chrome: #f4f1e8;
   --color-error: oklch(52% 0.19 27);
   --color-success: oklch(50% 0.12 150);
 
-  /* Typography */
-  --font-display: var(--font-saira-condensed), 'Saira Condensed', sans-serif;
-  --font-body: var(--font-albert-sans), 'Albert Sans', ui-sans-serif, sans-serif;
-  --font-outlier:
-    var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, monospace;
-  --tracking-display: -0.015em;
+  /* A single family provides Vietnamese headings, body text, and numerals. */
+  --font-body: var(--font-be-vietnam-pro, 'Be Vietnam Pro'), 'Noto Sans', system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --tracking-display: -0.035em;
   --display-weight: 800;
 
-  /* Geometry & Rules (Flat, zero shadows, no pills) */
-  --radius-card: 4px;
-  --radius-pill: 4px;
+  /* Controls, surfaces, and media share the same corners across routes. */
+  --radius-shop-detail: 4px;
+  --radius-shop-control: 8px;
+  --radius-shop-card: 14px;
+  --radius-shop-media: 16px;
   --rule-hair: 1px;
   --rule-bar: 2px;
-  --shadow-card: none;
+  --shadow-shop-overlay: 0 8px 24px color-mix(in srgb, var(--color-ink) 14%, transparent);
 
   /* Timing & Layers */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -43,4 +46,27 @@
   --container: 1440px;
   --gutter: 64px;
   --gap-columns: 32px;
+  --buyer-header-height: 106px;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --color-paper: #121e18;
+  --color-paper-2: #1a2b22;
+  --color-paper-3: #25382d;
+  --color-ink: #edf0e1;
+  --color-ink-2: #cbd8c9;
+  --color-muted: #acbcae;
+  --color-rule: #445d4d;
+  --color-rule-2: #80a18a;
+  --color-accent: #cdeaa0;
+  --color-accent-deep: #a8d29a;
+  --color-slot: #344d3c;
+  --color-chrome: #101b15;
+  --color-error: #f4a398;
+  --color-success: #a0d6ab;
+  --chart-1: #f4a398;
+  --chart-2: #a0d6ab;
+  --chart-3: #a3c9eb;
+  --chart-5: #edc787;
 }

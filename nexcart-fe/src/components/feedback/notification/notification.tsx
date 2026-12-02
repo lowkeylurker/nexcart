@@ -87,7 +87,7 @@ export default function Notification() {
     <Popover>
       <PopoverTrigger>
         <div
-          className='relative cursor-pointer transition-all hover:scale-105 hover:duration-300 hover:ease-out'
+          className='relative cursor-pointer'
           onClick={handleUnshowBadge}
         >
           <BellRing className='text-mainColor1-600 text-xl' />
@@ -159,7 +159,7 @@ export default function Notification() {
 
                                 <p className='text-sm'>{displayBody}</p>
                                 {createdRaw && (
-                                  <p className='text-right text-xs text-gray-500 italic'>
+                                  <p className='text-right text-xs text-muted-ink italic'>
                                     {format(
                                       new Date(createdRaw),
                                       "'Lúc' k:m:ss 'ngày' dd/MM/yyyy"
@@ -177,7 +177,7 @@ export default function Notification() {
               ))}
             </div>
 
-            <Button className='mt-4 w-full bg-gray-600'>
+            <Button className='mt-4 w-full'>
               Xem các thông báo trước
             </Button>
           </div>

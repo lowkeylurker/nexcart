@@ -11,7 +11,7 @@ const Color = {
   default:
     '[&_.selected-star>svg]:text-yellow-500 [&_.selected-star>svg]:fill-current',
   primary:
-    '[&_.selected-star>svg]:text-primary [&_.selected-star>svg]:fill-primary',
+    '[&_.selected-star>svg]:text-accent-deep [&_.selected-star>svg]:fill-accent-deep',
   secondary:
     '[&_.selected-star>svg]:text-secondary [&_.selected-star>svg]:fill-secondary',
   success:

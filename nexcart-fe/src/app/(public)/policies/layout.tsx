@@ -38,7 +38,7 @@ export default function PoliciesLayout({
         {/* Sidebar Navigation */}
         <aside className='lg:col-span-1'>
           <nav className='sticky top-24 space-y-1'>
-            <h2 className='mb-4 text-lg font-semibold text-gray-900 dark:text-white'>
+            <h2 className='mb-4 text-lg font-semibold text-ink'>
               Chính sách
             </h2>
             {POLICY_NAV.map((item) => {
@@ -52,8 +52,8 @@ export default function PoliciesLayout({
                   className={cn(
                     'flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-primary text-white'
-                      : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-ink hover:bg-paper-2'
                   )}
                 >
                   <Icon className='h-4 w-4' />

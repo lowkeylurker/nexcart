@@ -97,19 +97,19 @@ function SearchContent() {
           </p>
         </div>
 
-        <div className='flex gap-8'>
+        <div className='grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]'>
           {/* Filter Sidebar */}
           <FilterSidebar categories={categories} brands={brands} />
 
           {/* Main Content */}
-          <div className='flex-1'>
+          <div className='min-w-0'>
             {/* Sort Dropdown */}
-            <div className='mb-6 flex items-center justify-between'>
+            <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
               <span className='text-muted-foreground text-sm'>
                 Sắp xếp theo:
               </span>
               <Select value={sort} onValueChange={handleSortChange}>
-                <SelectTrigger className='w-48'>
+                <SelectTrigger className='w-auto max-w-full'>
                   <SelectValue placeholder='Sắp xếp' />
                 </SelectTrigger>
                 <SelectContent>
@@ -123,7 +123,7 @@ function SearchContent() {
 
             {/* Loading State */}
             {isLoading && (
-              <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3'>
+              <div className='grid grid-cols-2 gap-3 lg:grid-cols-3'>
                 {[...Array(6)].map((_, i) => (
                   <Card key={i} className='overflow-hidden'>
                     <Skeleton className='aspect-square w-full' />
@@ -138,7 +138,7 @@ function SearchContent() {
 
             {/* Empty State */}
             {!isLoading && sortedProducts.length === 0 && (
-              <Card className='border-border/40 shadow-sm'>
+              <Card className='border-border/40'>
                 <CardContent className='flex flex-col items-center justify-center py-16'>
                   <div className='bg-muted mb-4 rounded-full p-6'>
                     <PackageSearch className='text-muted-foreground h-12 w-12' />
@@ -161,7 +161,7 @@ function SearchContent() {
 
             {/* Products Grid */}
             {!isLoading && sortedProducts.length > 0 && (
-              <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3'>
+              <div className='grid grid-cols-2 gap-3 lg:grid-cols-3'>
                 {sortedProducts.map((product) => (
                   <ProductCard
                     key={product.id}
@@ -184,10 +184,10 @@ export default function SearchPage() {
       fallback={
         <Container className='py-12'>
           <Skeleton className='mb-8 h-10 w-64' />
-          <div className='flex gap-8'>
+          <div className='grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]'>
             <Skeleton className='h-96 w-64' />
-            <div className='flex-1'>
-              <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3'>
+            <div className='min-w-0'>
+              <div className='grid grid-cols-2 gap-3 lg:grid-cols-3'>
                 {[...Array(6)].map((_, i) => (
                   <Skeleton key={i} className='aspect-square w-full' />
                 ))}

@@ -1,6 +1,6 @@
 function Loader() {
   return (
-    <div className='flex h-screen w-screen items-center justify-center'>
+    <div className='flex min-h-svh w-full items-center justify-center'>
       <div className='loader-wrapper'>
         <span className='loader-letter'>G</span>
         <span className='loader-letter'>e</span>

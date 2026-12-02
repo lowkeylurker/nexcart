@@ -1,9 +1,5 @@
 import type { Metadata } from 'next'
-import {
-  Albert_Sans,
-  JetBrains_Mono,
-  Saira_Condensed
-} from 'next/font/google'
+import { Be_Vietnam_Pro } from 'next/font/google'
 import { ClerkProvider } from '@clerk/nextjs'
 
 import PersistProvider from '@/components/providers/persist-provider'
@@ -17,27 +13,16 @@ import { AuthProvider } from '@/providers/AuthProvider'
 import { QueryProvider } from '@/providers/QueryProvider'
 import './globals.css'
 
-const sairaCondensed = Saira_Condensed({
-  variable: '--font-saira-condensed',
+const beVietnamPro = Be_Vietnam_Pro({
+  variable: '--font-be-vietnam-pro',
   subsets: ['latin', 'vietnamese'],
-  weight: ['800']
-})
-
-const albertSans = Albert_Sans({
-  variable: '--font-albert-sans',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700']
-})
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: '--font-jetbrains-mono',
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500']
+  weight: ['400', '500', '600', '700', '800']
 })
 
 export const metadata: Metadata = {
   title: {
-    default: 'NexCart Badminton — Cửa hàng dụng cụ cầu lông chính hãng',
+    // Routes set their own title. Next.js uses the root default for unmatched URLs.
+    default: 'Không tìm thấy trang | NexCart Badminton',
     template: '%s | NexCart Badminton'
   },
   description:
@@ -52,10 +37,6 @@ export const metadata: Metadata = {
   authors: [{ name: 'NexCart Badminton' }],
   creator: 'NexCart Badminton',
   publisher: 'NexCart Badminton',
-  icons: {
-    icon: '/webicon.svg',
-    apple: '/webicon.svg'
-  },
   openGraph: {
     type: 'website',
     locale: 'vi_VN',
@@ -102,18 +83,24 @@ export default function RootLayout({
     <html
       lang='vi'
       suppressHydrationWarning
-      className={`${sairaCondensed.variable} ${albertSans.variable} ${jetbrainsMono.variable} custom-scrollbar p-0`}
+      className={`${beVietnamPro.variable} custom-scrollbar p-0`}
     >
-      <body className={albertSans.className}>
-        <ClerkProvider>
-          <AuthProvider>
-            <ThemeProvider
-              attribute='class'
-              defaultTheme='light'
-              forcedTheme='light'
-              enableSystem={false}
-              disableTransitionOnChange
-            >
+      <body>
+        <ThemeProvider>
+          <ClerkProvider
+            appearance={{
+              variables: {
+                fontFamily: 'var(--font-body)',
+                colorPrimary: 'var(--color-accent-deep)',
+                colorTextOnPrimaryBackground: 'var(--color-paper)',
+                colorBackground: 'var(--color-paper)',
+                colorForeground: 'var(--color-ink)',
+                colorMutedForeground: 'var(--color-muted)',
+                borderRadius: 'var(--radius-shop-control)'
+              }
+            }}
+          >
+            <AuthProvider>
               <QueryProvider>
                 <PersistProvider>
                   <SocketProvider>
@@ -124,9 +111,9 @@ export default function RootLayout({
                 </PersistProvider>
               </QueryProvider>
               <Toaster richColors={true} />
-            </ThemeProvider>
-          </AuthProvider>
-        </ClerkProvider>
+            </AuthProvider>
+          </ClerkProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

@@ -130,7 +130,7 @@ export default function Information() {
   }
 
   return (
-    <div className='my-6 w-[95%] rounded-md border border-b-[#ddd] p-4'>
+    <div className='my-6 w-[95%] rounded-panel border border-rule p-4'>
       <div className='text-mainColor1-600 text-lg font-medium'>
         Thông tin người nhận
       </div>
@@ -154,7 +154,7 @@ export default function Information() {
                   <FormControl>
                     <Input
                       placeholder='Vd: Nguyễn Văn A'
-                      className={`placeholder:text-opacity-50 border-mainColor1-100/50 rounded-xl border placeholder:text-sm placeholder:text-green-50 focus:border-[2px] focus:outline-none ${
+                      className={`placeholder:text-opacity-50 border-mainColor1-100/50 rounded-control border placeholder:text-sm placeholder:text-muted-ink focus:border-[2px] focus:outline-none ${
                         !!form.formState.errors['name'] && 'border-red-500'
                       }`}
                       {...field}
@@ -176,7 +176,7 @@ export default function Information() {
                   <FormControl>
                     <Input
                       placeholder='Vd: example@levionthemic.com'
-                      className={`placeholder:text-opacity-50 border-mainColor1-100/50 rounded-xl border placeholder:text-sm placeholder:text-green-50 focus:border-[2px] focus:outline-none ${
+                      className={`placeholder:text-opacity-50 border-mainColor1-100/50 rounded-control border placeholder:text-sm placeholder:text-muted-ink focus:border-[2px] focus:outline-none ${
                         !!form.formState.errors['email'] && 'border-red-500'
                       }`}
                       {...field}
@@ -198,7 +198,7 @@ export default function Information() {
                   <FormControl>
                     <Input
                       placeholder='Vd: 0123456789'
-                      className={`placeholder:text-opacity-50 border-mainColor1-100/50 rounded-xl border placeholder:text-sm placeholder:text-green-50 focus:border-[2px] focus:outline-none ${
+                      className={`placeholder:text-opacity-50 border-mainColor1-100/50 rounded-control border placeholder:text-sm placeholder:text-muted-ink focus:border-[2px] focus:outline-none ${
                         !!form.formState.errors['phone'] && 'border-red-500'
                       }`}
                       {...field}
@@ -250,7 +250,7 @@ export default function Information() {
           <div className='grid grid-cols-1 gap-5'>
             <Button
               type='submit'
-              className='bg-mainColor1-600 hover:bg-mainColor1-800 text-md rounded-lg font-semibold text-white hover:drop-shadow-xl'
+              className='bg-mainColor1-600 hover:bg-mainColor1-800 text-md font-semibold text-paper'
             >
               Tiếp tục
             </Button>

@@ -4,33 +4,32 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import { ProductCard } from '@/components/features/product'
+import { CatalogFilterPanel } from '@/components/features/product/catalog-filter-panel'
 import PaginationComponent from '@/components/shared/pagination'
-import { SidebarProvider } from '@/components/ui/sidebar'
+import { Button } from '@/components/ui/button'
+import { Container } from '@/components/ui/container'
 import { useCategoryBySlugQuery } from '@/features/category/queries'
 import { useProductsWithFiltersQuery } from '@/features/product/queries'
+import { ProductListItem } from '@/types/entities/product'
 import {
-  DEFAULT_IMAGE_URL,
-  DEFAULT_ITEMS_PER_PAGE,
-  DEFAULT_PAGE
+  DEFAULT_IMAGE_URL
 } from '@/utils/constants'
 
-import CategoryBar from '../../(home)/_components/category-bar'
 import ProductFilterForm from '../../product/filter-form'
 
 export default function CategoryDetailClient({
   slug,
-  page
+  page,
+  searchPath
 }: {
   slug: string
   page: number
+  searchPath: string
 }) {
   const { data: category } = useCategoryBySlugQuery(slug)
 
-  const searchPath = category
-    ? `?categoryId=${category.id}&page=${page}`
-    : ''
-
-  const { data } = useProductsWithFiltersQuery(searchPath)
+  const { data, isPending, isError, refetch } =
+    useProductsWithFiltersQuery(searchPath)
   const products = data?.products || []
   const totalProducts = data?.meta?.total || 0
   const categories = data?.categories || []
@@ -40,96 +39,211 @@ export default function CategoryDetailClient({
     return null
   }
 
-  return (
-    <div className='relative container mx-auto py-6'>
-      <div className='relative flex gap-4'>
-        {/* Sidebar menu danh muc con */}
-        {category.is_leaf === false ? (
-          <SidebarProvider className='dark:bg-sidebar sticky top-36 h-[80vh] min-h-[80vh] w-1/5 rounded-lg bg-white px-2 py-4'>
-            <CategoryBar
-              categories={category.children || []}
-              className='h-full! min-h-full! flex-1'
-            />
-          </SidebarProvider>
-        ) : (
-          <div className='sticky top-36 left-0 h-full max-h-full w-[20%] px-6'>
-            <div className='text-mainColor2-800 text-xl font-medium'>
-              Bộ lọc sản phẩm
-            </div>
-
-            <div className='mt-4'>
-              <ProductFilterForm categories={categories} brands={brands} />
-            </div>
-          </div>
-        )}
-
-        {/* Noi dung ben phai */}
-        <main className='flex-1 space-y-6'>
-          {/* Tieu de danh muc */}
-          <div className='bg-section rounded-lg p-4 text-2xl font-bold'>
+  if (slug === 'vot-cau-long') {
+    return (
+      <Container className='space-y-5 py-6 sm:py-8'>
+        <header className='space-y-1'>
+          <h1 className='font-display-sport text-4xl sm:text-5xl'>
             {category.name}
-          </div>
-
-          {category.is_leaf === false && (
-            <div className='bg-section rounded-lg p-4'>
-              <span className='text-lg font-semibold'>
-                Khám phá theo danh mục
-              </span>
-              <div className='mt-6 grid grid-cols-6 gap-6'>
-                {category.children?.map((sub) => (
-                  <Link
-                    key={sub.id}
-                    className='hover:border-mainColor1-600 block cursor-pointer rounded-lg border border-transparent p-2 text-center transition-all'
-                    href={`/category/${sub.slug}`}
-                  >
-                    <Image
-                      src={sub.thumbnail_url || DEFAULT_IMAGE_URL}
-                      width={64}
-                      height={64}
-                      alt={sub.name}
-                      className='mx-auto mb-2 h-16 w-16 rounded-full object-cover shadow-md'
-                    />
-                    {sub.name}
-                  </Link>
+          </h1>
+          <p className='text-muted-ink'>
+            Đối chiếu thông số trước khi chọn vợt.
+          </p>
+        </header>
+        <div className='grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]'>
+          <CatalogFilterPanel id='racket-filters'>
+            <ProductFilterForm key={searchPath} categories={categories} brands={brands} lockCategory />
+            <Link href={`/category/${slug}`} className='inline-flex min-h-11 items-center text-sm underline underline-offset-4'>
+              Xóa bộ lọc
+            </Link>
+          </CatalogFilterPanel>
+          <section aria-label='Thông số vợt' className='min-w-0 space-y-4'>
+            {isPending ? (
+              <p role='status'>Đang tải sản phẩm…</p>
+            ) : isError && !data ? (
+              <div role='status' className='space-y-2'>
+                <p>Chưa tải được danh sách vợt.</p>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => void refetch()}
+                >
+                  Thử lại
+                </Button>
+              </div>
+            ) : products.length ? (
+              <ul className='space-y-3'>
+                {products.map((product) => (
+                  <RacketRow key={product.id} product={product} />
                 ))}
-              </div>
-            </div>
-          )}
-
-          {/* Luoi san pham */}
-          <div className='bg-section rounded-lg p-4 shadow-md'>
-            <div className='mb-4 text-lg font-semibold'>Tất cả sản phẩm</div>
-          </div>
-          <div className='grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'>
-            {!products?.length ? (
-              <div
-                style={{
-                  textAlign: 'center',
-                  marginTop: '80px',
-                  color: '#555',
-                  width: '100%'
-                }}
-              >
-                <h2>Không tìm thấy sản phẩm</h2>
-                <p>Hãy thử tìm kiếm với từ khóa khác.</p>
-              </div>
+              </ul>
             ) : (
-              <>
-                {products.map((product, index) => (
-                  <ProductCard product={product} loading={false} key={index} />
-                ))}
-              </>
+              <p>Không tìm thấy vợt theo bộ lọc này.</p>
             )}
-          </div>
-          {/* Phan trang */}
-          <div className='my-6 flex flex-row-reverse'>
-            <PaginationComponent
-              currentPage={Number(page || DEFAULT_PAGE)}
-              totalPages={Math.ceil(totalProducts / DEFAULT_ITEMS_PER_PAGE)}
-            />
-          </div>
-        </main>
+            {data && totalProducts > data.meta.limit && (
+              <RacketPagination
+                page={page}
+                totalPages={Math.ceil(totalProducts / data.meta.limit)}
+                searchPath={searchPath}
+              />
+            )}
+          </section>
+        </div>
+      </Container>
+    )
+  }
+
+  return (
+    <Container className='space-y-5 py-6 sm:py-8'>
+      <h1 className='font-display-sport text-4xl'>{category.name}</h1>
+      {category.children && category.children.length > 0 && (
+        <nav aria-label='Danh mục con' className='flex flex-wrap gap-2'>
+          {category.children.map((child) => (
+            <Button key={child.id} asChild variant='outline'>
+              <Link href={`/category/${child.slug}`}>{child.name}</Link>
+            </Button>
+          ))}
+        </nav>
+      )}
+      <div className='grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]'>
+        <CatalogFilterPanel>
+          <ProductFilterForm key={searchPath} categories={categories} brands={brands} lockCategory />
+          <Link href={`/category/${slug}`} className='inline-flex min-h-11 items-center text-sm underline underline-offset-4'>Xóa bộ lọc</Link>
+        </CatalogFilterPanel>
+        <section aria-label='Sản phẩm trong danh mục' className='min-w-0 space-y-5'>
+          {isPending ? (
+            <p role='status'>Đang tải sản phẩm…</p>
+          ) : isError && !data ? (
+            <div role='status' className='space-y-2'>
+              <p>Chưa tải được danh sách sản phẩm.</p>
+              <Button type='button' variant='outline' onClick={() => void refetch()}>Thử lại</Button>
+            </div>
+          ) : products.length > 0 ? (
+            <div className='grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4'>
+              {products.map((product) => <ProductCard product={product} loading={false} key={product.id} />)}
+            </div>
+          ) : (
+            <p className='text-muted-ink'>Danh mục này chưa có sản phẩm phù hợp.</p>
+          )}
+          {data && totalProducts > data.meta.limit && (
+            <PaginationComponent currentPage={page} totalPages={Math.ceil(totalProducts / data.meta.limit)} />
+          )}
+        </section>
       </div>
-    </div>
+    </Container>
+  )
+}
+
+const RACKET_SPECS = [
+  { field: 'trọng lượng / cán', label: 'Trọng lượng / Cán' },
+  { field: 'điểm cân bằng', label: 'Điểm cân bằng' },
+  { field: 'độ cứng thân vợt', label: 'Độ cứng thân vợt' },
+  { field: 'mức căng tối đa', label: 'Mức căng tối đa' }
+]
+
+const racketPriceFormat = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: 'VND'
+})
+
+function RacketPagination({
+  page,
+  totalPages,
+  searchPath
+}: {
+  page: number
+  totalPages: number
+  searchPath: string
+}) {
+  const href = (target: number) => {
+    const params = new URLSearchParams(searchPath)
+    params.delete('categoryId')
+    params.delete('includeSpecifications')
+    params.set('page', String(target))
+    return `?${params.toString()}`
+  }
+
+  return (
+    <nav
+      aria-label='Phân trang danh mục vợt'
+      className='flex flex-wrap items-center justify-end gap-3'
+    >
+      {page > 1 && (
+        <Button
+          asChild
+          variant='outline'
+          className='rounded-control'
+        >
+          <Link href={href(Math.min(page - 1, totalPages))}>Trang trước</Link>
+        </Button>
+      )}
+      <span className='text-sm'>
+        Trang {page} / {totalPages}
+      </span>
+      {page < totalPages && (
+        <Button
+          asChild
+          variant='outline'
+          className='rounded-control'
+        >
+          <Link href={href(page + 1)}>Trang sau</Link>
+        </Button>
+      )}
+    </nav>
+  )
+}
+
+function RacketRow({ product }: { product: ProductListItem }) {
+  const href = `/product/${product.slug}`
+  const price = product.product_variants.length ? product.price : undefined
+
+  return (
+    <li className='border-rule grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-3 rounded-panel border p-3 sm:grid-cols-[5rem_minmax(0,1fr)] xl:grid-cols-[5rem_minmax(0,1.1fr)_minmax(0,2fr)_auto]'>
+      <Image
+        src={product.thumbnail_url || DEFAULT_IMAGE_URL}
+        alt=''
+        width={80}
+        height={80}
+        className='bg-paper-2 aspect-square w-full rounded-control object-cover'
+      />
+      <h2 className='min-w-0 text-base font-semibold break-words'>
+        <Link href={href} className='underline-offset-4 hover:underline'>
+          {product.name}
+        </Link>
+      </h2>
+      <dl className='border-rule col-span-full grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 border-t pt-3 text-sm xl:col-auto xl:grid-cols-4 xl:border-0 xl:pt-0'>
+        {RACKET_SPECS.map(({ field, label }) => (
+          <div key={field} className='min-w-0'>
+            <dt className='text-muted-ink'>{label}</dt>
+            <dd className='font-medium break-words'>
+              {product.specifications
+                ?.find(
+                  (spec) =>
+                    spec.field
+                      .trim()
+                      .normalize('NFC')
+                      .toLocaleLowerCase('vi-VN') === field
+                )
+                ?.content.trim() || 'Chưa cập nhật'}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className='col-span-full flex flex-wrap items-center justify-between gap-2 xl:col-auto xl:flex-col xl:items-end'>
+        <p className='font-mono-spec text-sm font-semibold'>
+          {price !== undefined
+            ? racketPriceFormat.format(price)
+            : 'Chưa cập nhật'}
+        </p>
+        <Button
+          asChild
+          variant='outline'
+          size='lg'
+          className='rounded-control px-3'
+        >
+          <Link href={href}>Chọn phân loại</Link>
+        </Button>
+      </div>
+    </li>
   )
 }

@@ -370,7 +370,7 @@ const MultipleSelector = ({
               <div
                 key={option.value}
                 className={cn(
-                  'animate-fadeIn bg-background text-secondary-foreground hover:bg-background relative inline-flex h-7 cursor-default items-center rounded-md border ps-2 pe-7 pl-2 text-xs font-medium transition-all disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-fixed:pe-2',
+                  'animate-fadeIn bg-background text-secondary-foreground hover:bg-background relative inline-flex h-7 cursor-default items-center rounded-md border ps-2 pe-7 pl-2 text-xs font-medium transition-colors disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-fixed:pe-2',
                   badgeClassName
                 )}
                 data-fixed={option.fixed}
@@ -458,14 +458,14 @@ const MultipleSelector = ({
         <div
           className={cn(
             'border-input absolute top-2 z-10 w-full overflow-hidden rounded-md border',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+            'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
             !open && 'hidden'
           )}
           data-state={open ? 'open' : 'closed'}
         >
           {open && (
             <CommandList
-              className='bg-popover text-popover-foreground shadow-lg outline-hidden'
+              className='bg-popover text-popover-foreground rounded-panel border shadow-overlay outline-hidden'
               onMouseLeave={() => {
                 setOnScrollbar(false)
               }}

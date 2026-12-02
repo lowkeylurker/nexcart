@@ -50,7 +50,7 @@ export default function UserHeader() {
 
         <Sheet key={'right'}>
           <SheetTrigger asChild>
-            <div className='relative cursor-pointer transition-transform hover:scale-105 hover:duration-300 hover:ease-out'>
+            <div className='relative cursor-pointer'>
               <BsHandbag className='text-mainColor1-600 text-xl' />
               <Badge className='bg-mainColor1-400 absolute -top-3 -right-3 h-2 w-2 rounded-full p-2 text-center'>
                 {itemCount}
@@ -61,7 +61,7 @@ export default function UserHeader() {
             <SheetHeader className='my-1 pb-1'>
               <SheetTitle>
                 Giỏ hàng của bạn{' '}
-                <span className='text-sm text-gray-700'>({itemCount})</span>
+                <span className='text-sm text-muted-ink'>({itemCount})</span>
               </SheetTitle>
               <SheetDescription className='!m-0'>
                 Sơ lược các sản phẩm trong giỏ hàng.
@@ -94,7 +94,7 @@ export default function UserHeader() {
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
-                    <p className='mb-0.5 line-clamp-1 text-xs text-gray-400'>
+                    <p className='mb-0.5 line-clamp-1 text-xs text-muted-ink'>
                       Loại: {item.product_variant.name}
                     </p>
                     <div className='flex flex-col lg:flex-row lg:items-center lg:gap-4'>
@@ -113,7 +113,7 @@ export default function UserHeader() {
             <SheetFooter>
               <SheetClose asChild>
                 <Button
-                  className='bg-mainColor2-800/90 hover:bg-mainColor2-800 w-full hover:drop-shadow-lg'
+                  className='bg-mainColor2-800/90 hover:bg-mainColor2-800 w-full'
                   onClick={() => router.push('/cart')}
                 >
                   Xem giỏ hàng

@@ -40,10 +40,10 @@ export function RecommendedForYou({ className }: RecommendedForYouProps) {
   }
 
   return (
-    <Card className={cn('border-border/40 shadow-sm', className)}>
+    <Card className={cn('border-border/40', className)}>
       <CardContent className='p-6'>
         <div className='mb-2 flex items-center gap-2'>
-          <div className='h-6 w-1.5 rounded-sm bg-gradient-to-r from-pink-500 to-violet-500'></div>
+          <div className='h-6 w-1.5 rounded-sm bg-accent-deep'></div>
           <span className='text-muted-foreground text-sm font-medium'>
             Dành riêng cho bạn
           </span>
@@ -77,17 +77,17 @@ export function RecommendedForYou({ className }: RecommendedForYouProps) {
                   href={`/product/${product.slug}`}
                   className='group'
                 >
-                  <div className='bg-muted/50 relative aspect-square overflow-hidden rounded-lg'>
+                  <div className='bg-muted/50 relative aspect-square overflow-hidden rounded-media'>
                     <Image
                       src={product.thumbnailUrl || DEFAULT_IMAGE_URL}
                       alt={product.name}
                       fill
-                      className='object-cover transition-transform duration-300 group-hover:scale-105'
+                      className='object-cover'
                       sizes='(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw'
                     />
                   </div>
 
-                  <h3 className='group-hover:text-primary mt-2 line-clamp-2 text-sm font-medium'>
+                  <h3 className='group-hover:text-accent-deep mt-2 line-clamp-2 text-sm font-medium'>
                     {product.name}
                   </h3>
 

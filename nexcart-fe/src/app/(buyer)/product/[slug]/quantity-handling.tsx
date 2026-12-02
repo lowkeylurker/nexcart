@@ -128,8 +128,8 @@ export default function QuantityHandling({ product }: { product: Product }) {
   const isOutOfStock = availableStock <= 0
 
   return (
-    <div className='sticky top-28 left-0 h-fit space-y-6'>
-      <div className='border-ink bg-paper-2 rounded-[4px] border p-5'>
+    <div className='space-y-4'>
+      <div className='border-ink bg-paper-2 rounded-control border p-5'>
         <div className='font-display-sport text-ink border-ink mb-3 border-b-2 pb-2 text-xl'>
           Đặt mua sản phẩm
         </div>
@@ -165,7 +165,7 @@ export default function QuantityHandling({ product }: { product: Product }) {
 
         <div className='flex items-center justify-between gap-3'>
           <span className='text-ink text-sm font-semibold'>Số lượng</span>
-          <div className='border-rule bg-paper flex items-center rounded-[4px] border p-0.5'>
+          <div className='border-rule bg-paper flex items-center rounded-control border p-0.5'>
             <Button
               type='button'
               variant='ghost'
@@ -223,7 +223,7 @@ export default function QuantityHandling({ product }: { product: Product }) {
         </div>
       </div>
 
-      <div className='border-rule bg-paper rounded-[4px] border p-5'>
+      <div className='border-rule bg-paper rounded-control border p-5'>
         <div className='font-display-sport text-ink mb-2 text-lg'>Đánh giá</div>
         <div className='my-3'>
           <div className='mt-2 flex items-center gap-4'>

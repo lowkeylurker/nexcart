@@ -6,6 +6,8 @@
 
 ## Archived changes
 
+- [Bố cục kết hợp cho storefront](changes/archive/storefront-hybrid-layout/design.md) — [tasks](changes/archive/storefront-hybrid-layout/tasks.md) · [delta](changes/archive/storefront-hybrid-layout/delta.md)
+
 - [Complete Real Buyer Purchase Flow](changes/archive/2026-11-25-complete-buyer-purchase-flow/design.md) — [tasks](changes/archive/2026-11-25-complete-buyer-purchase-flow/tasks.md) · [delta](changes/archive/2026-11-25-complete-buyer-purchase-flow/delta.md)
 
 - [Remove Over-Engineered CQRS Command/Query Buses in nexcart-be](changes/archive/2026-11-25-remove-cqrs-command-query-buses/design.md) — [tasks](changes/archive/2026-11-25-remove-cqrs-command-query-buses/tasks.md) · [delta](changes/archive/2026-11-25-remove-cqrs-command-query-buses/delta.md)

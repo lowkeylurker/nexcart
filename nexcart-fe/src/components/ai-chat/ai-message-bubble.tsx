@@ -23,7 +23,7 @@ export function AiMessageBubble({ message }: AiMessageBubbleProps) {
     >
       {/* Avatar */}
       {!isUser && (
-        <div className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500'>
+        <div className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-signal'>
           <span className='text-sm'>🤖</span>
         </div>
       )}
@@ -38,7 +38,7 @@ export function AiMessageBubble({ message }: AiMessageBubbleProps) {
         <div
           className={cn(
             'rounded-2xl px-4 py-2',
-            isUser ? 'bg-mainColor1-600 text-white' : 'bg-muted text-foreground'
+            isUser ? 'bg-ink-2 text-paper' : 'bg-muted text-foreground'
           )}
         >
           <p className='text-sm break-words whitespace-pre-wrap'>
@@ -55,7 +55,7 @@ export function AiMessageBubble({ message }: AiMessageBubbleProps) {
                 <Link
                   key={product.id}
                   href={`/product/${product.slug || product.id}`}
-                  className='bg-background flex items-center gap-2 rounded-lg p-2 shadow-sm transition-shadow hover:shadow-md'
+                  className='bg-background flex items-center gap-2 rounded-lg p-2 transition-shadow'
                 >
                   <Image
                     src={product.thumbnailUrl || DEFAULT_IMAGE_URL}

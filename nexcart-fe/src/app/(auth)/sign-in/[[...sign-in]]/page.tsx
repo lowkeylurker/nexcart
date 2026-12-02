@@ -81,7 +81,7 @@ export default function SignInPage() {
   }
 
   return (
-    <Card className='w-full max-w-md shadow-lg'>
+    <Card className='w-full max-w-md'>
       <CardHeader className='space-y-1 text-center'>
         <div className='mb-4 flex justify-center'>
           <Image
@@ -100,7 +100,7 @@ export default function SignInPage() {
       <CardContent>
         <form onSubmit={handleSubmit} className='space-y-4'>
           {error && (
-            <div className='rounded-md bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400'>
+            <div className='rounded-md bg-red-50 p-3 text-sm text-red-600'>
               {error}
             </div>
           )}

@@ -17,7 +17,7 @@ export default function ProfileRightForm() {
         <Input
           disabled
           value={currentUser?.email || ''}
-          className='mt-2 rounded-full border-[1px]'
+          className='mt-2'
         />
         <p className='text-muted-foreground mt-1 text-sm'>
           Email và bảo mật đăng nhập được đồng bộ trực tiếp qua Clerk.

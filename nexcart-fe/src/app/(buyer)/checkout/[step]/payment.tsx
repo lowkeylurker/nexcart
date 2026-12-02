@@ -79,7 +79,7 @@ export default function Payment() {
       <div className='space-y-10'>
         {clusterOrders?.map((clusterOrder, index) => (
           <div key={index} className='grid grid-cols-12 gap-12'>
-            <div className='col-span-9 rounded-md border-[2px] border-b-[#ddd] p-4'>
+            <div className='col-span-9 rounded-panel border border-rule p-4'>
               <div className='text-mainColor1-800 text-xl font-semibold'>
                 Đơn hàng {index + 1}
               </div>
@@ -96,7 +96,7 @@ export default function Payment() {
                     handleChoosePaymentMethod(value, index)
                   }}
                 >
-                  <div className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 shadow-xs outline-none'>
+                  <div className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 outline-none'>
                     <RadioGroupItem
                       value={PaymentMethod.COD}
                       id={`${id}-1`}
@@ -116,7 +116,7 @@ export default function Payment() {
                     </div>
                   </div>
 
-                  <div className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 shadow-xs outline-none'>
+                  <div className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 outline-none'>
                     <RadioGroupItem
                       value={PaymentMethod.MOMO}
                       id={`${id}-2`}
@@ -139,7 +139,7 @@ export default function Payment() {
                     </div>
                   </div>
 
-                  <div className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 shadow-xs outline-none'>
+                  <div className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 outline-none'>
                     <RadioGroupItem
                       value={PaymentMethod.VNPAY}
                       id={`${id}-3`}
@@ -160,7 +160,7 @@ export default function Payment() {
                     </div>
                   </div>
 
-                  <div className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 shadow-xs outline-none'>
+                  <div className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 outline-none'>
                     <RadioGroupItem
                       value={PaymentMethod.CREDIT}
                       id={`${id}-4`}
@@ -207,14 +207,14 @@ export default function Payment() {
         <div className='my-10 grid grid-cols-2 gap-5'>
           <Button
             type='button'
-            className='text-mainColor1-600 border-mainColor1-600 text-md rounded-lg border bg-white font-semibold hover:bg-white hover:drop-shadow-xl'
+            className='text-mainColor1-600 border-mainColor1-600 text-md border bg-paper font-semibold hover:bg-paper-2'
             onClick={handleBack}
           >
             Quay lại
           </Button>
           <Button
             onClick={handleUpdatePayment}
-            className='bg-mainColor1-600 hover:bg-mainColor1-800 text-md rounded-lg font-semibold text-white hover:drop-shadow-xl'
+            className='bg-mainColor1-600 hover:bg-mainColor1-800 text-md font-semibold text-paper'
           >
             Tiếp tục
           </Button>

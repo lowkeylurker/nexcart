@@ -1,4 +1,4 @@
-import { SidebarProvider } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 
 import UserSidebar from './_components/sidebar'
 import ClientUserLayout from './client-layout'
@@ -10,17 +10,17 @@ export default function UserLayout({
 }) {
   return (
     <SidebarProvider
-      className='font-nunitoSans'
       style={
         {
-          '--sidebar-width': '14rem',
-          '--sidebar': 'transparent'
+          '--sidebar-width': '14rem'
         } as React.CSSProperties
       }
     >
       <UserSidebar />
-      <main className='flex-1 overflow-x-auto'>
-        {/* <SidebarTrigger /> */}
+      <main className='min-w-0 flex-1'>
+        <div className='border-rule bg-paper border-b px-4 py-2 md:hidden'>
+          <SidebarTrigger aria-label='Mở menu tài khoản' />
+        </div>
         <ClientUserLayout>{children}</ClientUserLayout>
       </main>
     </SidebarProvider>

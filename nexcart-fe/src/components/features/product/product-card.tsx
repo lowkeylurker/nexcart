@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { BsHandbag } from 'react-icons/bs'
@@ -143,7 +144,7 @@ export default function ClientProductCard({
   }
 
   useEffect(() => {
-    if (product) {
+    if (product?.product_variants.length) {
       setAveragePrice(
         Math.ceil(
           product.product_variants.reduce((sum, pv) => sum + pv.price, 0) /
@@ -169,38 +170,43 @@ export default function ClientProductCard({
   return (
     <Card
       className={cn(
-        'bg-paper overflow-hidden rounded-[4px] transition-[border-color] duration-150',
+        'bg-paper overflow-hidden transition-colors',
         loading
           ? 'border-rule/60'
-          : 'border-rule hover:border-ink cursor-pointer border'
+          : 'border-rule hover:border-rule-2'
       )}
     >
       <CardContent
         className='bg-paper-2 border-rule border-b p-0'
-        onClick={() => product && router.push(`/product/${product.slug}`)}
       >
         {loading ? (
           <Skeleton className='bg-paper-2 aspect-square w-full' />
-        ) : (
-          <Image
-            src={product?.thumbnail_url || DEFAULT_IMAGE_URL}
-            height={300}
-            width={300}
-            alt={product?.name || 'Product image'}
-            className='aspect-square w-full object-cover'
-          />
-        )}
+        ) : product ? (
+          <Link href={`/product/${product.slug}`} className='block focus-visible:outline-offset-[-3px]'>
+            <Image
+              src={product.thumbnail_url || DEFAULT_IMAGE_URL}
+              height={300}
+              width={300}
+              alt={product.name}
+              className='aspect-square w-full object-cover'
+            />
+          </Link>
+        ) : null}
       </CardContent>
 
-      <CardHeader
-        className='space-y-2 p-4'
-        onClick={() => product && router.push(`/product/${product.slug}`)}
-      >
+      <CardHeader className='space-y-1 p-3 sm:p-4'>
         {loading ? (
           <Skeleton className='bg-paper-2 h-8 w-full' />
         ) : (
           <CardTitle className='text-ink line-clamp-2 min-h-10 text-sm leading-snug font-semibold tracking-normal'>
-            {product?.name}
+            {product && (
+              <Link
+                href={`/product/${product.slug}`}
+                className='underline-offset-4 hover:underline'
+              >
+                {product.name}
+              </Link>
+            )}
           </CardTitle>
         )}
 
@@ -208,16 +214,18 @@ export default function ClientProductCard({
           <Skeleton className='bg-paper-2 h-10' />
         ) : (
           <CardDescription className='space-y-2'>
-            <div className='font-mono-spec text-ink text-base font-medium'>
-              {averagePrice.toLocaleString('vi-VN')}đ
+            <div className='font-mono-spec text-ink text-base font-semibold'>
+              {product?.product_variants.length
+                ? `${averagePrice.toLocaleString('vi-VN')}đ`
+                : 'Chưa cập nhật'}
             </div>
-            <div className='text-muted-ink flex items-center justify-between text-xs'>
+            <div className='text-muted-ink flex flex-wrap items-center justify-between gap-1 text-xs'>
               <div className='flex items-center gap-1.5'>
                 <span className='font-mono-spec'>{product?.rating || '0'}</span>
                 <Ratings
                   rating={product?.rating || 0}
                   variant='yellow'
-                  size={13}
+                  size={11}
                 />
               </div>
               <span className='font-mono-spec'>
@@ -230,25 +238,27 @@ export default function ClientProductCard({
 
       {loading ? (
         <Skeleton className='bg-paper-2 mx-4 mb-3 h-7' />
-      ) : (
+      ) : product?.product_variants.length ? (
         <Drawer onAnimationEnd={(open) => handleCloseDrawer(open)}>
           <DrawerTrigger asChild>
-            <CardFooter className='border-rule grid cursor-pointer grid-cols-2 border-t p-0 text-center text-sm'>
+            <CardFooter className='mt-auto grid grid-cols-2 gap-2 px-2 pb-2 sm:px-3 sm:pb-3'>
               <button
                 type='button'
-                className='text-ink hover:bg-signal hover:text-ink border-rule flex cursor-pointer items-center justify-center border-r py-2.5 transition-colors duration-150'
+                className='bg-signal text-accent-ink hover:bg-signal/75 rounded-control flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 px-1 text-xs font-medium transition-colors sm:flex-row'
                 onClick={() => setIsAddToCart(true)}
                 aria-label='Thêm vào giỏ hàng'
               >
                 <MdAddShoppingCart className='h-4 w-4' />
+                <span>Thêm giỏ</span>
               </button>
 
               <button
                 type='button'
-                className='text-ink hover:bg-signal hover:text-ink flex cursor-pointer items-center justify-center py-2.5 transition-colors duration-150'
+                className='border-rule hover:bg-paper-2 rounded-control flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 border px-1 text-xs font-medium transition-colors sm:flex-row'
                 aria-label='Mua ngay'
               >
                 <BsHandbag className='h-4 w-4' />
+                <span>Mua ngay</span>
               </button>
             </CardFooter>
           </DrawerTrigger>
@@ -262,7 +272,7 @@ export default function ClientProductCard({
 
             <div className='p-4'>
               <div className='mb-6 flex items-center gap-6'>
-                <div className='border-rule bg-paper-2 h-28 w-28 shrink-0 overflow-hidden rounded-[4px] border'>
+                <div className='border-rule bg-paper-2 h-28 w-28 shrink-0 overflow-hidden rounded-control border'>
                   <Image
                     width={112}
                     height={112}
@@ -284,7 +294,7 @@ export default function ClientProductCard({
                     đ
                   </div>
                   <div className='flex flex-wrap items-center gap-4'>
-                    <div className='border-rule flex items-center justify-between rounded-[4px] border p-1'>
+                    <div className='border-rule flex items-center justify-between rounded-control border p-1'>
                       <Button
                         variant='ghost'
                         size='icon'
@@ -335,7 +345,7 @@ export default function ClientProductCard({
             </DrawerFooter>
           </DrawerContent>
         </Drawer>
-      )}
+      ) : null}
     </Card>
   )
 }

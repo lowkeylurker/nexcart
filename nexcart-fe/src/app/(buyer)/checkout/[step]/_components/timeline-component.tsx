@@ -49,7 +49,7 @@ export default function TimelineComponent({ items }: TimelineComponentProps) {
                 invisible: step < item.id
               })}
             >
-              <div className='bg-mainColor1-600 flex h-7 w-7 items-center justify-center rounded-full text-sm text-white'>
+              <div className='bg-mainColor1-600 flex h-7 w-7 items-center justify-center rounded-full text-sm text-paper'>
                 {item.id}
               </div>
             </TimelineIndicator>

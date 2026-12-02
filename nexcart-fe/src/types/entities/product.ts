@@ -43,7 +43,6 @@ export interface Option {
 }
 
 export interface ProductSpecification {
-  id: number
   field: string
   content: string
 }
@@ -69,6 +68,8 @@ export interface ProductBase {
 }
 
 export interface ProductListItem extends ProductBase {
+  price?: number
+  specifications?: ProductSpecification[]
   category: Category
   brand: Brand
   product_variants: ProductVariant[]

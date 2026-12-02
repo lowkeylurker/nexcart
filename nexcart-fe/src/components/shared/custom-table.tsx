@@ -291,7 +291,7 @@ export default function CustomTable<T extends { id: number }>({
       </div>
 
       {/* Table */}
-      <div className='bg-section font-lexend overflow-hidden rounded-lg border font-light'>
+      <div className='bg-section overflow-hidden rounded-lg border font-light'>
         <Table
           className='table-fixed'
           // style={{
@@ -371,7 +371,7 @@ export default function CustomTable<T extends { id: number }>({
                             onMouseDown: header.getResizeHandler(),
                             onTouchStart: header.getResizeHandler(),
                             className:
-                              'absolute top-0 h-full w-4 cursor-col-resize user-select-none touch-none -right-2 z-10 flex justify-center before:absolute before:w-px before:inset-y-0 before:!bg-gray-100 before:translate-x-px'
+                              'absolute top-0 h-full w-4 cursor-col-resize user-select-none touch-none -right-2 z-10 flex justify-center before:absolute before:w-px before:inset-y-0 before:!bg-paper-2 before:translate-x-px'
                           }}
                         />
                       )}

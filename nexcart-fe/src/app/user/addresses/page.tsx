@@ -189,7 +189,7 @@ export default function AddressBookPage() {
       )}
 
       {!isLoading && addresses.length === 0 && (
-        <Card className='border-rule bg-paper-2 rounded-[4px] border'>
+        <Card className='border-rule bg-paper-2 border'>
           <CardContent className='flex flex-col items-center justify-center py-16'>
             <div className='bg-paper mb-4 rounded-full p-5'>
               <MapPin className='text-muted-ink h-10 w-10' />
@@ -213,7 +213,7 @@ export default function AddressBookPage() {
             return (
               <Card
                 key={addr.id}
-                className={`rounded-[4px] border ${
+                className={`rounded-control border ${
                   def ? 'border-ink bg-paper-2 border-2' : 'border-rule bg-paper'
                 }`}
               >
@@ -223,7 +223,7 @@ export default function AddressBookPage() {
                       <MapPin className='text-ink h-4 w-4 shrink-0' />
                       <span className='font-medium'>{addr.address}</span>
                       {def && (
-                        <Badge className='bg-signal text-ink font-mono-spec text-xs'>
+                        <Badge className='bg-signal text-accent-ink font-mono-spec text-xs'>
                           Mặc định
                         </Badge>
                       )}
@@ -304,7 +304,7 @@ export default function AddressBookPage() {
               <select
                 value={presetIndex}
                 onChange={(e) => setPresetIndex(Number(e.target.value))}
-                className='border-rule bg-paper text-ink h-10 w-full rounded-[4px] border px-3 text-sm'
+                className='border-rule bg-paper text-ink h-10 w-full rounded-control border px-3 text-sm'
               >
                 {CITY_PRESETS.map((preset, idx) => (
                   <option key={preset.label} value={idx}>

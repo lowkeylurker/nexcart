@@ -38,27 +38,26 @@ export default function CartDrawer() {
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
-      <SheetContent side='right'>
-        <SheetHeader className='my-2'>
+      <SheetContent side='right' className='gap-0'>
+        <SheetHeader className='border-rule border-b px-5 py-5 pr-14'>
           <SheetTitle>
             Giỏ hàng của bạn{' '}
-            <span className='text-sm text-gray-700'>({itemCount})</span>
+            <span className='text-sm text-muted-ink'>({itemCount})</span>
           </SheetTitle>
-          <SheetDescription className='!m-0'>
-            Sơ lược các sản phẩm trong giỏ hàng.
+          <SheetDescription>
+            Kiểm tra các sản phẩm trước khi đặt hàng.
           </SheetDescription>
         </SheetHeader>
 
-        <div className='max-h-[89%] space-y-6 overflow-auto p-4'>
+        <div className='min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4'>
           {isLoading ? (
             <div className='flex items-center justify-center py-8'>
               <span className='text-muted-foreground text-sm'>Đang tải...</span>
             </div>
           ) : cartItems.length === 0 ? (
-            <div className='flex flex-col items-center justify-center py-8'>
-              <span className='text-muted-foreground text-sm'>
-                Giỏ hàng trống
-              </span>
+            <div className='bg-paper-2 rounded-panel px-4 py-8 text-center'>
+              <p className='text-ink font-semibold'>Giỏ hàng trống</p>
+              <p className='text-muted-ink mt-1 text-sm'>Các sản phẩm bạn thêm sẽ hiện ở đây.</p>
             </div>
           ) : (
             cartItems.map(({ product_variant, quantity }, index) => (
@@ -71,10 +70,11 @@ export default function CartDrawer() {
           )}
         </div>
 
-        <SheetFooter>
+        <SheetFooter className='border-rule border-t px-5'>
           <SheetClose asChild>
             <Button
-              className='bg-mainColor2-800/90 hover:bg-mainColor2-800 w-full hover:drop-shadow-lg'
+              className='w-full'
+              size='lg'
               onClick={handleViewCart}
             >
               Xem giỏ hàng
@@ -101,15 +101,15 @@ interface CartDrawerItemProps {
 
 function CartDrawerItem({ productVariant, quantity }: CartDrawerItemProps) {
   return (
-    <div className='flex items-center gap-2'>
+    <div className='bg-paper-2 rounded-panel flex items-center gap-3 p-3'>
       <Image
         src={productVariant.image_url || DEFAULT_IMAGE_URL}
         alt={productVariant.name}
         width={40}
         height={40}
-        className='size-10 rounded-md'
+        className='rounded-control size-12 shrink-0 object-cover'
       />
-      <div className='flex flex-col gap-1'>
+      <div className='flex min-w-0 flex-col gap-1'>
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -122,7 +122,7 @@ function CartDrawerItem({ productVariant, quantity }: CartDrawerItemProps) {
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <p className='mb-0.5 line-clamp-1 text-xs text-gray-400'>
+        <p className='mb-0.5 line-clamp-1 text-xs text-muted-ink'>
           Loại: {productVariant.name}
         </p>
         <div className='flex flex-col lg:flex-row lg:items-center lg:gap-4'>

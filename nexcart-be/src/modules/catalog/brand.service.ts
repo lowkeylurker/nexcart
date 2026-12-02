@@ -24,9 +24,14 @@ export interface UpsertBrandInput {
 export class BrandService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listBrands(): Promise<BrandDto[]> {
+  async listBrands(categoryId?: number): Promise<BrandDto[]> {
     return this.prisma.brand.findMany({
-      where: { isDeleted: false },
+      where: {
+        isDeleted: false,
+        ...(categoryId !== undefined && {
+          products: { some: { categoryId, isDeleted: false } }
+        })
+      },
       select: {
         id: true,
         name: true,

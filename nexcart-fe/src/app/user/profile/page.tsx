@@ -50,15 +50,15 @@ export default function UserProfile() {
 
   return (
     <div className='px-4 pr-0'>
-      <div className='dark:bg-background custom-scrollbar relative flex min-h-[100vh] items-start overflow-auto rounded-lg bg-white'>
-        <div className='h-full w-full px-6 pb-10'>
+      <div className='bg-paper min-w-0 rounded-panel'>
+        <div className='min-w-0 w-full px-3 pb-10 sm:px-6'>
           <UserHeader />
 
           <div className='mb-4'>
             <div className='text-mainColor1-800 text-3xl font-semibold uppercase'>
               Hồ sơ
             </div>
-            <p className='text-sm text-gray-500'>
+            <p className='text-sm text-muted-ink'>
               Quản lý thông tin liên hệ, ảnh đại diện và lịch sử sản phẩm đã
               xem của bạn.
             </p>
@@ -147,7 +147,7 @@ export default function UserProfile() {
                           </div>
                           <Link
                             href={`/product/${product.slug}`}
-                            className='rounded-lg border px-2.5 py-1.5 text-sm font-semibold hover:bg-gray-50'
+                            className='rounded-lg border px-2.5 py-1.5 text-sm font-semibold hover:bg-paper'
                           >
                             Xem chi tiết
                           </Link>

@@ -57,7 +57,7 @@ export function ChatWindow({
 
   // Scroll to bottom on new messages
   const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    messagesEndRef.current?.scrollIntoView({ block: 'end' })
   }, [])
 
   useEffect(() => {
@@ -200,21 +200,7 @@ export function ChatWindow({
 
         {isTyping && (
           <div className='text-muted-foreground flex items-center gap-2 text-sm'>
-            <div className='flex space-x-1'>
-              <span
-                className='bg-muted-foreground h-2 w-2 animate-bounce rounded-full'
-                style={{ animationDelay: '0ms' }}
-              />
-              <span
-                className='bg-muted-foreground h-2 w-2 animate-bounce rounded-full'
-                style={{ animationDelay: '150ms' }}
-              />
-              <span
-                className='bg-muted-foreground h-2 w-2 animate-bounce rounded-full'
-                style={{ animationDelay: '300ms' }}
-              />
-            </div>
-            <span>{otherParty.name} đang nhập...</span>
+            <span role='status'>{otherParty.name} đang nhập…</span>
           </div>
         )}
 

@@ -87,14 +87,14 @@ export default function AboutUsPage() {
   return (
     <>
       {/* Hero Section */}
-      <section className='from-primary/90 via-primary relative overflow-hidden bg-gradient-to-br to-violet-600 py-24 text-white'>
+      <section className='bg-chrome text-on-chrome relative overflow-hidden py-24'>
         <div className='absolute inset-0 bg-[url("/grid.svg")] opacity-10' />
         <Container className='relative z-10'>
           <div className='mx-auto max-w-3xl text-center'>
             <h1 className='mb-6 text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl'>
               Về NexCart Badminton
             </h1>
-            <p className='text-lg text-white/90 md:text-xl'>
+            <p className='text-lg text-on-chrome/90 md:text-xl'>
               Cửa hàng chuyên vợt cầu lông, giày thi đấu và phụ kiện chính hãng
               với thông số kỹ thuật minh bạch cho mọi người chơi.
             </p>
@@ -110,13 +110,13 @@ export default function AboutUsPage() {
         <Container>
           <div className='grid items-center gap-12 lg:grid-cols-2'>
             <div>
-              <span className='bg-primary/10 text-primary mb-4 inline-block rounded-full px-4 py-1 text-sm font-medium'>
+              <span className='bg-primary/10 text-accent-deep mb-4 inline-block rounded-control px-4 py-1 text-sm font-medium'>
                 Câu chuyện của chúng tôi
               </span>
-              <h2 className='mb-6 text-3xl font-bold tracking-tight text-gray-900 md:text-4xl dark:text-white'>
+              <h2 className='mb-6 text-3xl font-bold tracking-tight text-ink md:text-4xl'>
                 Từ ý tưởng đến nền tảng TMĐT hàng đầu
               </h2>
-              <div className='space-y-4 text-gray-600 dark:text-gray-300'>
+              <div className='space-y-4 text-muted-ink'>
                 <p>
                   NexCart được thành lập vào năm 2024 với tầm nhìn tạo ra một
                   sàn thương mại điện tử công bằng, minh bạch và thuận tiện cho
@@ -136,11 +136,11 @@ export default function AboutUsPage() {
               </div>
             </div>
             <div className='relative'>
-              <div className='from-primary/20 aspect-video overflow-hidden rounded-2xl bg-gradient-to-br to-violet-500/20'>
+              <div className='bg-paper-2 aspect-video overflow-hidden rounded-2xl'>
                 <div className='flex h-full items-center justify-center'>
                   <div className='text-center'>
-                    <Package className='text-primary mx-auto mb-4 h-16 w-16' />
-                    <p className='text-lg font-medium text-gray-700 dark:text-gray-300'>
+                    <Package className='text-accent-deep mx-auto mb-4 h-16 w-16' />
+                    <p className='text-lg font-medium text-muted-ink'>
                       Hình ảnh văn phòng NexCart
                     </p>
                   </div>
@@ -152,13 +152,13 @@ export default function AboutUsPage() {
       </section>
 
       {/* Mission Section */}
-      <section className='bg-gray-100 py-20 dark:bg-gray-900'>
+      <section className='bg-paper-2 py-20'>
         <Container>
           <div className='mb-12 text-center'>
-            <h2 className='mb-4 text-3xl font-bold tracking-tight text-gray-900 dark:text-white'>
+            <h2 className='mb-4 text-3xl font-bold tracking-tight text-ink'>
               Sứ mệnh của chúng tôi
             </h2>
-            <p className='mx-auto max-w-2xl text-gray-600 dark:text-gray-300'>
+            <p className='mx-auto max-w-2xl text-muted-ink'>
               Tạo ra hệ sinh thái thương mại điện tử toàn diện, nơi mọi giao
               dịch đều an toàn, minh bạch và thuận tiện
             </p>
@@ -166,42 +166,42 @@ export default function AboutUsPage() {
 
           <div className='grid gap-8 md:grid-cols-3'>
             {/* Quality */}
-            <div className='rounded-2xl bg-white p-8 shadow-sm transition-shadow hover:shadow-md dark:bg-gray-800'>
-              <div className='mb-4 inline-flex rounded-xl bg-blue-100 p-3 text-blue-600 dark:bg-blue-900/30'>
+            <div className='rounded-2xl bg-paper p-8 transition-shadow'>
+              <div className='mb-4 inline-flex rounded-xl bg-paper-2 p-3 text-accent-deep'>
                 <ShieldCheck className='h-8 w-8' />
               </div>
-              <h3 className='mb-3 text-xl font-semibold text-gray-900 dark:text-white'>
+              <h3 className='mb-3 text-xl font-semibold text-ink'>
                 Chất lượng đảm bảo
               </h3>
-              <p className='text-gray-600 dark:text-gray-300'>
+              <p className='text-muted-ink'>
                 Mọi sản phẩm trên NexCart đều được kiểm duyệt kỹ lưỡng. Chúng
                 tôi cam kết hoàn tiền 100% nếu hàng không đúng mô tả.
               </p>
             </div>
 
             {/* Fast Shipping */}
-            <div className='rounded-2xl bg-white p-8 shadow-sm transition-shadow hover:shadow-md dark:bg-gray-800'>
-              <div className='mb-4 inline-flex rounded-xl bg-green-100 p-3 text-green-600 dark:bg-green-900/30'>
+            <div className='rounded-2xl bg-paper p-8 transition-shadow'>
+              <div className='mb-4 inline-flex rounded-xl bg-paper-2 p-3 text-accent-deep'>
                 <Truck className='h-8 w-8' />
               </div>
-              <h3 className='mb-3 text-xl font-semibold text-gray-900 dark:text-white'>
+              <h3 className='mb-3 text-xl font-semibold text-ink'>
                 Giao hàng nhanh chóng
               </h3>
-              <p className='text-gray-600 dark:text-gray-300'>
+              <p className='text-muted-ink'>
                 Mạng lưới logistics phủ khắp 63 tỉnh thành. Giao hàng nội thành
                 trong 24h, toàn quốc trong 3-5 ngày.
               </p>
             </div>
 
             {/* 24/7 Support */}
-            <div className='rounded-2xl bg-white p-8 shadow-sm transition-shadow hover:shadow-md dark:bg-gray-800'>
-              <div className='mb-4 inline-flex rounded-xl bg-orange-100 p-3 text-orange-600 dark:bg-orange-900/30'>
+            <div className='rounded-2xl bg-paper p-8 transition-shadow'>
+              <div className='mb-4 inline-flex rounded-xl bg-paper-2 p-3 text-accent-deep'>
                 <Headphones className='h-8 w-8' />
               </div>
-              <h3 className='mb-3 text-xl font-semibold text-gray-900 dark:text-white'>
+              <h3 className='mb-3 text-xl font-semibold text-ink'>
                 Hỗ trợ 24/7
               </h3>
-              <p className='text-gray-600 dark:text-gray-300'>
+              <p className='text-muted-ink'>
                 Đội ngũ chăm sóc khách hàng luôn sẵn sàng hỗ trợ bạn mọi lúc mọi
                 nơi qua chat, email và hotline.
               </p>
@@ -215,32 +215,32 @@ export default function AboutUsPage() {
         <Container>
           <div className='grid gap-8 md:grid-cols-4'>
             <div className='text-center'>
-              <div className='text-primary mb-2 text-4xl font-bold md:text-5xl'>
+              <div className='text-accent-deep mb-2 text-4xl font-bold md:text-5xl'>
                 <AnimatedCounter end={10000} suffix='+' />
               </div>
-              <p className='text-gray-600 dark:text-gray-300'>
+              <p className='text-muted-ink'>
                 Người dùng đăng ký
               </p>
             </div>
             <div className='text-center'>
-              <div className='text-primary mb-2 text-4xl font-bold md:text-5xl'>
+              <div className='text-accent-deep mb-2 text-4xl font-bold md:text-5xl'>
                 <AnimatedCounter end={100} suffix='%' />
               </div>
-              <p className='text-gray-600 dark:text-gray-300'>
+              <p className='text-muted-ink'>
                 Sản phẩm chính hãng
               </p>
             </div>
             <div className='text-center'>
-              <div className='text-primary mb-2 text-4xl font-bold md:text-5xl'>
+              <div className='text-accent-deep mb-2 text-4xl font-bold md:text-5xl'>
                 <AnimatedCounter end={50000} suffix='+' />
               </div>
-              <p className='text-gray-600 dark:text-gray-300'>Sản phẩm</p>
+              <p className='text-muted-ink'>Sản phẩm</p>
             </div>
             <div className='text-center'>
-              <div className='text-primary mb-2 text-4xl font-bold md:text-5xl'>
+              <div className='text-accent-deep mb-2 text-4xl font-bold md:text-5xl'>
                 <AnimatedCounter end={99} suffix='%' />
               </div>
-              <p className='text-gray-600 dark:text-gray-300'>
+              <p className='text-muted-ink'>
                 Khách hàng hài lòng
               </p>
             </div>
@@ -249,13 +249,13 @@ export default function AboutUsPage() {
       </section>
 
       {/* Team Section */}
-      <section className='bg-gray-100 py-20 dark:bg-gray-900'>
+      <section className='bg-paper-2 py-20'>
         <Container>
           <div className='mb-12 text-center'>
-            <h2 className='mb-4 text-3xl font-bold tracking-tight text-gray-900 dark:text-white'>
+            <h2 className='mb-4 text-3xl font-bold tracking-tight text-ink'>
               Đội ngũ lãnh đạo
             </h2>
-            <p className='mx-auto max-w-2xl text-gray-600 dark:text-gray-300'>
+            <p className='mx-auto max-w-2xl text-muted-ink'>
               Những người đứng sau thành công của NexCart
             </p>
           </div>
@@ -264,9 +264,9 @@ export default function AboutUsPage() {
             {TEAM_MEMBERS.map((member) => (
               <div
                 key={member.name}
-                className='group rounded-2xl bg-white p-6 text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-md dark:bg-gray-800'
+                className='group rounded-2xl bg-paper p-6 text-center transition-colors'
               >
-                <div className='mx-auto mb-4 h-24 w-24 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700'>
+                <div className='mx-auto mb-4 h-24 w-24 overflow-hidden rounded-full bg-paper-2'>
                   <Image
                     src={member.avatar}
                     alt={member.name}
@@ -275,13 +275,13 @@ export default function AboutUsPage() {
                     className='h-full w-full object-cover'
                   />
                 </div>
-                <h3 className='mb-1 text-lg font-semibold text-gray-900 dark:text-white'>
+                <h3 className='mb-1 text-lg font-semibold text-ink'>
                   {member.name}
                 </h3>
-                <p className='text-primary mb-2 text-sm font-medium'>
+                <p className='text-accent-deep mb-2 text-sm font-medium'>
                   {member.role}
                 </p>
-                <p className='text-sm text-gray-500 dark:text-gray-400'>
+                <p className='text-sm text-muted-ink dark:text-muted-ink'>
                   {member.description}
                 </p>
               </div>
@@ -294,60 +294,60 @@ export default function AboutUsPage() {
       <section className='py-20'>
         <Container>
           <div className='mb-12 text-center'>
-            <h2 className='mb-4 text-3xl font-bold tracking-tight text-gray-900 dark:text-white'>
+            <h2 className='mb-4 text-3xl font-bold tracking-tight text-ink'>
               Giá trị cốt lõi
             </h2>
           </div>
 
           <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
             <div className='flex items-start gap-4'>
-              <div className='rounded-lg bg-red-100 p-2 text-red-600 dark:bg-red-900/30'>
+              <div className='rounded-lg bg-red-100 p-2 text-red-600'>
                 <Heart className='h-6 w-6' />
               </div>
               <div>
-                <h3 className='font-semibold text-gray-900 dark:text-white'>
+                <h3 className='font-semibold text-ink'>
                   Khách hàng là trên hết
                 </h3>
-                <p className='text-sm text-gray-600 dark:text-gray-300'>
+                <p className='text-sm text-muted-ink'>
                   Mọi quyết định đều hướng đến lợi ích của khách hàng
                 </p>
               </div>
             </div>
             <div className='flex items-start gap-4'>
-              <div className='rounded-lg bg-yellow-100 p-2 text-yellow-600 dark:bg-yellow-900/30'>
+              <div className='rounded-lg bg-paper-2 p-2 text-accent-deep'>
                 <Star className='h-6 w-6' />
               </div>
               <div>
-                <h3 className='font-semibold text-gray-900 dark:text-white'>
+                <h3 className='font-semibold text-ink'>
                   Chất lượng
                 </h3>
-                <p className='text-sm text-gray-600 dark:text-gray-300'>
+                <p className='text-sm text-muted-ink'>
                   Không thỏa hiệp với chất lượng sản phẩm và dịch vụ
                 </p>
               </div>
             </div>
             <div className='flex items-start gap-4'>
-              <div className='rounded-lg bg-blue-100 p-2 text-blue-600 dark:bg-blue-900/30'>
+              <div className='rounded-lg bg-paper-2 p-2 text-accent-deep'>
                 <Users className='h-6 w-6' />
               </div>
               <div>
-                <h3 className='font-semibold text-gray-900 dark:text-white'>
+                <h3 className='font-semibold text-ink'>
                   Hợp tác
                 </h3>
-                <p className='text-sm text-gray-600 dark:text-gray-300'>
+                <p className='text-sm text-muted-ink'>
                   Cùng nhau phát triển với đối tác và cộng đồng
                 </p>
               </div>
             </div>
             <div className='flex items-start gap-4'>
-              <div className='rounded-lg bg-purple-100 p-2 text-purple-600 dark:bg-purple-900/30'>
+              <div className='rounded-lg bg-paper-2 p-2 text-accent-deep'>
                 <Award className='h-6 w-6' />
               </div>
               <div>
-                <h3 className='font-semibold text-gray-900 dark:text-white'>
+                <h3 className='font-semibold text-ink'>
                   Đổi mới
                 </h3>
-                <p className='text-sm text-gray-600 dark:text-gray-300'>
+                <p className='text-sm text-muted-ink'>
                   Không ngừng cải tiến và áp dụng công nghệ mới
                 </p>
               </div>

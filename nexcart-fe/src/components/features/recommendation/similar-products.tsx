@@ -57,7 +57,7 @@ export function SimilarProducts({
   }
 
   return (
-    <Card className={cn('border-border/40 shadow-sm', className)}>
+    <Card className={cn('border-border/40', className)}>
       <CardContent className='p-6'>
         <div className='mb-2 flex items-center gap-2'>
           <div className='bg-primary h-6 w-1.5 rounded-sm'></div>
@@ -112,17 +112,17 @@ export function SimilarProducts({
                   href={`/product/${product.slug}`}
                   className='group w-[200px] flex-shrink-0'
                 >
-                  <div className='bg-muted/50 relative aspect-square overflow-hidden rounded-lg'>
+                  <div className='bg-muted/50 relative aspect-square overflow-hidden rounded-media'>
                     <Image
                       src={product.thumbnailUrl || DEFAULT_IMAGE_URL}
                       alt={product.name}
                       fill
-                      className='object-cover transition-transform duration-300 group-hover:scale-105'
+                      className='object-cover'
                       sizes='200px'
                     />
                   </div>
 
-                  <h3 className='group-hover:text-primary mt-2 line-clamp-2 text-sm font-medium'>
+                  <h3 className='group-hover:text-accent-deep mt-2 line-clamp-2 text-sm font-medium'>
                     {product.name}
                   </h3>
 

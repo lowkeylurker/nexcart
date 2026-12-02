@@ -27,7 +27,11 @@ export type CreateProductFormSchemaType = {
 import http from '@/lib/http'
 import { Brand } from '@/types/entities/brand'
 import { Category } from '@/types/entities/category'
-import { Product, ProductListItem, ProductVariant } from '@/types/entities/product'
+import {
+  Product,
+  ProductListItem,
+  ProductVariant
+} from '@/types/entities/product'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 
 export const PRODUCT_API_PREFIX = '/catalog/products'
@@ -53,6 +57,7 @@ interface ApiProductRaw {
   sku: string
   slug: string
   description?: string
+  price?: number
   thumbnailUrl?: string | null
   thumbnail_url?: string | null
   rating?: number
@@ -89,7 +94,8 @@ function normalizeVariant(
     length: raw.dimensions?.length ?? 68,
     width: raw.dimensions?.width ?? 24,
     height: raw.dimensions?.height ?? 4,
-    image_url: raw.imageUrl || raw.image_url || fallbackThumb || DEFAULT_IMAGE_URL,
+    image_url:
+      raw.imageUrl || raw.image_url || fallbackThumb || DEFAULT_IMAGE_URL,
     shop_product_variants: raw.shop_product_variants ?? [
       {
         id: raw.id,
@@ -119,17 +125,22 @@ export function normalizeProduct(raw: ApiProductRaw): Product {
     sold: Number(raw.sold) || 0,
     created_at: new Date(raw.createdAt || raw.created_at || Date.now()),
     updated_at: new Date(raw.updatedAt || raw.updated_at || Date.now()),
-    category: raw.category ?? {
-      id: raw.categoryId ?? 0,
-      name: raw.categoryName ?? '',
-      slug: ''
-    } as Category,
-    brand: raw.brand ?? {
-      id: raw.brandId ?? 0,
-      name: raw.brandName ?? '',
-      slug: ''
-    } as Brand,
+    category:
+      raw.category ??
+      ({
+        id: raw.categoryId ?? 0,
+        name: raw.categoryName ?? '',
+        slug: ''
+      } as Category),
+    brand:
+      raw.brand ??
+      ({
+        id: raw.brandId ?? 0,
+        name: raw.brandName ?? '',
+        slug: ''
+      } as Brand),
     product_variants: rawVariants.map((v) => normalizeVariant(v, thumb)),
+    price: raw.price,
     specifications: raw.specifications ?? [],
     reviews: raw.reviews ?? []
   }
@@ -192,7 +203,9 @@ export const getProductsWithFiltersApi = async (searchPath = '') => {
 }
 
 export const getProductDetailsApi = async (slug: string | undefined) => {
-  const response = await http.get<ApiProductRaw>(`${PRODUCT_API_PREFIX}/${slug}`)
+  const response = await http.get<ApiProductRaw>(
+    `${PRODUCT_API_PREFIX}/${slug}`
+  )
   return normalizeProduct(response.data)
 }
 

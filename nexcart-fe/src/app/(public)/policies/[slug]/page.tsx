@@ -1,4 +1,4 @@
-import { Metadata } from 'next'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { Card, CardContent } from '@/components/ui/card'
@@ -19,11 +19,11 @@ export async function generateMetadata({
   const policy = POLICIES[slug]
 
   if (!policy) {
-    return { title: 'Không tìm thấy' }
+    return { title: 'Không tìm thấy chính sách' }
   }
 
   return {
-    title: `${policy.title} | NexCart`,
+    title: policy.title,
     description: `${policy.title} - Quy định và chính sách của NexCart`
   }
 }
@@ -37,19 +37,19 @@ export default async function PolicyPage({ params }: PolicyPageProps) {
   }
 
   return (
-    <Card className='border-0 shadow-sm'>
+    <Card className='border-0'>
       <CardContent className='p-8'>
         <div className='mb-6'>
-          <h1 className='mb-2 text-3xl font-bold text-gray-900 dark:text-white'>
+          <h1 className='mb-2 text-3xl font-bold text-ink'>
             {policy.title}
           </h1>
-          <p className='text-sm text-gray-500'>
+          <p className='text-sm text-muted-ink'>
             Cập nhật lần cuối: {policy.lastUpdated}
           </p>
         </div>
 
         <div
-          className='prose prose-gray dark:prose-invert prose-headings:font-semibold prose-h2:text-xl prose-h3:text-lg prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-a:text-primary prose-table:text-sm max-w-none'
+          className='prose prose-gray dark:prose-invert prose-headings:font-semibold prose-h2:text-xl prose-h3:text-lg prose-p:text-muted-ink prose-a:text-accent-deep prose-table:text-sm max-w-none'
           dangerouslySetInnerHTML={{ __html: formatMarkdown(policy.content) }}
         />
       </CardContent>

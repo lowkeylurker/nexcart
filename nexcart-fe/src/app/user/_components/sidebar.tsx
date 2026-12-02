@@ -92,7 +92,7 @@ export default function UserSidebar() {
           </div>
           <div className='flex items-center justify-end gap-4'>
             <p className='text-sm'>Kiểm tra ngay</p>
-            <div className='rounded-full bg-white p-2'>
+            <div className='rounded-full bg-paper p-2'>
               <FaArrowRight
                 className='text-mainColor1-600 cursor-pointer'
                 onClick={() => router.push('/cart')}

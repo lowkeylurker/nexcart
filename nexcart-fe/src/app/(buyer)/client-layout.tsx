@@ -21,7 +21,7 @@ export default function ClientBuyerLayout({
   }, [pathname])
 
   return (
-    <main className='bg-paper flex-1 pt-[106px]'>
+    <main data-buyer-layout className='bg-paper min-w-0 flex-1 pt-[var(--buyer-header-height)]'>
       <NProgress isAnimating={apiLoadingCount > 0} key={navKey} />
       {children}
     </main>

@@ -215,7 +215,7 @@ export default function Shipping() {
         >
           {clusterOrders.map((clusterOrder, index) => (
             <div key={index} className='grid grid-cols-12 gap-12'>
-              <div className='col-span-9 rounded-md border-[2px] p-4'>
+              <div className='col-span-9 rounded-panel border border-rule p-4'>
                 <div className='text-mainColor1-800 text-xl font-semibold'>
                   Đơn hàng {index + 1}
                 </div>
@@ -288,7 +288,7 @@ export default function Shipping() {
                           <FormControl>
                             <Textarea
                               className={
-                                'placeholder:text-opacity-50 rounded-md border placeholder:text-sm placeholder:text-green-50 focus:border-[2px] focus:outline-none focus-visible:ring-0'
+                                'placeholder:text-opacity-50 rounded-md border placeholder:text-sm placeholder:text-muted-ink focus:border-[2px] focus:outline-none focus-visible:ring-0'
                               }
                               {...field}
                             />
@@ -323,7 +323,7 @@ export default function Shipping() {
                               handleChooseShippingMethod(value, index)
                             }}
                           >
-                            <FormItem className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 shadow-xs outline-none'>
+                            <FormItem className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 outline-none'>
                               <FormControl>
                                 <RadioGroupItem
                                   value={ShippingMethod.GHTK}
@@ -358,7 +358,7 @@ export default function Shipping() {
                               </div>
                             </FormItem>
 
-                            <FormItem className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 shadow-xs outline-none'>
+                            <FormItem className='border-input has-[:checked]:border-mainColor1-200 has-[:checked]:bg-mainColor1-100/20 relative flex w-full items-start gap-2 rounded-md border p-4 outline-none'>
                               <FormControl>
                                 <RadioGroupItem
                                   value={ShippingMethod.GHN}
@@ -424,14 +424,14 @@ export default function Shipping() {
           <div className='my-10 grid grid-cols-2 gap-5'>
             <Button
               type='button'
-              className='text-mainColor1-600 border-mainColor1-600 text-md rounded-lg border bg-white font-semibold hover:bg-white hover:drop-shadow-xl'
+              className='text-mainColor1-600 border-mainColor1-600 text-md border bg-paper font-semibold hover:bg-paper-2'
               onClick={handleBack}
             >
               Quay lại
             </Button>
             <Button
               type='submit'
-              className='bg-mainColor1-600 hover:bg-mainColor1-800 text-md rounded-lg font-semibold text-white hover:drop-shadow-xl'
+              className='bg-mainColor1-600 hover:bg-mainColor1-800 text-md font-semibold text-paper'
             >
               Tiếp tục
             </Button>

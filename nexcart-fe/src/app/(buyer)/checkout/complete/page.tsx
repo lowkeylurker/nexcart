@@ -46,9 +46,9 @@ function CheckoutCompleteContent() {
     <div className='bg-paper text-ink'>
       <Container className='py-12'>
         <div className='mx-auto max-w-3xl space-y-6'>
-          <Card className='border-ink bg-paper-2 rounded-[4px] border-2'>
+          <Card className='border-ink bg-paper-2 border-2'>
             <CardContent className='space-y-4 p-8 text-center'>
-              <div className='bg-signal text-ink mx-auto flex h-14 w-14 items-center justify-center rounded-full'>
+              <div className='bg-signal text-accent-ink mx-auto flex h-14 w-14 items-center justify-center rounded-full'>
                 {success ? (
                   <CheckCircle2 className='h-8 w-8' />
                 ) : (
@@ -87,7 +87,7 @@ function CheckoutCompleteContent() {
           </Card>
 
           {order && (
-            <Card className='border-rule bg-paper rounded-[4px] border'>
+            <Card className='border-rule bg-paper border'>
               <CardContent className='space-y-4 p-6'>
                 <h2 className='font-display-sport border-ink border-b-2 pb-2 text-xl'>
                   Chi tiết đơn hàng

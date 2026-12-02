@@ -43,10 +43,10 @@ export default function Completion() {
             </Link>
           </p>
           <div className='flex items-center justify-center gap-6'>
-            <Button className='mt-10 hover:shadow-xl'>
+            <Button className='mt-10'>
               <Link href='/'>Tiếp tục mua sắm</Link>
             </Button>
-            <Button className='border-mainColor1-100 text-mainColor1-800 hover:bg-mainColor1-800 mt-10 border bg-white hover:text-white hover:shadow-xl'>
+            <Button className='border-mainColor1-100 text-mainColor1-800 hover:bg-mainColor1-800 mt-10 border bg-paper hover:text-white'>
               <Link href='/user/orders'>Xem đơn hàng</Link>
             </Button>
           </div>
@@ -58,7 +58,7 @@ export default function Completion() {
               <div className='text-mainColor1-800 mb-2 text-xl font-semibold'>
                 Đơn hàng {index + 1}
               </div>
-              <div className='mb-4 rounded-md border border-b-[#ddd] p-4 shadow-md'>
+              <div className='mb-4 rounded-panel border border-rule p-4'>
                 <div className='text-md text-mainColor1-800 font-medium'>
                   Danh sách sản phẩm
                 </div>
@@ -88,7 +88,7 @@ export default function Completion() {
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
-                        <p className='mb-0.5 line-clamp-1 text-xs text-gray-400'>
+                        <p className='mb-0.5 line-clamp-1 text-xs text-muted-ink'>
                           Loại: {product_variant.name}
                         </p>
                         <div className='flex flex-col lg:flex-row lg:items-center lg:gap-4'>
@@ -105,7 +105,7 @@ export default function Completion() {
                   )
                 )}
               </div>
-              <div className='rounded-md border border-b-[#ddd] p-4 shadow-md'>
+              <div className='rounded-panel border border-rule p-4'>
                 <div className='text-md text-mainColor1-800 font-medium'>
                   Tóm tắt đơn hàng
                 </div>

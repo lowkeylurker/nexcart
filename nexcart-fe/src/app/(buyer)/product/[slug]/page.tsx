@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { dehydrate } from '@tanstack/react-query'
-import { Metadata } from 'next'
+import type { Metadata } from 'next'
 
 import {
   getProductDetailsApi,
   getProductsApi
 } from '@/features/product/product.service'
 import { productKeys } from '@/features/product/queries'
+import { HttpError } from '@/lib/http'
 import { createQueryClient } from '@/lib/react-query'
 import { HydrateClient } from '@/providers/HydrateClient'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
@@ -14,16 +15,18 @@ import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 import ProductDetailClient from './product-detail-client'
 
 // Generate dynamic metadata for SEO
-export async function generateMetadata({ params }: any): Promise<Metadata> {
-  const awaitParams = await params
-  const productSlug = awaitParams.slug
-  const product = await getProductDetailsApi(String(productSlug))
+export async function generateMetadata({
+  params
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const product = await getProductDetailsApi(slug).catch((error: unknown) => {
+    if (error instanceof HttpError && error.status === 404) return null
+    throw error
+  })
 
-  if (!product) {
-    return {
-      title: 'Sản phẩm không tìm thấy'
-    }
-  }
+  if (!product) return { title: 'Không tìm thấy sản phẩm' }
 
   const averagePrice = Math.ceil(
     product.product_variants.reduce((sum, pv) => sum + pv.price, 0) /

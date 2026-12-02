@@ -69,7 +69,7 @@ export default function Confirmation() {
 
   return (
     <>
-      <div className='my-6 rounded-md border border-b-[#ddd] p-4'>
+      <div className='my-6 rounded-panel border border-rule p-4'>
         <div className='text-mainColor1-600 mb-1 text-lg font-medium'>
           Xác nhận thông tin
         </div>
@@ -80,21 +80,21 @@ export default function Confirmation() {
           Nếu thông tin đơn hàng đã trùng khớp, hãy bấm &quot;Đặt hàng&quot;!
         </p>
         <div className='mx-20 mb-2 flex items-center justify-between'>
-          <span className='text-sm text-gray-400'>Tên người nhận hàng:</span>
+          <span className='text-sm text-muted-ink'>Tên người nhận hàng:</span>
           <span className='font-semibold'>
             {checkoutInfo?.information?.name}
           </span>
         </div>
 
         <div className='mx-20 mb-2 flex items-center justify-between'>
-          <span className='text-sm text-gray-400'>Địa chỉ nhận hàng:</span>
+          <span className='text-sm text-muted-ink'>Địa chỉ nhận hàng:</span>
           <span className='font-medium'>
             {checkoutInfo?.information?.buyerAddress.shortAddress}
           </span>
         </div>
 
         <div className='mx-20 mb-4 flex items-center justify-between'>
-          <span className='text-sm text-gray-400'>Số điện thoại liên hệ:</span>
+          <span className='text-sm text-muted-ink'>Số điện thoại liên hệ:</span>
           <span className='font-medium'>
             {checkoutInfo?.information?.phone}
           </span>
@@ -109,7 +109,7 @@ export default function Confirmation() {
             <div className='grid grid-cols-12 gap-10'>
               <div className='col-span-9'>
                 <div className='mx-20 mt-4 mb-2 flex items-center justify-between'>
-                  <span className='text-sm text-gray-400'>
+                  <span className='text-sm text-muted-ink'>
                     Dịch vụ vận chuyển:
                   </span>
                   <div className='text-mainColor1-600 flex items-center gap-4 font-semibold'>
@@ -132,7 +132,7 @@ export default function Confirmation() {
                 </div>
 
                 <div className='mx-20 mb-8 flex items-center justify-between'>
-                  <span className='text-sm text-gray-400'>
+                  <span className='text-sm text-muted-ink'>
                     Phương thức thanh toán:
                   </span>
                   <span className='text-mainColor1-600 font-semibold'>
@@ -140,7 +140,7 @@ export default function Confirmation() {
                   </span>
                 </div>
 
-                <div className='mb-4 rounded-md border border-b-[#ddd] p-4 shadow-md'>
+                <div className='mb-4 rounded-panel border border-rule p-4'>
                   <div className='text-md text-mainColor1-800 font-medium'>
                     Danh sách sản phẩm
                   </div>
@@ -171,7 +171,7 @@ export default function Confirmation() {
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
-                            <p className='mb-0.5 line-clamp-1 text-sm text-gray-400'>
+                            <p className='mb-0.5 line-clamp-1 text-sm text-muted-ink'>
                               Loại: {product_variant.name}
                             </p>
                           </div>
@@ -191,7 +191,7 @@ export default function Confirmation() {
                 </div>
               </div>
               <div className='col-span-3'>
-                <div className='rounded-md border border-b-[#ddd] p-4 shadow-md'>
+                <div className='rounded-panel border border-rule p-4'>
                   <div className='text-md text-mainColor1-800 font-medium'>
                     Chi tiết
                   </div>
@@ -258,7 +258,7 @@ export default function Confirmation() {
       <div className='grid grid-cols-1 gap-5'>
         <Button
           type='submit'
-          className='text-mainColor1-600 border-mainColor1-600 text-md rounded-lg border bg-white font-semibold hover:bg-white hover:drop-shadow-xl'
+          className='text-mainColor1-600 border-mainColor1-600 text-md border bg-paper font-semibold hover:bg-paper-2'
           onClick={() => router.back()}
         >
           Quay lại
@@ -266,7 +266,7 @@ export default function Confirmation() {
       </div>
 
       <Button
-        className='bg-mainColor1-600 hover:bg-mainColor1-800 mt-6 w-full rounded-xl py-6 text-xl text-white transition-all hover:duration-300 hover:ease-in-out'
+        className='bg-mainColor1-600 hover:bg-mainColor1-800 mt-6 w-full rounded-control py-6 text-xl text-paper transition-colors'
         onClick={handleCheckout}
       >
         Đặt hàng

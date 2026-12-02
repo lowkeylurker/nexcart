@@ -3,7 +3,11 @@ import { Brand } from '@/types/entities/brand'
 
 export const BRAND_API_PREFIX = '/brands'
 
-export const getBrandsApi = async () => {
-  const response = await http.get<Brand[]>(BRAND_API_PREFIX)
+export const getBrandsApi = async (categoryId?: number) => {
+  const path =
+    categoryId === undefined
+      ? BRAND_API_PREFIX
+      : `${BRAND_API_PREFIX}?categoryId=${categoryId}`
+  const response = await http.get<Brand[]>(path)
   return response.data
 }

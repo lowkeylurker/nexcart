@@ -40,7 +40,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
   const { data: product } = useProductDetailsQuery(slug)
   const { data: recommendedData } = useProductsQuery()
 
-  const averagePrice = product
+  const averagePrice = product?.product_variants.length
     ? Math.ceil(
         product.product_variants.reduce((sum, pv) => sum + pv.price, 0) /
           product.product_variants.length
@@ -72,9 +72,9 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
           <ReviewProvider>
             <div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
               <div className='lg:col-span-1'>
-                <Card className='border-rule bg-paper sticky top-28 rounded-[4px] border'>
+                <Card className='border-rule bg-paper border lg:sticky lg:top-[calc(var(--buyer-header-height)+1rem)]'>
                   <CardContent className='p-4'>
-                    <div className='border-rule bg-paper-2 overflow-hidden rounded-[4px] border'>
+                    <div className='border-rule bg-paper-2 overflow-hidden rounded-control border'>
                       <Image
                         width={400}
                         height={400}
@@ -91,7 +91,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                             height={64}
                             src={variant.image_url || DEFAULT_IMAGE_URL}
                             alt={variant.name}
-                            className='border-rule hover:border-ink h-16 w-16 cursor-pointer rounded-[4px] border object-cover transition-colors duration-150'
+                            className='border-rule hover:border-ink h-16 w-16 cursor-pointer rounded-control border object-cover transition-colors duration-150'
                           />
                         </div>
                       ))}
@@ -101,10 +101,10 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
               </div>
 
               <div className='space-y-6 lg:col-span-2'>
-                <Card className='border-rule bg-paper rounded-[4px] border'>
+                <Card className='border-rule bg-paper border'>
                   <CardContent className='p-6'>
-                    <span className='bg-signal text-ink font-mono-spec mb-3 inline-flex items-center rounded-[4px] px-2.5 py-1 text-xs font-medium'>
-                      Còn hàng chính hãng
+                    <span className='bg-signal text-accent-ink font-mono-spec mb-3 inline-flex items-center rounded-control px-2.5 py-1 text-xs font-medium'>
+                      {product?.product_variants.some((variant) => (variant.stock ?? 0) > 0) ? 'Còn hàng' : 'Hết hàng'}
                     </span>
                     <h1 className='font-display-sport text-ink text-3xl sm:text-4xl'>
                       {product?.name}
@@ -125,11 +125,13 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                   </CardContent>
                 </Card>
 
+                {product && <QuantityHandling product={product} />}
+
                 {/* Single-Shop Store Assurance */}
-                <Card className='border-rule bg-paper-2 rounded-[4px] border'>
+                <Card className='border-rule bg-paper-2 border'>
                   <CardContent className='flex flex-wrap items-center justify-between gap-4 p-5'>
                     <div className='flex items-center gap-3'>
-                      <div className='bg-ink text-signal flex h-10 w-10 items-center justify-center rounded-[4px]'>
+                      <div className='bg-chrome text-signal flex h-10 w-10 items-center justify-center rounded-control'>
                         <ShieldCheck className='h-5 w-5' />
                       </div>
                       <div>
@@ -163,7 +165,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                   </CardContent>
                 </Card>
 
-                <Card className='border-rule bg-paper rounded-[4px] border'>
+                <Card className='border-rule bg-paper border'>
                   <CardContent className='p-6'>
                     <h3 className='font-display-sport text-ink mb-3 text-xl'>
                       Thông tin vận chuyển
@@ -176,7 +178,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                   </CardContent>
                 </Card>
 
-                <Card className='border-rule bg-paper rounded-[4px] border'>
+                <Card className='border-rule bg-paper border'>
                   <CardContent className='p-6'>
                     <h3 className='font-display-sport text-ink mb-4 text-xl'>
                       Thông số kỹ thuật
@@ -202,7 +204,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                   </CardContent>
                 </Card>
 
-                <Card className='border-rule bg-paper rounded-[4px] border'>
+                <Card className='border-rule bg-paper border'>
                   <CardContent className='p-6'>
                     <h3 className='font-display-sport text-ink mb-4 text-xl'>
                       Mô tả sản phẩm
@@ -220,7 +222,6 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
               </div>
             </div>
 
-            {product && <QuantityHandling product={product} />}
           </ReviewProvider>
         </VariantHandlingProvider>
 

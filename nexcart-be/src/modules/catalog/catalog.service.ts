@@ -37,6 +37,7 @@ export interface ProductListDto {
   variantCount: number
   stock: number
   variants: ProductVariantSummaryDto[]
+  specifications?: { field: string; content: string }[]
 }
 
 export interface CatalogFilterOptionDto {
@@ -74,6 +75,7 @@ export interface ListProductsInput {
   maxPrice?: number
   rating?: number
   sort?: ProductSortOption
+  includeSpecifications?: boolean
 }
 
 export interface ProductVariantDto {
@@ -297,7 +299,25 @@ export class CatalogService {
     const allSkus = pagedEntries.flatMap((entry) =>
       entry.raw.productVariants.map((v) => v.sku)
     )
-    const inventoryMap = await this.buildVariantStockMap(allSkus)
+    const [inventoryMap, specifications] = await Promise.all([
+      this.buildVariantStockMap(allSkus),
+      input.includeSpecifications && pagedEntries.length > 0
+        ? this.prisma.productSpecification.findMany({
+            where: { productId: { in: pagedEntries.map(({ raw }) => raw.id) } },
+            select: { productId: true, field: true, content: true },
+            orderBy: { id: 'asc' }
+          })
+        : []
+    ])
+    const specsByProduct = new Map<
+      number,
+      NonNullable<ProductListDto['specifications']>
+    >()
+    for (const { productId, field, content } of specifications) {
+      const existing = specsByProduct.get(productId)
+      if (existing) existing.push({ field, content })
+      else specsByProduct.set(productId, [{ field, content }])
+    }
 
     const productDtos: ProductListDto[] = pagedEntries.map(
       ({ raw: p, effectivePrice }) => {
@@ -337,7 +357,10 @@ export class CatalogService {
           brandName: p.brand.name,
           variantCount: variants.length,
           stock: totalStock,
-          variants
+          variants,
+          ...(input.includeSpecifications
+            ? { specifications: specsByProduct.get(p.id) ?? [] }
+            : {})
         }
       }
     )

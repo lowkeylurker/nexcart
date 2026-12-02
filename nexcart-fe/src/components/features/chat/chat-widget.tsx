@@ -70,15 +70,15 @@ export function ChatWidget({ className }: ChatWidgetProps) {
     : false
 
   return (
-    <div className={cn('fixed right-4 bottom-20 z-50', className)}>
+    <div className={cn('pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-end', className)}>
       {isWidgetOpen && (
         <div
           className={cn(
-            'bg-background mb-4 flex flex-col overflow-hidden rounded-lg border shadow-lg transition-all',
-            isMinimized ? 'h-14 w-[320px]' : 'h-[480px] w-[360px]'
+            'bg-background pointer-events-auto mb-4 flex w-full max-w-[23rem] flex-col overflow-hidden rounded-panel border shadow-overlay',
+            isMinimized ? 'h-14' : 'h-[min(480px,65svh)]'
           )}
         >
-          <div className='bg-ink text-paper flex items-center justify-between border-b px-4 py-3'>
+          <div className='bg-chrome text-on-chrome flex items-center justify-between border-b px-4 py-3'>
             <h3 className='font-display-sport text-base tracking-wide'>
               {activeConversation
                 ? 'Chat với NexCart Badminton'
@@ -89,7 +89,7 @@ export function ChatWidget({ className }: ChatWidgetProps) {
                 variant='ghost'
                 size='icon'
                 onClick={minimizeWidget}
-                className='text-paper hover:bg-paper/20 h-7 w-7'
+                className='text-on-chrome hover:bg-on-chrome/20 hover:text-on-chrome h-7 w-7'
               >
                 {isMinimized ? (
                   <Maximize2 className='h-4 w-4' />
@@ -104,7 +104,7 @@ export function ChatWidget({ className }: ChatWidgetProps) {
                   closeWidget()
                   setActiveConversation(null)
                 }}
-                className='text-paper hover:bg-paper/20 h-7 w-7'
+                className='text-on-chrome hover:bg-on-chrome/20 hover:text-on-chrome h-7 w-7'
               >
                 <X className='h-4 w-4' />
               </Button>
@@ -168,7 +168,7 @@ export function ChatWidget({ className }: ChatWidgetProps) {
         onClick={() => (isWidgetOpen ? toggleWidget() : openWidget())}
         size='icon'
         title='Chat trực tiếp với cửa hàng'
-        className='bg-ink text-signal hover:bg-ink/90 relative h-14 w-14 rounded-full shadow-lg'
+        className='bg-chrome text-signal hover:bg-chrome/90 pointer-events-auto relative h-14 w-14 rounded-full shadow-overlay'
       >
         {isWidgetOpen ? (
           <X className='h-6 w-6' />

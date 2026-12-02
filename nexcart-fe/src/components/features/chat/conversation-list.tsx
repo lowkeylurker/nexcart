@@ -28,7 +28,7 @@ export function ConversationList({
     return (
       <div className='space-y-2 p-2'>
         {[1, 2, 3].map((i) => (
-          <div key={i} className='flex animate-pulse items-center gap-3 p-3'>
+          <div key={i} className='flex items-center gap-3 p-3'>
             <div className='bg-muted h-12 w-12 rounded-full' />
             <div className='flex-1 space-y-2'>
               <div className='bg-muted h-4 w-24 rounded' />
@@ -139,7 +139,7 @@ export function SellerConversationList({
     return (
       <div className='space-y-2 p-2'>
         {[1, 2, 3].map((i) => (
-          <div key={i} className='flex animate-pulse items-center gap-3 p-3'>
+          <div key={i} className='flex items-center gap-3 p-3'>
             <div className='bg-muted h-12 w-12 rounded-full' />
             <div className='flex-1 space-y-2'>
               <div className='bg-muted h-4 w-24 rounded' />

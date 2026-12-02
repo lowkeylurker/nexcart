@@ -57,25 +57,25 @@ export default function FAQPage() {
   return (
     <>
       {/* Hero Section */}
-      <section className='from-primary/90 via-primary bg-gradient-to-br to-violet-600 py-16 text-white'>
+      <section className='bg-chrome text-on-chrome py-16'>
         <Container>
           <div className='mx-auto max-w-2xl text-center'>
             <h1 className='mb-4 text-3xl font-bold md:text-4xl'>
               Chúng tôi có thể giúp gì cho bạn?
             </h1>
-            <p className='mb-8 text-white/80'>
+            <p className='mb-8 text-on-chrome/80'>
               Tìm câu trả lời cho các câu hỏi thường gặp về NexCart
             </p>
 
             {/* Search Bar */}
             <div className='relative'>
-              <Search className='absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-gray-400' />
+              <Search className='absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-muted-ink' />
               <Input
                 type='text'
                 placeholder='Tìm kiếm câu hỏi...'
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className='h-14 bg-white pl-12 text-gray-900 placeholder:text-gray-400'
+                className='h-14 bg-paper pl-12 text-ink placeholder:text-muted-ink'
               />
             </div>
           </div>
@@ -83,7 +83,7 @@ export default function FAQPage() {
       </section>
 
       {/* Category Filter */}
-      <section className='border-b bg-white py-4 dark:bg-gray-900'>
+      <section className='border-b bg-paper py-4'>
         <Container>
           <div className='flex flex-wrap justify-center gap-2'>
             <Badge
@@ -112,7 +112,7 @@ export default function FAQPage() {
         <Container>
           {filteredFAQs.length === 0 ? (
             <div className='py-12 text-center'>
-              <p className='text-gray-500'>
+              <p className='text-muted-ink'>
                 Không tìm thấy câu hỏi phù hợp. Vui lòng thử tìm kiếm với từ
                 khóa khác.
               </p>
@@ -124,7 +124,7 @@ export default function FAQPage() {
                 (category) =>
                   groupedFAQs[category].length > 0 && (
                     <div key={category}>
-                      <h2 className='mb-4 text-xl font-semibold text-gray-900 dark:text-white'>
+                      <h2 className='mb-4 text-xl font-semibold text-ink'>
                         {FAQ_CATEGORIES[category]}
                       </h2>
                       <Accordion
@@ -136,12 +136,12 @@ export default function FAQPage() {
                           <AccordionItem
                             key={item.id}
                             value={item.id}
-                            className='rounded-lg border bg-white px-4 dark:bg-gray-800'
+                            className='rounded-lg border bg-paper px-4'
                           >
                             <AccordionTrigger className='text-left hover:no-underline'>
                               {item.question}
                             </AccordionTrigger>
-                            <AccordionContent className='text-gray-600 dark:text-gray-300'>
+                            <AccordionContent className='text-muted-ink'>
                               {item.answer}
                             </AccordionContent>
                           </AccordionItem>
@@ -158,12 +158,12 @@ export default function FAQPage() {
                 <AccordionItem
                   key={item.id}
                   value={item.id}
-                  className='rounded-lg border bg-white px-4 dark:bg-gray-800'
+                  className='rounded-lg border bg-paper px-4'
                 >
                   <AccordionTrigger className='text-left hover:no-underline'>
                     {item.question}
                   </AccordionTrigger>
-                  <AccordionContent className='text-gray-600 dark:text-gray-300'>
+                  <AccordionContent className='text-muted-ink'>
                     {item.answer}
                   </AccordionContent>
                 </AccordionItem>
@@ -174,25 +174,25 @@ export default function FAQPage() {
       </section>
 
       {/* Contact CTA */}
-      <section className='bg-gray-100 py-12 dark:bg-gray-900'>
+      <section className='bg-paper-2 py-12'>
         <Container>
           <div className='text-center'>
-            <h2 className='mb-2 text-xl font-semibold text-gray-900 dark:text-white'>
+            <h2 className='mb-2 text-xl font-semibold text-ink'>
               Vẫn chưa tìm thấy câu trả lời?
             </h2>
-            <p className='mb-4 text-gray-600 dark:text-gray-300'>
+            <p className='mb-4 text-muted-ink'>
               Liên hệ với đội ngũ hỗ trợ của chúng tôi
             </p>
             <div className='flex flex-wrap justify-center gap-4'>
               <a
                 href='mailto:support@nexcart.vn'
-                className='bg-primary hover:bg-primary/90 rounded-lg px-6 py-2 text-white transition-colors'
+                className='bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg px-6 py-2 transition-colors'
               >
                 Email hỗ trợ
               </a>
               <a
                 href='tel:1900123456'
-                className='rounded-lg border border-gray-300 px-6 py-2 text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800'
+                className='rounded-lg border border-rule px-6 py-2 text-muted-ink transition-colors hover:bg-paper-2'
               >
                 Hotline: 1900 xxxx xx
               </a>

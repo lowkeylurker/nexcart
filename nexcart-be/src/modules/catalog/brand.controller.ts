@@ -6,9 +6,18 @@ import {
   Param,
   ParseIntPipe,
   Post,
-  Put
+  Put,
+  Query
 } from '@nestjs/common'
-import { IsNotEmpty, IsString } from 'class-validator'
+import { Type } from 'class-transformer'
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min
+} from 'class-validator'
 
 import { BrandService } from './brand.service'
 
@@ -26,14 +35,23 @@ class UpsertBrandDto {
   slug: string
 }
 
+class ListBrandsQuery {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  categoryId?: number
+}
+
 @Controller('brands')
 export class BrandController {
   constructor(private readonly brandService: BrandService) {}
 
   @Public()
   @Get()
-  async listBrands() {
-    return this.brandService.listBrands()
+  async listBrands(@Query() query: ListBrandsQuery) {
+    return this.brandService.listBrands(query.categoryId)
   }
 
   @Post()

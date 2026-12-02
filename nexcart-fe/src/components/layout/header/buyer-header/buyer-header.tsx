@@ -70,18 +70,19 @@ export default function BuyerHeader() {
     <>
       <header className='bg-paper border-ink fixed top-0 left-0 z-50 w-full border-b-2'>
         <Container>
-          <div className='flex h-16 items-center justify-between gap-4'>
+          <div className='flex h-16 items-center justify-between gap-2 sm:gap-4'>
             <button
               type='button'
               onClick={navigateToHome}
+              aria-label='NexCart Badminton — Trang chủ'
               className='flex shrink-0 cursor-pointer items-center gap-2.5 text-left'
             >
-              <span className='bg-signal text-ink font-display-sport inline-flex h-8 w-8 items-center justify-center rounded-[4px] text-lg'>
+              <span className='bg-signal text-accent-ink font-display-sport inline-flex h-8 w-8 items-center justify-center rounded-control text-lg'>
                 NC
               </span>
-              <span className='flex flex-col leading-none'>
+              <span className='hidden flex-col leading-none sm:flex'>
                 <span className='font-display-sport text-ink text-xl tracking-tight'>
-                  NEXCART
+                  NexCart
                 </span>
                 <span className='text-muted-ink text-xs leading-none'>
                   Badminton Shop
@@ -89,10 +90,10 @@ export default function BuyerHeader() {
               </span>
             </button>
 
-            <div className='max-w-xl flex-1'>
+            <div className='max-w-xl min-w-0 flex-1'>
               <form onSubmit={handleSearchSubmit} className='relative w-full'>
                 <Input
-                  className='bg-paper-2 border-rule text-ink placeholder:text-muted-ink focus:bg-paper h-10 w-full rounded-[4px] ps-9 pe-10 text-sm'
+                  className='bg-paper-2 border-rule text-ink placeholder:text-muted-ink focus:bg-paper h-10 w-full rounded-control ps-9 pe-10 text-sm'
                   placeholder='Tìm vợt, giày, cước đan...'
                   onFocus={handleSearchFocus}
                   onBlur={handleSearchBlur}
@@ -103,7 +104,7 @@ export default function BuyerHeader() {
                   <SearchIcon size={16} />
                 </div>
                 <button
-                  className='text-ink hover:text-accent-deep absolute inset-y-0 end-0 flex h-full w-9 cursor-pointer items-center justify-center rounded-e-[4px] transition-colors outline-none'
+                  className='text-ink hover:text-accent-deep absolute inset-y-0 end-0 flex h-full w-9 cursor-pointer items-center justify-center rounded-e-control transition-colors outline-none'
                   aria-label='Tìm kiếm sản phẩm'
                   type='submit'
                 >
@@ -112,17 +113,17 @@ export default function BuyerHeader() {
               </form>
             </div>
 
-            <div className='flex shrink-0 items-center gap-5'>
+            <div className='flex shrink-0 items-center gap-2 sm:gap-5'>
               <Notification />
 
               <button
                 type='button'
                 onClick={openCartDrawer}
                 aria-label='Mở giỏ hàng'
-                className='border-rule bg-paper-2 hover:border-ink relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-[4px] border px-3 text-sm font-medium transition-colors'
+                className='border-rule bg-paper-2 hover:border-ink relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border px-2 text-sm font-medium transition-colors sm:px-3'
               >
                 <LuShoppingCart className='text-ink text-base' />
-                <span className='font-mono-spec bg-signal text-ink rounded-[4px] px-1.5 py-0.5 text-xs font-medium'>
+                <span className='font-mono-spec bg-signal text-accent-ink rounded-control px-1.5 py-0.5 text-xs font-medium'>
                   {cartItemCount}
                 </span>
               </button>
@@ -138,12 +139,12 @@ export default function BuyerHeader() {
                   onLogout={handleLogout}
                 />
               ) : (
-                <Link href='/sign-in'>
-                  <Button variant='outline' size='sm'>
+                <Button asChild variant='outline' size='sm'>
+                  <Link href='/sign-in' aria-label='Đăng nhập'>
                     <LogInIcon className='h-4 w-4' />
-                    Đăng nhập
-                  </Button>
-                </Link>
+                    <span className='hidden sm:inline'>Đăng nhập</span>
+                  </Link>
+                </Button>
               )}
             </div>
           </div>
@@ -192,13 +193,13 @@ function UserMenu({
       <DropdownMenuTrigger asChild>
         <button
           type='button'
-          className='hover:bg-paper-2 flex cursor-pointer items-center gap-2.5 rounded-[4px] px-2 py-1 text-left transition-colors'
+          className='hover:bg-paper-2 flex cursor-pointer items-center gap-2.5 rounded-control px-2 py-1 text-left transition-colors'
         >
-          <Avatar className='h-8 w-8 rounded-[4px]'>
+          <Avatar className='h-8 w-8 rounded-control'>
             <AvatarImage
               src={currentUser?.avatar || clerkUser?.imageUrl || undefined}
             />
-            <AvatarFallback className='bg-ink text-paper rounded-[4px] text-xs font-semibold'>
+            <AvatarFallback className='bg-chrome text-on-chrome rounded-control text-xs font-semibold'>
               NC
             </AvatarFallback>
           </Avatar>
@@ -210,7 +211,7 @@ function UserMenu({
           </div>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className='w-44 rounded-[4px]'>
+      <DropdownMenuContent className='w-44 rounded-control'>
         <DropdownMenuLabel>Tài khoản của tôi</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
@@ -274,7 +275,7 @@ function SearchOverlay({
   return (
     <>
       <div className='bg-ink/60 fixed inset-0 top-[104px] z-40' />
-      <div className='border-ink bg-paper fixed top-16 left-1/2 z-[51] max-h-80 w-[min(92vw,36rem)] -translate-x-1/2 overflow-y-auto rounded-[4px] border p-2 text-sm'>
+      <div className='border-ink bg-paper fixed top-16 left-1/2 z-[51] max-h-80 w-[min(92vw,36rem)] -translate-x-1/2 overflow-y-auto rounded-control border p-2 text-sm'>
         {isSearching && (
           <div className='text-muted-ink px-3 py-4 text-center'>
             Đang tìm kiếm...
@@ -284,17 +285,15 @@ function SearchOverlay({
           ? products.map((prod) => (
               <div
                 key={prod.id}
-                className='hover:bg-paper-2 flex cursor-pointer items-center gap-3 rounded-[4px] px-3 py-2 transition-colors'
-                onMouseDown={() =>
-                  onProductClick(prod.slug || String(prod.id))
-                }
+                className='hover:bg-paper-2 flex cursor-pointer items-center gap-3 rounded-control px-3 py-2 transition-colors'
+                onMouseDown={() => onProductClick(prod.slug || String(prod.id))}
               >
                 <Image
                   src={prod.thumbnail_url || DEFAULT_IMAGE_URL}
                   alt={prod.name || ''}
                   width={40}
                   height={40}
-                  className='border-rule h-10 w-10 rounded-[4px] border object-cover'
+                  className='border-rule h-10 w-10 rounded-control border object-cover'
                 />
                 <span className='text-ink font-medium'>{prod.name}</span>
               </div>

@@ -138,14 +138,14 @@ export default function CreditForm() {
         <div className='grid grid-cols-2 gap-5'>
           <Button
             type='button'
-            className='text-mainColor1-600 border-mainColor1-600 text-md rounded-lg border bg-white font-semibold hover:bg-white hover:drop-shadow-xl'
+            className='text-mainColor1-600 border-mainColor1-600 text-md border bg-paper font-semibold hover:bg-paper-2'
             onClick={handleBack}
           >
             Quay lại
           </Button>
           <Button
             type='submit'
-            className='bg-mainColor1-600 hover:bg-mainColor1-800 text-md rounded-lg font-semibold text-white hover:drop-shadow-xl'
+            className='bg-mainColor1-600 hover:bg-mainColor1-800 text-md font-semibold text-paper'
           >
             Tiếp tục
           </Button>

@@ -1,8 +1,6 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import React from 'react'
 import { SubmitHandler, useForm } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
@@ -14,7 +12,6 @@ import {
   FormLabel
 } from '@/components/ui/form'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Ratings } from '@/components/ui/ratings'
 import {
   Select,
   SelectContent,
@@ -24,6 +21,22 @@ import {
 } from '@/components/ui/select'
 import { Brand } from '@/types/entities/brand'
 import { Category } from '@/types/entities/category'
+
+const priceOptions = [
+  { value: 'all', label: 'Mọi mức giá' },
+  { value: '1', label: 'Dưới 500 nghìn' },
+  { value: '500', label: '500 nghìn – 1 triệu' },
+  { value: '1000', label: '1 – 5 triệu' },
+  { value: '5000', label: '5 – 10 triệu' },
+  { value: '10000', label: 'Từ 10 triệu' }
+]
+
+const ratingOptions = [
+  { value: 'all', label: 'Mọi mức đánh giá' },
+  { value: '5', label: '5 sao' },
+  { value: '4', label: 'Từ 4 sao' },
+  { value: '3', label: 'Từ 3 sao' }
+]
 
 interface FilterFormData {
   filterByRate: string
@@ -45,31 +58,39 @@ export type SearchObjectType = {
 interface ProductFilterFormPropTypes {
   categories: Category[]
   brands: Brand[]
+  lockCategory?: boolean
 }
 export default function ProductFilterForm({
   categories,
-  brands
+  brands,
+  lockCategory = false
 }: ProductFilterFormPropTypes) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const minPriceParam = searchParams.get('minPrice')
+  const maxPriceParam = searchParams.get('maxPrice')
 
   const initialPriceFilter = () => {
-    const min = searchParams.get('minPrice')
-    const max = searchParams.get('maxPrice')
+    const min = minPriceParam
+    const max = maxPriceParam
     if (min === '0' && max === '500000') return '1'
     if (min === '500000' && max === '1000000') return '500'
     if (min === '1000000' && max === '5000000') return '1000'
     if (min === '5000000' && max === '10000000') return '5000'
-    if (min === '10000000') return '10000'
+    if (min === '10000000' && (!lockCategory || max === '1000000000')) {
+      return '10000'
+    }
+    if (lockCategory && (min || max)) return 'custom'
     return 'all'
   }
+  const priceFilter = initialPriceFilter()
 
   const form = useForm<FilterFormData>({
     defaultValues: {
       filterByRate: searchParams.get('rating') || 'all',
-      filterByPrice: initialPriceFilter(),
-      filterByCategory: searchParams.get('categoryId') || '',
-      filterByBrand: searchParams.get('brandId') || ''
+      filterByPrice: priceFilter,
+      filterByCategory: searchParams.get('categoryId') || 'all',
+      filterByBrand: searchParams.get('brandId') || 'all'
     }
   })
 
@@ -112,15 +133,18 @@ export default function ProductFilterForm({
     if (data.filterByRate && data.filterByRate !== 'all') {
       searchObject.rating = data.filterByRate
     }
-    if (data.filterByPrice && data.filterByPrice !== 'all') {
+    if (data.filterByPrice === 'custom') {
+      if (minPriceParam) searchObject.minPrice = minPriceParam
+      if (maxPriceParam) searchObject.maxPrice = maxPriceParam
+    } else if (data.filterByPrice && data.filterByPrice !== 'all') {
       const { minPrice, maxPrice } = getPriceRange(data.filterByPrice)
       searchObject.minPrice = String(minPrice)
       searchObject.maxPrice = String(maxPrice)
     }
-    if (data.filterByCategory) {
+    if (!lockCategory && data.filterByCategory !== 'all') {
       searchObject.categoryId = data.filterByCategory
     }
-    if (data.filterByBrand) {
+    if (data.filterByBrand !== 'all') {
       searchObject.brandId = data.filterByBrand
     }
 
@@ -131,186 +155,109 @@ export default function ProductFilterForm({
     router.push(searchPath ? `?${searchPath}` : '?')
   }
 
+  const radioSections = [
+    {
+      name: 'filterByPrice',
+      label: 'Khoảng giá (₫)',
+      options:
+        priceFilter === 'custom'
+          ? [{ value: 'custom', label: 'Giá từ liên kết' }, ...priceOptions]
+          : priceOptions
+    },
+    {
+      name: 'filterByRate',
+      label: 'Đánh giá',
+      options: ratingOptions
+    }
+  ] as const
+
+  const selectSections = [
+    ...(!lockCategory
+      ? [
+          {
+            name: 'filterByCategory' as const,
+            label: 'Danh mục',
+            allLabel: 'Tất cả danh mục',
+            options: categories
+          }
+        ]
+      : []),
+    {
+      name: 'filterByBrand' as const,
+      label: 'Thương hiệu',
+      allLabel: 'Tất cả thương hiệu',
+      options: brands
+    }
+  ]
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleFilter)} className='space-y-6'>
-        <FormField
-          control={form.control}
-          name='filterByRate'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className='text-base'>Số sao đánh giá</FormLabel>
-              <FormControl>
+      <form onSubmit={form.handleSubmit(handleFilter)} className='space-y-4'>
+        {selectSections.map(({ name, label, allLabel, options }) => (
+          <FormField
+            key={name}
+            control={form.control}
+            name={name}
+            render={({ field }) => (
+              <FormItem className='grid-cols-[minmax(0,1fr)] gap-1.5'>
+                <FormLabel className='text-sm font-semibold'>{label}</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger className='dark:bg-paper w-full min-w-0 rounded-control bg-paper *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate'>
+                      <SelectValue placeholder={allLabel} />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent className='max-w-[min(22rem,calc(100dvw-1.5rem))] font-sans'>
+                    <SelectItem value='all'>{allLabel}</SelectItem>
+                    {options.map(({ id, name }) => (
+                      <SelectItem
+                        key={id}
+                        value={String(id)}
+                        className='wrap-anywhere'
+                      >
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormItem>
+            )}
+          />
+        ))}
+
+        {radioSections.map(({ name, label, options }) => (
+          <FormField
+            key={name}
+            control={form.control}
+            name={name}
+            render={({ field }) => (
+              <fieldset className='border-rule min-w-0 border-b pb-3'>
+                <legend className='mb-1.5 text-sm font-semibold'>
+                  {label}
+                </legend>
                 <RadioGroup
+                  aria-label={label}
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  className='flex flex-col gap-2'
+                  value={field.value}
+                  className='gap-0.5'
                 >
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'all'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='cursor-pointer font-normal'>
-                      Tất cả
-                    </FormLabel>
-                  </FormItem>
-
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'5'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='flex cursor-pointer items-center gap-1.5 font-normal'>
-                      <Ratings rating={5} variant='yellow' size={13} />
-                      <span>từ 5 sao</span>
-                    </FormLabel>
-                  </FormItem>
-
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'4'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='flex cursor-pointer items-center gap-1.5 font-normal'>
-                      <Ratings rating={4} variant='yellow' size={13} />
-                      <span>từ 4 sao</span>
-                    </FormLabel>
-                  </FormItem>
-
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'3'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='flex cursor-pointer items-center gap-1.5 font-normal'>
-                      <Ratings rating={3} variant='yellow' size={13} />
-                      <span>từ 3 sao</span>
-                    </FormLabel>
-                  </FormItem>
-                </RadioGroup>
-              </FormControl>
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name='filterByPrice'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className='text-base'>Khoảng giá</FormLabel>
-              <FormControl>
-                <RadioGroup
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  className='flex flex-col gap-2'
-                >
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'all'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='cursor-pointer font-normal'>
-                      Tất cả
-                    </FormLabel>
-                  </FormItem>
-
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'1'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='cursor-pointer font-normal'>
-                      {'< 500.000đ'}
-                    </FormLabel>
-                  </FormItem>
-
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'500'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='cursor-pointer font-normal'>
-                      500.000đ - 1.000.000đ
-                    </FormLabel>
-                  </FormItem>
-
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'1000'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='cursor-pointer font-normal'>
-                      1.000.000đ - 5.000.000đ
-                    </FormLabel>
-                  </FormItem>
-
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'5000'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='cursor-pointer font-normal'>
-                      5.000.000đ - 10.000.000đ
-                    </FormLabel>
-                  </FormItem>
-
-                  <FormItem className='flex cursor-pointer items-center space-y-0 space-x-3 rounded-md px-4'>
-                    <FormControl>
-                      <RadioGroupItem value={'10000'} className='bg-white' />
-                    </FormControl>
-                    <FormLabel className='cursor-pointer font-normal'>
-                      {'> 10.000.000đ'}
-                    </FormLabel>
-                  </FormItem>
-                </RadioGroup>
-              </FormControl>
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name='filterByCategory'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Danh mục sản phẩm</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder='Chọn danh mục sản phẩm' />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {categories?.map((category: Category) => (
-                    <SelectItem key={category?.id} value={String(category.id)}>
-                      {category?.name}
-                    </SelectItem>
+                  {options.map(({ value, label }) => (
+                    <label
+                      key={value}
+                      className='hover:bg-paper-2 has-[[data-state=checked]]:bg-paper-2 rounded-control grid min-h-8 min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-2 text-sm leading-5'
+                    >
+                      <RadioGroupItem value={value} className='bg-paper' />
+                      <span className='wrap-anywhere'>{label}</span>
+                    </label>
                   ))}
-                </SelectContent>
-              </Select>
-            </FormItem>
-          )}
-        />
+                </RadioGroup>
+              </fieldset>
+            )}
+          />
+        ))}
 
-        <FormField
-          control={form.control}
-          name='filterByBrand'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Thương hiệu</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder='Chọn thương hiệu' />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {brands?.map((brand) => (
-                    <SelectItem key={brand.id} value={String(brand.id)}>
-                      {brand?.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormItem>
-          )}
-        />
-
-        <Button type='submit' className='bg-mainColor2-800 w-full'>
-          Lọc
+        <Button type='submit' className='w-full'>
+          Áp dụng bộ lọc
         </Button>
       </form>
     </Form>

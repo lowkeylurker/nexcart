@@ -39,7 +39,8 @@ export class ProductController {
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,
     @Query('rating') rating?: string,
-    @Query('sort') sort?: ProductSortOption
+    @Query('sort') sort?: ProductSortOption,
+    @Query('includeSpecifications') includeSpecifications?: string
   ) {
     const legacyQ = typeof q === 'object' && q !== null ? q : {}
     const parseIntOpt = (val?: string): number | undefined => {
@@ -73,7 +74,8 @@ export class ProductController {
       minPrice: parseIntOpt(minPrice || legacyQ.minPrice),
       maxPrice: parseIntOpt(maxPrice || legacyQ.maxPrice),
       rating: parseIntOpt(rating || legacyQ.rating),
-      sort
+      sort,
+      includeSpecifications: includeSpecifications === 'true'
     })
   }
 

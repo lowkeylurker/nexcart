@@ -106,7 +106,7 @@ export default function UploadImage({
           {loading && (
             <div className='bg-background/80 absolute inset-0 z-10 flex items-center justify-center'>
               <div className='flex flex-col items-center gap-2'>
-                <LoaderIcon className='text-primary size-6 animate-spin' />
+                <LoaderIcon className='text-accent-deep size-6 animate-spin' />
                 <p className='text-muted-foreground text-sm'>Đang tải lên...</p>
               </div>
             </div>

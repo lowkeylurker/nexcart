@@ -54,7 +54,7 @@ export default function ReviewSection({ product }: { product: Product }) {
   }, [reviewData, setReviews, setTotalReviews])
 
   const handlePaginate = (page: number) => {
-    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    sectionRef.current?.scrollIntoView({ block: 'start' })
     setTimeout(() => {
       window.scrollBy({ top: -120, behavior: 'smooth' })
     }, 500)
@@ -85,7 +85,7 @@ export default function ReviewSection({ product }: { product: Product }) {
   return (
     <div className=''>
       <div
-        className='dark:bg-section relative mb-6 h-fit rounded-lg bg-white p-4'
+        className='dark:bg-section relative mb-6 h-fit rounded-lg bg-paper p-4'
         ref={sectionRef}
       >
         <div className='flex items-center justify-between'>
@@ -101,7 +101,7 @@ export default function ReviewSection({ product }: { product: Product }) {
         </div>
         <div className='mt-4'>
           {(!reviews || reviews.length == 0) && (
-            <span className='text-md pl-12 font-medium text-gray-400'>
+            <span className='text-md pl-12 font-medium text-muted-ink'>
               Chưa có đánh giá!
             </span>
           )}
@@ -127,7 +127,7 @@ export default function ReviewSection({ product }: { product: Product }) {
                       {review.buyer.name || 'Ẩn danh'}
                     </span>
 
-                    <span className='text-xs text-gray-400'>
+                    <span className='text-xs text-muted-ink'>
                       {new Date(review.created_at!).toLocaleDateString('vi-VN', {
                         weekday: 'long',
                         year: 'numeric',

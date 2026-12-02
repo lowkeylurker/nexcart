@@ -46,6 +46,16 @@ import type { CartItem } from '@/stores/useCartStore'
 import { OrderItem } from '@/types/entities/order'
 import { DEFAULT_IMAGE_URL } from '@/utils/constants'
 
+const mobileCartCell: Record<string, string> = {
+  select: 'max-xl:col-start-1 max-xl:row-start-1',
+  avatar: 'max-xl:col-start-2 max-xl:row-start-1',
+  name: 'max-xl:col-start-3 max-xl:col-span-2 max-xl:row-start-1 max-xl:min-w-0 max-xl:whitespace-normal',
+  price: 'max-xl:col-start-3 max-xl:col-span-2 max-xl:row-start-2',
+  quantity: 'max-xl:col-start-2 max-xl:col-span-2 max-xl:row-start-3',
+  actions: 'max-xl:col-start-4 max-xl:row-start-3',
+  totalPrice: 'max-xl:col-start-2 max-xl:col-span-3 max-xl:row-start-4'
+}
+
 export default function CartPage() {
   const router = useRouter()
   const { isSignedIn } = useAuth()
@@ -143,7 +153,7 @@ export default function CartPage() {
           height={64}
           src={row.getValue('avatar') || DEFAULT_IMAGE_URL}
           alt={String(row.getValue('name') || 'Sản phẩm')}
-          className='border-rule bg-paper-2 size-16 rounded-[4px] border object-cover'
+          className='border-rule bg-paper-2 size-14 rounded-control border object-cover xl:size-16'
         />
       ),
       size: 72
@@ -151,9 +161,12 @@ export default function CartPage() {
     {
       id: 'name',
       header: 'Sản phẩm',
-      accessorFn: (row) => row.product_variant.name,
+      accessorFn: (row) => row.product_variant.product?.name || row.product_variant.name,
       cell: ({ row }) => (
-        <div className='text-ink font-medium'>{row.getValue('name')}</div>
+        <div className='min-w-0 break-words'>
+          <p className='text-ink font-medium'>{row.getValue('name')}</p>
+          <p className='text-muted-ink text-xs'>{row.original.product_variant.name}</p>
+        </div>
       )
     },
     {
@@ -171,11 +184,12 @@ export default function CartPage() {
       header: 'Số lượng',
       accessorKey: 'quantity',
       cell: ({ row }) => (
-        <div className='border-rule flex w-fit items-center justify-between rounded-[4px] border p-0.5'>
+        <div className='border-rule flex w-fit items-center justify-between rounded-control border p-0.5'>
           <Button
             variant='ghost'
             size='icon'
-            className='h-7 w-7'
+            className='h-8 w-8'
+            aria-label='Giảm số lượng'
             onClick={() => {
               handleChangeQuantity(row.original.product_variant.id, false)
             }}
@@ -184,13 +198,15 @@ export default function CartPage() {
           </Button>
           <input
             value={row.getValue('quantity')}
+            aria-label='Số lượng'
             readOnly
             className='font-mono-spec w-10 border-none bg-transparent text-center text-sm outline-none'
           />
           <Button
             variant='ghost'
             size='icon'
-            className='h-7 w-7'
+            className='h-8 w-8'
+            aria-label='Tăng số lượng'
             onClick={() => {
               handleChangeQuantity(row.original.product_variant.id, true)
             }}
@@ -223,7 +239,7 @@ export default function CartPage() {
             <AlertDialogTrigger asChild>
               <button
                 type='button'
-                className='hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-[4px] p-1.5 transition-colors duration-150'
+                className='hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-control p-1.5 transition-colors duration-150'
                 aria-label='Xóa sản phẩm'
               >
                 <Trash2Icon className='size-4' />
@@ -248,7 +264,7 @@ export default function CartPage() {
           </AlertDialog>
           <button
             type='button'
-            className='hover:bg-paper-2 cursor-pointer rounded-[4px] p-1.5 transition-colors duration-150'
+            className='hover:bg-paper-2 cursor-pointer rounded-control p-1.5 transition-colors duration-150'
             onClick={() =>
               router.push(
                 `/product/${row.original.product_variant.product.slug}`
@@ -355,12 +371,12 @@ export default function CartPage() {
     <div className='bg-paper text-ink'>
       <Container className='py-10'>
         <div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
-          <div className='lg:col-span-2'>
+          <div className='min-w-0 lg:col-span-2'>
             <h1 className='font-display-sport text-ink border-ink mb-6 border-b-2 pb-3 text-3xl'>
               Giỏ hàng của bạn
             </h1>
             {!cart || !cart?.cart_items?.length ? (
-              <Card className='border-rule bg-paper-2 rounded-[4px] border'>
+              <Card className='border-rule bg-paper-2 border'>
                 <CardContent className='p-8 text-center'>
                   <p className='text-muted-ink mb-4 text-sm'>
                     Giỏ hàng của bạn đang trống.
@@ -374,10 +390,17 @@ export default function CartPage() {
                 </CardContent>
               </Card>
             ) : (
-              <Card className='border-rule bg-paper rounded-[4px] border'>
-                <CardContent className='overflow-x-auto p-4'>
-                  <Table className='table-fixed'>
-                    <TableHeader>
+              <Card className='border-rule bg-paper border'>
+                <CardContent className='p-3 sm:p-4'>
+                  <label className='border-rule flex items-center gap-2 border-b pb-3 text-sm xl:hidden'>
+                    <Checkbox
+                      checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
+                      onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+                    />
+                    Chọn tất cả
+                  </label>
+                  <Table className='max-xl:block xl:table-fixed'>
+                    <TableHeader className='max-xl:hidden'>
                       {table.getHeaderGroups().map((headerGroup) => (
                         <TableRow
                           key={headerGroup.id}
@@ -399,15 +422,17 @@ export default function CartPage() {
                         </TableRow>
                       ))}
                     </TableHeader>
-                    <TableBody>
+                    <TableBody className='max-xl:block'>
                       {table.getRowModel().rows.length ? (
                         table.getRowModel().rows.map((row) => (
                           <TableRow
                             key={row.id}
+                            className='max-xl:grid max-xl:grid-cols-[auto_3.5rem_minmax(0,1fr)_auto] max-xl:items-center max-xl:gap-2 max-xl:py-3'
                             data-state={row.getIsSelected() && 'selected'}
                           >
                             {row.getVisibleCells().map((cell) => (
-                              <TableCell key={cell.id}>
+                              <TableCell key={cell.id} className={`max-xl:block max-xl:p-0 ${mobileCartCell[cell.column.id] ?? ''}`}>
+                                {cell.column.id === 'totalPrice' && <span className='text-muted-ink float-left xl:hidden'>Tạm tính</span>}
                                 {flexRender(
                                   cell.column.columnDef.cell,
                                   cell.getContext()
@@ -427,7 +452,7 @@ export default function CartPage() {
                         </TableRow>
                       )}
                     </TableBody>
-                    <TableFooter className='border-ink border-t-2 bg-transparent'>
+                    <TableFooter className='border-ink border-t-2 bg-transparent max-xl:hidden'>
                       <TableRow className='hover:bg-transparent'>
                         <TableCell colSpan={5} className='font-medium'>
                           Tổng tạm tính
@@ -446,7 +471,7 @@ export default function CartPage() {
           </div>
 
           <div className='lg:col-span-1'>
-            <Card className='border-ink bg-paper-2 sticky top-28 rounded-[4px] border'>
+            <Card className='border-ink bg-paper-2 border lg:sticky lg:top-28'>
               <CardContent className='p-6'>
                 <h2 className='font-display-sport text-ink border-ink mb-4 border-b-2 pb-2 text-xl'>
                   Tóm tắt đơn hàng

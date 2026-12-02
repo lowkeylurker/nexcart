@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { dehydrate } from '@tanstack/react-query'
+import type { Metadata } from 'next'
 
 import { getProductsWithFiltersApi } from '@/features/product/product.service'
 import { productKeys } from '@/features/product/queries'
@@ -7,6 +8,10 @@ import { createQueryClient } from '@/lib/react-query'
 import { HydrateClient } from '@/providers/HydrateClient'
 
 import ProductListClient from './product-list-client'
+
+export const metadata: Metadata = {
+  title: 'Tất cả sản phẩm'
+}
 
 export default async function ProductList({ searchParams }: any) {
   const params = await searchParams

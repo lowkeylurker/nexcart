@@ -75,7 +75,7 @@ export default function OtpFillIn({
             aria-hidden='true'
           >
             <svg
-              className='stroke-zinc-800 dark:stroke-zinc-100'
+              className='stroke-zinc-800'
               xmlns='http://www.w3.org/2000/svg'
               width='20'
               height='20'
@@ -151,7 +151,7 @@ function Slot(props: { isActive: boolean; char: string | null; key: number }) {
   return (
     <div
       className={cn(
-        'border-input bg-background text-foreground flex size-9 items-center justify-center rounded-md border font-medium shadow-xs transition-[color,box-shadow]',
+        'border-input bg-background text-foreground flex size-9 items-center justify-center rounded-md border font-medium transition-[color,box-shadow]',
         { 'border-ring ring-ring/50 z-10 ring-[3px]': props.isActive }
       )}
     >

@@ -71,47 +71,48 @@ export default function SettingsPage() {
     <Container className='py-8'>
       <div className='mx-auto max-w-3xl'>
         <div className='mb-8'>
-          <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+          <h1 className='text-3xl font-bold text-ink'>
             Cài đặt
           </h1>
-          <p className='text-gray-500 dark:text-gray-400'>
+          <p className='text-muted-ink dark:text-muted-ink'>
             Quản lý cài đặt tài khoản và tùy chọn của bạn
           </p>
         </div>
 
         <Tabs defaultValue='general' className='space-y-6'>
           <TabsList className='grid w-full grid-cols-3'>
-            <TabsTrigger value='general' className='gap-2'>
+            <TabsTrigger value='general' className='gap-1 px-1 text-xs sm:gap-2 sm:text-sm'>
               <Globe className='h-4 w-4' />
-              <span className='hidden sm:inline'>Chung</span>
+              <span>Chung</span>
             </TabsTrigger>
-            <TabsTrigger value='notifications' className='gap-2'>
+            <TabsTrigger value='notifications' className='gap-1 px-1 text-xs sm:gap-2 sm:text-sm'>
               <Bell className='h-4 w-4' />
-              <span className='hidden sm:inline'>Thông báo</span>
+              <span>Thông báo</span>
             </TabsTrigger>
-            <TabsTrigger value='security' className='gap-2'>
+            <TabsTrigger value='security' className='gap-1 px-1 text-xs sm:gap-2 sm:text-sm'>
               <Lock className='h-4 w-4' />
-              <span className='hidden sm:inline'>Bảo mật</span>
+              <span>Bảo mật</span>
             </TabsTrigger>
           </TabsList>
 
           {/* General Tab */}
           <TabsContent value='general'>
-            <Card>
-              <CardHeader>
+            <Card className='gap-4 py-5'>
+              <CardHeader className='px-4 sm:px-6'>
                 <CardTitle>Cài đặt chung</CardTitle>
                 <CardDescription>
                   Tùy chỉnh giao diện và ngôn ngữ
                 </CardDescription>
               </CardHeader>
-              <CardContent className='space-y-6'>
+              <CardContent className='space-y-6 px-4 sm:px-6'>
                 {/* Theme */}
                 <div className='space-y-2'>
                   <label className='text-sm font-medium'>Giao diện</label>
-                  <div className='flex gap-2'>
+                  <div className='flex flex-wrap gap-2'>
                     <Button
                       variant={theme === 'light' ? 'default' : 'outline'}
                       size='sm'
+                      aria-pressed={theme === 'light'}
                       onClick={() => setTheme('light')}
                       className='gap-2'
                     >
@@ -121,6 +122,7 @@ export default function SettingsPage() {
                     <Button
                       variant={theme === 'dark' ? 'default' : 'outline'}
                       size='sm'
+                      aria-pressed={theme === 'dark'}
                       onClick={() => setTheme('dark')}
                       className='gap-2'
                     >
@@ -130,6 +132,7 @@ export default function SettingsPage() {
                     <Button
                       variant={theme === 'system' ? 'default' : 'outline'}
                       size='sm'
+                      aria-pressed={theme === 'system'}
                       onClick={() => setTheme('system')}
                       className='gap-2'
                     >
@@ -153,7 +156,7 @@ export default function SettingsPage() {
                       <SelectItem value='en'>🇺🇸 English</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className='text-xs text-gray-500'>
+                  <p className='text-xs text-muted-ink'>
                     Ngôn ngữ hiển thị trên toàn bộ ứng dụng
                   </p>
                 </div>
@@ -163,21 +166,21 @@ export default function SettingsPage() {
 
           {/* Notifications Tab */}
           <TabsContent value='notifications'>
-            <Card>
-              <CardHeader>
+            <Card className='gap-4 py-5'>
+              <CardHeader className='px-4 sm:px-6'>
                 <CardTitle>Cài đặt thông báo</CardTitle>
                 <CardDescription>
                   Quản lý cách bạn nhận thông báo từ NexCart
                 </CardDescription>
               </CardHeader>
-              <CardContent className='space-y-6'>
+              <CardContent className='space-y-6 px-4 sm:px-6'>
                 <div>
                   <h3 className='mb-4 text-sm font-medium'>Thông báo Email</h3>
                   <div className='space-y-4'>
                     <div className='flex items-center justify-between'>
                       <div>
                         <p className='font-medium'>Cập nhật đơn hàng</p>
-                        <p className='text-sm text-gray-500'>
+                        <p className='text-sm text-muted-ink'>
                           Nhận email khi có cập nhật về đơn hàng
                         </p>
                       </div>
@@ -201,7 +204,7 @@ export default function SettingsPage() {
                         <p className='font-medium'>
                           Tin nhắn &amp; cập nhật giao hàng
                         </p>
-                        <p className='text-sm text-gray-500'>
+                        <p className='text-sm text-muted-ink'>
                           Nhận thông báo thời gian thực khi có tin nhắn hoặc đơn
                           được giao
                         </p>
@@ -221,7 +224,7 @@ export default function SettingsPage() {
                 <div className='flex items-center justify-between'>
                   <div>
                     <p className='font-medium'>Khuyến mãi &amp; sản phẩm mới</p>
-                    <p className='text-sm text-gray-500'>
+                    <p className='text-sm text-muted-ink'>
                       Nhận thông tin về vợt mới và ưu đãi từ NexCart Badminton
                     </p>
                   </div>
@@ -237,14 +240,14 @@ export default function SettingsPage() {
           </TabsContent>
 
           <TabsContent value='security'>
-            <Card>
-              <CardHeader>
+            <Card className='gap-4 py-5'>
+              <CardHeader className='px-4 sm:px-6'>
                 <CardTitle>Bảo mật tài khoản</CardTitle>
                 <CardDescription>
                   Quản lý mật khẩu và phiên đăng nhập thông qua Clerk
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className='px-4 sm:px-6'>
                 <p className='text-muted-foreground text-sm'>
                   Tài khoản của bạn được xác thực tập trung qua Clerk. Vui lòng
                   sử dụng tùy chọn đổi mật khẩu / khôi phục tài khoản trên trang
@@ -255,26 +258,26 @@ export default function SettingsPage() {
 
             {/* Account Info */}
             <Card className='mt-6'>
-              <CardHeader>
+              <CardHeader className='px-4 sm:px-6'>
                 <CardTitle>Thông tin tài khoản</CardTitle>
               </CardHeader>
               <CardContent className='space-y-4'>
                 <div className='flex justify-between'>
-                  <span className='text-gray-500'>Email</span>
+                  <span className='text-muted-ink'>Email</span>
                   <span className='font-medium'>
                     {currentUser?.email || 'Chưa cập nhật'}
                   </span>
                 </div>
                 <Separator />
                 <div className='flex justify-between'>
-                  <span className='text-gray-500'>Số điện thoại</span>
+                  <span className='text-muted-ink'>Số điện thoại</span>
                   <span className='font-medium'>
                     {currentUser?.phone || 'Chưa cập nhật'}
                   </span>
                 </div>
                 <Separator />
                 <div className='flex justify-between'>
-                  <span className='text-gray-500'>Tài khoản tạo ngày</span>
+                  <span className='text-muted-ink'>Tài khoản tạo ngày</span>
                   <span className='font-medium'>
                     {currentUser?.created_at
                       ? new Date(currentUser.created_at).toLocaleDateString(

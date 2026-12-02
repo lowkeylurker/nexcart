@@ -1,8 +1,10 @@
 'use client'
 
+import { Star } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 
+import { CatalogFilterPanel } from '@/components/features/product/catalog-filter-panel'
 import {
   Accordion,
   AccordionContent,
@@ -11,10 +13,8 @@ import {
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
-import { Ratings } from '@/components/ui/ratings'
-import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
+import { cn } from '@/lib/utils'
 import { Brand } from '@/types/entities/brand'
 import { Category } from '@/types/entities/category'
 
@@ -132,7 +132,7 @@ export function FilterSidebar({
     setMinRating(0)
 
     const q = searchParams.get('q')
-    router.push(q ? `/search?q=${q}` : '/search')
+    router.push(q ? `/search?${new URLSearchParams({ q })}` : '/search')
   }
 
   const toggleCategory = (categoryId: number) => {
@@ -152,32 +152,49 @@ export function FilterSidebar({
   }
 
   const formatPrice = (price: number) => {
-    return price.toLocaleString('vi-VN') + 'đ'
+    return price.toLocaleString('vi-VN') + ' ₫'
   }
 
-  return (
-    <aside className='w-64 shrink-0'>
-      <div className='sticky top-24 space-y-4'>
-        <div className='flex items-center justify-between'>
-          <h2 className='text-lg font-semibold'>Bộ lọc</h2>
-          <Button variant='ghost' size='sm' onClick={clearFilters}>
-            Xóa tất cả
-          </Button>
-        </div>
+  const optionGroups = [
+    {
+      value: 'categories',
+      label: 'Danh mục',
+      options: categories,
+      selected: selectedCategories,
+      toggle: toggleCategory
+    },
+    {
+      value: 'brands',
+      label: 'Thương hiệu',
+      options: brands,
+      selected: selectedBrands,
+      toggle: toggleBrand
+    }
+  ].filter(({ options }) => options.length > 0)
 
-        <Separator />
+  return (
+    <CatalogFilterPanel>
+      <div className='space-y-3'>
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          onClick={clearFilters}
+          className='text-accent-deep -mt-1 ml-auto flex h-8 px-2 text-xs'
+        >
+          Xóa bộ lọc
+        </Button>
 
         <Accordion
           type='multiple'
           defaultValue={['price', 'categories', 'brands', 'rating']}
-          className='w-full'
+          className='border-rule w-full border-t'
         >
-          {/* Price Range Filter */}
-          <AccordionItem value='price'>
-            <AccordionTrigger className='text-sm font-medium'>
+          <AccordionItem value='price' className='border-rule'>
+            <AccordionTrigger className='py-3 font-semibold'>
               Khoảng giá
             </AccordionTrigger>
-            <AccordionContent className='space-y-4 pt-2'>
+            <AccordionContent className='space-y-3 px-1 pt-1'>
               <Slider
                 value={priceRange}
                 onValueChange={(value) =>
@@ -185,98 +202,72 @@ export function FilterSidebar({
                 }
                 max={maxPrice}
                 step={100000}
-                className='w-full'
               />
-              <div className='text-muted-foreground flex items-center justify-between text-sm'>
-                <span>{formatPrice(priceRange[0])}</span>
-                <span>{formatPrice(priceRange[1])}</span>
+              <div className='text-muted-ink flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs tabular-nums'>
+                <span className='min-w-0 wrap-anywhere'>
+                  {formatPrice(priceRange[0])}
+                </span>
+                <span className='min-w-0 wrap-anywhere'>
+                  {formatPrice(priceRange[1])}
+                </span>
               </div>
             </AccordionContent>
           </AccordionItem>
 
-          {/* Categories Filter */}
-          {categories.length > 0 && (
-            <AccordionItem value='categories'>
-              <AccordionTrigger className='text-sm font-medium'>
-                Danh mục
+          {optionGroups.map(({ value, label, options, selected, toggle }) => (
+            <AccordionItem key={value} value={value} className='border-rule'>
+              <AccordionTrigger className='py-3 font-semibold'>
+                {label}
               </AccordionTrigger>
-              <AccordionContent className='space-y-2 pt-2'>
-                {categories.map((category) => (
-                  <div
-                    key={category.id}
-                    className='flex items-center space-x-2'
+              <AccordionContent className='space-y-0.5 pb-3'>
+                {options.map(({ id, name }) => (
+                  <label
+                    key={id}
+                    className='hover:bg-paper-2 has-[[data-state=checked]]:bg-paper-2 rounded-control grid min-h-8 min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-sm leading-5'
                   >
                     <Checkbox
-                      id={`category-${category.id}`}
-                      checked={selectedCategories.includes(category.id)}
-                      onCheckedChange={() => toggleCategory(category.id)}
+                      checked={selected.includes(id)}
+                      onCheckedChange={() => toggle(id)}
                     />
-                    <Label
-                      htmlFor={`category-${category.id}`}
-                      className='cursor-pointer text-sm font-normal'
-                    >
-                      {category.name}
-                    </Label>
-                  </div>
+                    <span className='wrap-anywhere'>{name}</span>
+                  </label>
                 ))}
               </AccordionContent>
             </AccordionItem>
-          )}
+          ))}
 
-          {/* Brands Filter */}
-          {brands.length > 0 && (
-            <AccordionItem value='brands'>
-              <AccordionTrigger className='text-sm font-medium'>
-                Thương hiệu
-              </AccordionTrigger>
-              <AccordionContent className='space-y-2 pt-2'>
-                {brands.map((brand) => (
-                  <div key={brand.id} className='flex items-center space-x-2'>
-                    <Checkbox
-                      id={`brand-${brand.id}`}
-                      checked={selectedBrands.includes(brand.id)}
-                      onCheckedChange={() => toggleBrand(brand.id)}
-                    />
-                    <Label
-                      htmlFor={`brand-${brand.id}`}
-                      className='cursor-pointer text-sm font-normal'
-                    >
-                      {brand.name}
-                    </Label>
-                  </div>
-                ))}
-              </AccordionContent>
-            </AccordionItem>
-          )}
-
-          {/* Rating Filter */}
           <AccordionItem value='rating'>
-            <AccordionTrigger className='text-sm font-medium'>
+            <AccordionTrigger className='py-3 font-semibold'>
               Đánh giá
             </AccordionTrigger>
-            <AccordionContent className='space-y-2 pt-2'>
+            <AccordionContent className='space-y-0.5 pb-1'>
               {[4, 3, 2, 1].map((rating) => (
                 <button
                   key={rating}
+                  type='button'
+                  aria-pressed={minRating === rating}
                   onClick={() => setMinRating(rating)}
-                  className={`flex w-full items-center gap-2 rounded-md p-2 text-sm transition-colors ${
-                    minRating === rating
-                      ? 'bg-primary/10 text-primary'
-                      : 'hover:bg-muted'
-                  }`}
+                  className={cn(
+                    'hover:bg-paper-2 rounded-control flex min-h-8 w-full cursor-pointer items-center gap-2 px-2 py-1 text-left text-sm',
+                    minRating === rating &&
+                      'bg-paper-2 text-accent-deep font-semibold'
+                  )}
                 >
-                  <Ratings rating={rating} variant='yellow' size={16} />
-                  <span>trở lên</span>
+                  <Star
+                    aria-hidden='true'
+                    className='text-accent-deep size-4 shrink-0'
+                  />
+                  Từ {rating} sao
                 </button>
               ))}
             </AccordionContent>
           </AccordionItem>
         </Accordion>
 
-        <Button onClick={applyFilters} className='w-full'>
+        <Button type='button' onClick={applyFilters} className='w-full'>
           Áp dụng bộ lọc
         </Button>
       </div>
-    </aside>
+    </CatalogFilterPanel>
   )
 }

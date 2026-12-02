@@ -28,7 +28,7 @@ export default function RightSidebar({
   )
   return (
     <div className='sticky top-36 left-0 mb-10 h-fit'>
-      <div className='mb-4 rounded-md border border-b-[#ddd] p-4 shadow-md'>
+      <div className='mb-4 rounded-panel border border-rule p-4'>
         <div className='text-md text-mainColor1-800 font-medium'>
           Danh sách sản phẩm
         </div>
@@ -58,7 +58,7 @@ export default function RightSidebar({
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
-                <p className='mb-0.5 line-clamp-1 text-xs text-gray-400'>
+                <p className='mb-0.5 line-clamp-1 text-xs text-muted-ink'>
                   Loại: {product_variant.name}
                 </p>
                 <div className='flex flex-col lg:flex-row lg:items-center lg:gap-4'>
@@ -76,7 +76,7 @@ export default function RightSidebar({
         )}
       </div>
 
-      <div className='rounded-md border border-b-[#ddd] p-4 shadow-md'>
+      <div className='rounded-panel border border-rule p-4'>
         <div className='text-md text-mainColor1-800 font-medium'>Chi tiết</div>
 
         <div className='px-2'>

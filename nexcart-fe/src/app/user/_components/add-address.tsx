@@ -213,7 +213,7 @@ export default function AddAddress({
                   <FormControl>
                     <Input
                       placeholder='Vd: 123 đường ABC, phường X, quận Y, TPHCM'
-                      className={`placeholder:text-opacity-50 border-mainColor1-100/50 rounded-xl border placeholder:text-sm placeholder:text-green-50 focus:border-[2px] focus:outline-none ${
+                      className={`placeholder:text-opacity-50 border-mainColor1-100/50 rounded-control border placeholder:text-sm placeholder:text-muted-ink focus:border-[2px] focus:outline-none ${
                         !!addAddressForm.formState.errors?.address &&
                         'border-red-500'
                       }`}
