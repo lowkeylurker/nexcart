@@ -8,7 +8,10 @@ import { RecommendedForYou } from '@/components/features/recommendation'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { useCategoriesQuery } from '@/features/category/queries'
-import { useProductsQuery } from '@/features/product/queries'
+import {
+  useProductsQuery,
+  useProductsWithFiltersQuery
+} from '@/features/product/queries'
 import { DEFAULT_ITEMS_PER_PAGE } from '@/utils/constants'
 
 const SHOP_POLICIES = [
@@ -58,15 +61,21 @@ export default function HomeClient() {
   ])
   const products = data?.products ?? []
   const racketCategory = categories.find(({ slug }) => slug === 'vot-cau-long')
-  const featured = products
-    .filter(
-      (product) =>
-        product.category.id === racketCategory?.id &&
-        product.product_variants.some((variant) => (variant.stock ?? 0) > 0)
-    )
-    .sort(
-      (first, second) => second.sold - first.sold || first.id - second.id
-    )[0]
+  const { data: featuredData } = useProductsWithFiltersQuery(
+    `?categoryId=${racketCategory?.id ?? ''}&inStock=true&sort=best_selling&limit=1`,
+    !!racketCategory
+  )
+  const featured =
+    featuredData?.products[0] ??
+    products
+      .filter(
+        (product) =>
+          product.category.id === racketCategory?.id &&
+          product.product_variants.some((variant) => (variant.stock ?? 0) > 0)
+      )
+      .sort(
+        (first, second) => second.sold - first.sold || first.id - second.id
+      )[0]
   const featuredPrices = featured?.product_variants
     .filter((variant) => (variant.stock ?? 0) > 0)
     .map((variant) => Math.round(variant.price * (1 - variant.discount / 100)))

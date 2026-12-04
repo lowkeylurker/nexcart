@@ -217,7 +217,7 @@ export default function ClientProductCard({
             <div className='font-mono-spec text-ink text-base font-semibold'>
               {product?.product_variants.length
                 ? `${averagePrice.toLocaleString('vi-VN')}đ`
-                : 'Chưa cập nhật'}
+                : 'Giá chưa công bố'}
             </div>
             <div className='text-muted-ink flex flex-wrap items-center justify-between gap-1 text-xs'>
               <div className='flex items-center gap-1.5'>
@@ -345,6 +345,10 @@ export default function ClientProductCard({
             </DrawerFooter>
           </DrawerContent>
         </Drawer>
+      ) : product ? (
+        <CardFooter className='mt-auto pb-3'>
+          <span className='text-muted-ink text-xs font-medium'>Hết hàng</span>
+        </CardFooter>
       ) : null}
     </Card>
   )

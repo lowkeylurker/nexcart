@@ -327,6 +327,9 @@ model Product {
   thumbnailUrl String   @map("thumbnail_url")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  /// Source reference only. Storefront images use thumbnailUrl.
+  sourceImageUrl String? @map("source_image_url")
+
   brand   Brand @relation(fields: [brandId], references: [id])
   brandId Int   @map("brand_id")
 

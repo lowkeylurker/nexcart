@@ -21,10 +21,11 @@ export const useProductsQuery = () =>
     queryFn: () => getProductsApi()
   })
 
-export const useProductsWithFiltersQuery = (searchPath = '') =>
+export const useProductsWithFiltersQuery = (searchPath = '', enabled = true) =>
   useQuery({
     queryKey: productKeys.list(searchPath),
-    queryFn: () => getProductsWithFiltersApi(searchPath)
+    queryFn: () => getProductsWithFiltersApi(searchPath),
+    enabled
   })
 
 export const useProductDetailsQuery = (slug?: string, enabled = true) =>

@@ -88,6 +88,42 @@ The system SHALL restrict product (`POST /catalog/products`, `PUT /catalog/produ
 
 Evidence: `nexcart-be/src/modules/catalog/catalog.controller.ts`, `nexcart-be/src/modules/catalog/category.controller.ts`, `nexcart-be/src/modules/catalog/brand.controller.ts`
 
+### CAT-shopvnb-badminton-crawl
+
+The ShopVNB catalog CLI SHALL classify public product URLs and export a deduplicated badminton dataset with source references and per-URL processing outcomes.
+
+#### Scenario: Mixed sport discovery with a duplicate badminton product
+
+- GIVEN public sitemap entries for one verified badminton product on two URLs and a pickleball product
+- WHEN the CLI classifies and exports the discovered catalog
+- THEN the badminton product appears once in the export and the pickleball item is recorded as out of scope
+
+#### Scenario: A product cannot be fetched under the source rules
+
+- GIVEN a discovered URL that robots.txt disallows
+- WHEN the crawler prepares to fetch the URL
+- THEN it records the block and leaves the URL unfetched
+
+Evidence: `nexcart-be/src/scripts/shopvnb/crawl.ts`, `nexcart-be/src/scripts/shopvnb/normalize.ts`
+
+### CAT-shopvnb-badminton-import
+
+The ShopVNB catalog CLI SHALL import approved badminton rows additively, preserving existing NexCart rows and initializing inventory for new variants at zero.
+
+#### Scenario: Importing an approved product and rerunning the same manifest
+
+- GIVEN an approved badminton product with a stable external ID and valid variant data
+- WHEN the manifest is applied twice to NexCart
+- THEN the first application creates one product and its variants with zero available stock and the second creates zero rows
+
+#### Scenario: Existing sample SKU appears in the approved manifest
+
+- GIVEN one of the twelve Yonex records from the initial ShopVNB sample
+- WHEN an import matches its source identity
+- THEN the existing catalog fields, product and variant IDs, images and inventory are preserved
+
+Evidence: `nexcart-be/src/scripts/shopvnb/import.ts`, `nexcart-be/src/scripts/shopvnb/import.spec.ts`
+
 ### CAT-storefront-category-entry
 
 The storefront home page SHALL link buyers to the available racket, shoe, string, and shuttlecock categories before the featured product.
@@ -143,7 +179,11 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 3. **Categories & brands**: `GET /categories` (`CategoryService.listCategories`) lists non-deleted categories filtered by `parentId ?? null` with 1-level children; `GET /categories/:slug` (`CategoryService.getCategoryBySlug`) fetches a single active category; `GET /brands` (`BrandService.listBrands`) lists non-deleted brands ordered by `name asc`. With `categoryId`, a brand must also have at least one non-deleted product assigned to that category. `POST/PUT/DELETE /categories` (`CategoryService`) and `POST/PUT/DELETE /brands` (`BrandService`) are guarded by `@Roles(Role.ADMIN)`.
 4. **Product reviews**: `ReviewController` exposes `@Public()` `GET /reviews/:productId` (`ReviewService.listProductReviews`, paginated `reviewList`, `total`, `ratingAverage`) and `@Roles(Role.BUYER, Role.ADMIN)` `POST /reviews/create` (`ReviewService.createReview`), which inserts a `Review` linked to the buyer and product variant and recalculates `products.rating`.
 
-5. **Storefront discovery**: The homepage links to available racket, shoe, string and shuttlecock categories and highlights an in-stock racket from the loaded catalog. The header category menu links to racket brands from the scoped brand list and passes `brandId` to the racket category. The racket category uses the opt-in list projection and presents stored specifications by product. Its brand, price, rating and page parameters drive the same request on the server and client. Variant selection continues on the product detail route.
+5. **Storefront discovery**: The homepage links to available racket, shoe, string and shuttlecock categories and highlights an in-stock racket from the loaded catalog. The header category menu opens by pointer hover or button activation. Hovering a category row or activating its brand button switches the scoped brand panel to that category. Brand links pass `brandId` to the selected category, and the category link opens the full category. The racket category uses the opt-in list projection and presents stored specifications by product. Its brand, price, rating and page parameters drive the same request on the server and client. Variant selection continues on the product detail route.
+
+6. **ShopVNB badminton catalog CLI**: Run `shopvnb:catalog` using `discover`, `crawl`, and `validate` to write a checkpoint, normalized products and review manifest. Pass the same `--max-urls` to `crawl` and `validate` to cap the selection of unique candidate URLs across runs. Add `--refresh-badminton` to revisit badminton results from before the crawler captured size and option evidence. The export retains public ratings, review counts, availability, explicit inventory quantity, description text and specifications when present. The visible review summary takes precedence over the structured review count, and a zero count leaves the score empty. In `products.jsonl`, `sourceSizes` lists size labels from the public selector, while `variantHints` records the source ID, displayed VND price or range and ShopVNB image URL of each observed choice when available. These fields document observed choices. An approved variant still needs its own source SKU or variant ID unless the source and review establish a single configuration. The report shows coverage for size labels, option price ranges and option images and uses the selected URL count to calculate pending work. Import validates the reviewed manifest, source, confirmed database/schema and SKU ownership. Apply checks public CDN media before creating approved rows in transactions with zero inventory, and records matched IDs on rerun.
+
+7. **Zero-stock reference listings**: The local `shopvnb:publish-reference` command creates browse-only products from the badminton staging table, preserving existing SKUs and recording source prices in specifications. The storefront displays a product with zero variants as sold out and omits purchase controls. The home page requests `inStock=true` for its featured racket, filtering available inventory before pagination.
 
 ## State changes
 
@@ -204,3 +244,13 @@ Evidence: `nexcart-be/src/modules/catalog/application/dtos/create-product.reques
 - `nexcart-fe/src/app/(buyer)/(home)/HomeClient.tsx`
 - `nexcart-fe/src/app/(buyer)/category/[slug]/page.tsx`
 - `nexcart-fe/src/app/(buyer)/category/[slug]/CategoryDetailClient.tsx`
+- `nexcart-be/src/scripts/shopvnb/cli.ts`
+- `nexcart-be/src/scripts/shopvnb/cli.spec.ts`
+- `nexcart-be/src/scripts/shopvnb/crawl.ts`
+- `nexcart-be/src/scripts/shopvnb/crawl.spec.ts`
+- `nexcart-be/src/scripts/shopvnb/import.ts`
+- `nexcart-be/src/scripts/shopvnb/import.spec.ts`
+- `nexcart-be/src/scripts/shopvnb/normalize.ts`
+- `nexcart-be/src/scripts/shopvnb/normalize.spec.ts`
+- `nexcart-be/src/scripts/shopvnb/publish-reference.ts`
+- `nexcart-fe/src/components/layout/header/buyer-header/MenuBar.tsx`

@@ -76,6 +76,7 @@ export interface ListProductsInput {
   rating?: number
   sort?: ProductSortOption
   includeSpecifications?: boolean
+  inStock?: boolean
 }
 
 export interface ProductVariantDto {
@@ -181,6 +182,10 @@ export class CatalogService {
       where.rating = { gte: input.rating }
     }
 
+    if (input.inStock) {
+      where.productVariants = { some: {} }
+    }
+
     if (input.search?.trim()) {
       const q = input.search.trim()
       where.OR = [
@@ -194,7 +199,8 @@ export class CatalogService {
       ]
     }
 
-    const needsInMemoryPricePass =
+    const needsInMemoryPass =
+      input.inStock ||
       input.minPrice !== undefined ||
       input.maxPrice !== undefined ||
       input.sort === 'price_asc' ||
@@ -238,11 +244,11 @@ export class CatalogService {
     const [rawProducts, dbTotal, categories, brands] = await Promise.all([
       this.prisma.product.findMany({
         where,
-        ...(needsInMemoryPricePass ? {} : { skip, take: limit }),
+        ...(needsInMemoryPass ? {} : { skip, take: limit }),
         select: productSelect,
         orderBy
       }),
-      needsInMemoryPricePass
+      needsInMemoryPass
         ? Promise.resolve(0)
         : this.prisma.product.count({ where }),
       this.prisma.category?.findMany
@@ -273,26 +279,60 @@ export class CatalogService {
       }
     })
 
+    const availableInventory = input.inStock
+      ? await this.buildVariantStockMap(
+          rawProducts.flatMap((product) =>
+            product.productVariants.map(({ sku }) => sku)
+          )
+        )
+      : undefined
+    if (availableInventory) {
+      computedProducts = computedProducts.filter(({ raw }) =>
+        raw.productVariants.some(
+          (variant) =>
+            this.resolveVariantStock(
+              variant.sku,
+              variant.shopProductVariants,
+              availableInventory
+            ) > 0
+        )
+      )
+    }
+
     if (input.minPrice !== undefined) {
       computedProducts = computedProducts.filter(
-        (entry) => entry.effectivePrice >= input.minPrice!
+        (entry) =>
+          entry.raw.productVariants.length > 0 &&
+          entry.effectivePrice >= input.minPrice!
       )
     }
 
     if (input.maxPrice !== undefined) {
       computedProducts = computedProducts.filter(
-        (entry) => entry.effectivePrice <= input.maxPrice!
+        (entry) =>
+          entry.raw.productVariants.length > 0 &&
+          entry.effectivePrice <= input.maxPrice!
       )
     }
 
     if (input.sort === 'price_asc') {
-      computedProducts.sort((a, b) => a.effectivePrice - b.effectivePrice)
+      computedProducts.sort(
+        (a, b) =>
+          Number(!a.raw.productVariants.length) -
+            Number(!b.raw.productVariants.length) ||
+          a.effectivePrice - b.effectivePrice
+      )
     } else if (input.sort === 'price_desc') {
-      computedProducts.sort((a, b) => b.effectivePrice - a.effectivePrice)
+      computedProducts.sort(
+        (a, b) =>
+          Number(!a.raw.productVariants.length) -
+            Number(!b.raw.productVariants.length) ||
+          b.effectivePrice - a.effectivePrice
+      )
     }
 
-    const total = needsInMemoryPricePass ? computedProducts.length : dbTotal
-    const pagedEntries = needsInMemoryPricePass
+    const total = needsInMemoryPass ? computedProducts.length : dbTotal
+    const pagedEntries = needsInMemoryPass
       ? computedProducts.slice(skip, skip + limit)
       : computedProducts
 
@@ -300,7 +340,7 @@ export class CatalogService {
       entry.raw.productVariants.map((v) => v.sku)
     )
     const [inventoryMap, specifications] = await Promise.all([
-      this.buildVariantStockMap(allSkus),
+      availableInventory ?? this.buildVariantStockMap(allSkus),
       input.includeSpecifications && pagedEntries.length > 0
         ? this.prisma.productSpecification.findMany({
             where: { productId: { in: pagedEntries.map(({ raw }) => raw.id) } },

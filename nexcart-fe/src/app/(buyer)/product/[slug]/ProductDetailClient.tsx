@@ -121,11 +121,15 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                       </span>
                     </div>
 
-                    {product && <ChooseProductVariant product={product} />}
+                    {product && product.product_variants.length > 0 && (
+                      <ChooseProductVariant product={product} />
+                    )}
                   </CardContent>
                 </Card>
 
-                {product && <QuantityHandling product={product} />}
+                {product && product.product_variants.length > 0 && (
+                  <QuantityHandling product={product} />
+                )}
 
                 {/* Single-Shop Store Assurance */}
                 <Card className='border-rule bg-paper-2 border'>

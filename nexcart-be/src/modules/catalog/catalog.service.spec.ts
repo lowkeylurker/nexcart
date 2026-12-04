@@ -241,6 +241,67 @@ describe('CatalogService', () => {
   })
 
   describe('listProducts', () => {
+    it('finds stocked products before pagination when inStock is enabled', async () => {
+      const base = {
+        name: 'Vợt cầu lông',
+        thumbnailUrl: '',
+        rating: 0,
+        sold: 0,
+        categoryId: 1,
+        brandId: 1,
+        category: { name: 'Vợt' },
+        brand: { name: 'Yonex' },
+        createdAt: new Date()
+      }
+      const newerReferences = Array.from({ length: 20 }, (_, index) => ({
+        ...base,
+        id: index + 2,
+        sku: `REF-${index}`,
+        slug: `ref-${index}`,
+        productVariants: []
+      }))
+      const stocked = {
+        ...base,
+        id: 1,
+        sku: 'STOCKED',
+        slug: 'stocked',
+        productVariants: [
+          {
+            id: 1,
+            sku: 'STOCKED-V',
+            name: '4U',
+            price: 400000,
+            discount: 0,
+            shopProductVariants: []
+          }
+        ]
+      }
+      const findMany = jest
+        .fn()
+        .mockResolvedValue([...newerReferences, stocked])
+      const service = new CatalogService({
+        product: { findMany },
+        inventoryItem: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ sku: 'STOCKED-V', quantity: 3, reserved: 1 }])
+        }
+      } as unknown as PrismaService)
+
+      const result = await service.listProducts({
+        categoryId: 1,
+        inStock: true,
+        limit: 1
+      })
+
+      expect(result.total).toBe(1)
+      expect(result.products.map(({ sku, stock }) => ({ sku, stock }))).toEqual(
+        [{ sku: 'STOCKED', stock: 2 }]
+      )
+      const [query] = findMany.mock.calls[0] as [{ take?: number }]
+      expect(query.take).toBeUndefined()
+    })
+
     it('filters by effective price range, sorting, and returns categories and brands', async () => {
       const findSpecifications = jest
         .fn()

@@ -29,6 +29,20 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
+        hostname: 'cdn.shopvnb.com',
+        port: '',
+        pathname: '/uploads/gallery/**',
+        search: ''
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.shopvnb.com',
+        port: '',
+        pathname: '/uploads/san_pham/**',
+        search: ''
+      },
+      {
+        protocol: 'https',
         hostname: 'salt.tikicdn.com',
         port: '',
         pathname: '/**'

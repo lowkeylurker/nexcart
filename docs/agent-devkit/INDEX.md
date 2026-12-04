@@ -2,6 +2,7 @@
 
 ## Changes
 
+- [Crawl catalog cầu lông ShopVNB](changes/shopvnb-badminton-catalog/design.md) — [tasks](changes/shopvnb-badminton-catalog/tasks.md) · [delta](changes/shopvnb-badminton-catalog/delta.md)
 - [Checkout và vòng đời COD](changes/checkout-cod-lifecycle/design.md) — [tasks](changes/checkout-cod-lifecycle/tasks.md) · [delta](changes/checkout-cod-lifecycle/delta.md)
 
 ## Archived changes

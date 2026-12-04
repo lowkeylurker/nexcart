@@ -195,6 +195,10 @@ function RacketPagination({
 function RacketRow({ product }: { product: ProductListItem }) {
   const href = `/product/${product.slug}`
   const price = product.product_variants.length ? product.price : undefined
+  const reference = product.specifications?.find(
+    ({ field }) => field === 'Giá tham khảo từ VNB'
+  )?.content
+  const inStock = product.product_variants.some(({ stock }) => (stock ?? 0) > 0)
 
   return (
     <li className='border-rule grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-3 rounded-panel border p-3 sm:grid-cols-[5rem_minmax(0,1fr)] xl:grid-cols-[5rem_minmax(0,1.1fr)_minmax(0,2fr)_auto]'>
@@ -232,8 +236,13 @@ function RacketRow({ product }: { product: ProductListItem }) {
         <p className='font-mono-spec text-sm font-semibold'>
           {price !== undefined
             ? racketPriceFormat.format(price)
-            : 'Chưa cập nhật'}
+            : reference
+              ? `Tham khảo ${reference}`
+              : 'Giá chưa công bố'}
         </p>
+        {!inStock && (
+          <p className='text-muted-ink text-xs'>Hết hàng</p>
+        )}
         <Button
           asChild
           variant='outline'
